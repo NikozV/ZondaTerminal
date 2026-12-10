@@ -25,7 +25,7 @@ cordillera.
 - **Git a la GitKraken.** Historial como grafo, detalle de cada commit, cherry-pick, revert, tags, reset, ramas
   (crear, fusionar, comparar, renombrar, borrar), guardar aparte (stash) y resolver conflictos parte por parte, o
   pedírselo al agente. «Explícame este commit / esta rama» con el agente.
-- **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (si lo tienes en VS Code),
+- **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (vienen con Zonda),
   y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
   renombrar y mover arreglando los enlaces, buscar.
@@ -196,3 +196,6 @@ Ramas:
 ## Licencia
 
 [MIT](LICENSE) © 2026 Vassallo Nicolás.
+
+Los íconos de archivos son los de [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme)
+(MIT © Material Extensions), incluidos sin cambios en `src/zonda/icono/material/` con su licencia.
