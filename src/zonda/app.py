@@ -996,7 +996,7 @@ class Zonda(Gtk.Application):
             if k == Gdk.KEY_l:
                 self.boton_explorador.set_active(not self.boton_explorador.get_active())
                 return True
-            if k == Gdk.KEY_f and proyecto and proyecto.abierto:
+            if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
                 destino = panel or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
                 destino.abrir_busqueda()
                 return True
