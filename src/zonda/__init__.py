@@ -22,4 +22,4 @@ from pathlib import Path
 NOMBRE = "Zonda Terminal"
 ID_APP = "ar.zonda.Terminal"  # el de GTK, el del acceso en el menú de aplicaciones y el del ícono
 ICONO = Path(__file__).resolve().parent / "icono" / "zonda.svg"
-__version__ = "0.13.0"
+__version__ = "0.13.1"

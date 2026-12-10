@@ -36,7 +36,7 @@ from zonda.config import (
 )
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
-from zonda.sistema import SHELL, procesos_de_sesion
+from zonda.sistema import SHELL, guarda_claves, procesos_de_sesion
 from zonda.textos import URL, bonita, plural
 from zonda.ui.comandos import menu_comandos
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte
@@ -613,6 +613,8 @@ class Panel:
         if not self.pid:
             return
         for pid in procesos_de_sesion(self.pid):
+            if guarda_claves(pid):
+                continue  # la caché de claves de git (o ssh-agent) sigue para tus otras terminales
             for sig in (signal.SIGHUP, signal.SIGTERM):
                 try:
                     os.kill(pid, sig)
