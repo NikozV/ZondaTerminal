@@ -996,7 +996,7 @@ class Zonda(Gtk.Application):
             if k == Gdk.KEY_l:
                 self.boton_explorador.set_active(not self.boton_explorador.get_active())
                 return True
-            if k == Gdk.KEY_f and proyecto and proyecto.abierto:
+            if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
                 destino = panel or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
                 destino.abrir_busqueda()
                 return True
@@ -1367,7 +1367,10 @@ class Zonda(Gtk.Application):
         self.saliendo = True
         for p in self.todos():
             for panel in p.paneles:
-                panel.matar()
+                try:
+                    panel.matar()
+                except Exception:  # un panel que no se deja cerrar no puede impedir que Zonda se cierre
+                    log.exception("no pude cerrar el panel %s al salir", panel.id)
         self.quit()
 
     def _al_cerrar_ventana(self, *_):
