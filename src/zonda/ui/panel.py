@@ -11,13 +11,12 @@ import time
 import uuid
 from pathlib import Path
 
-from zonda import config
+from zonda import config, cuentas
 from zonda.agentes import (
     AGENTES,
     agente_de,
     conversacion_codex,
     estado_por_titulo,
-    nombre_agente,
     notify_codex_original,
     tipo_de,
 )
@@ -62,6 +61,7 @@ class Panel:
         self.cmd = datos.get("cmd", "")
         self.tipo = tipo_de(self.cmd)
         self.agente = agente_de(self.cmd)
+        self.cuenta = self._cuenta_inicial(datos)
         self.cwd = datos.get("cwd") or proyecto.ruta
         self.sesion_agente = datos.get("sesion") or datos.get("claude_session")
         self.transcript = datos.get("transcript")
@@ -326,15 +326,26 @@ class Panel:
             return True
         return False
 
+    def _cuenta_inicial(self, datos):
+        """Con qué cuenta de Claude Code corre (cuentas.py). Se guarda con el panel: su conversación vive en la carpeta
+        de esa cuenta, aunque después cambies la del proyecto."""
+        if self.agente != "claude":
+            return None
+        if "cuenta" in datos:
+            return datos["cuenta"] if isinstance(datos["cuenta"], str) and datos["cuenta"] else None
+        if datos.get("sesion") or datos.get("claude_session"):
+            return None  # una conversación de antes de elegir cuenta: es de la carpeta de siempre
+        return self.proyecto.cuenta
+
     def nombrar_agente(self):
         """Los ítems «Claude al lado / abajo» del menú dicen el agente del proyecto."""
-        nombre = nombre_agente(self.proyecto.agente)
+        nombre = self.proyecto.nombre_agente()
         for item, donde in zip(self.items_agente, ("al lado", "abajo"), strict=False):
             item.set_label(f"{nombre} {donde}")
 
     def actualizar_cabecera(self):
         if self.tipo == "agente":
-            nombre = f"{AGENTES[self.agente]['glifo']} {AGENTES[self.agente]['nombre']}"
+            nombre = f"{AGENTES[self.agente]['glifo']} {cuentas.nombre(self.cuenta) or AGENTES[self.agente]['nombre']}"
         else:
             nombre = "terminal" if self.tipo == "terminal" else self.cmd
         carpeta = bonita(self.cwd_actual())
@@ -418,6 +429,8 @@ class Panel:
             env.append(f"GEMINI_CLI_SYSTEM_SETTINGS_PATH={GEMINI_SETTINGS}")
         elif self.agente == "codex" and notify_codex_original():
             env.append("ZONDA_NOTIFY_CODEX=" + json.dumps(notify_codex_original()))
+        elif self.agente == "claude":
+            env += [f"{k}={v}" for k, v in cuentas.entorno(self.cuenta).items()]
         self.terminado = False
         self.inicio = time.time()
         self.term.spawn_async(
@@ -590,6 +603,7 @@ class Panel:
             "transcript": self.transcript,
             "continuar": self.continuar,
             "inicial": self.inicial,
+            **({"cuenta": self.cuenta} if self.agente == "claude" else {}),  # None también: la de siempre, a propósito
         }
 
     def agente_vivo(self):

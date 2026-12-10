@@ -6,7 +6,8 @@ import re
 import shlex
 from pathlib import Path
 
-from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, ruta_agente, tipo_de
+from zonda import cuentas
+from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, opciones_agente, ruta_agente, tipo_de
 from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
 from zonda.divisiones import Division, deserializar, en_fila, hojas, quitar_hoja, reemplazar, serializar
@@ -37,6 +38,8 @@ class Proyecto:
         self.ruta = datos["ruta"]
         self.plantilla = datos.get("paneles") or (["claude", ""] if padre else ["claude"])  # "claude" = su agente
         self.agente_propio = datos.get("agente") if datos.get("agente") in AGENTES else None
+        cuenta = datos.get("cuenta")  # la cuenta de Claude Code (cuentas.py), si elegiste una
+        self.cuenta_propia = cuenta if self.agente_propio == "claude" and isinstance(cuenta, str) and cuenta else None
         self.rama = datos.get("rama")
         self.base = datos.get("base")
         self.worktree = datos.get("worktree") or self.ruta
@@ -67,6 +70,8 @@ class Proyecto:
             datos["color"] = self.color
         if self.agente_propio:
             datos["agente"] = self.agente_propio
+        if self.cuenta_propia:
+            datos["cuenta"] = self.cuenta_propia
         if self.padre:
             datos.update(rama=self.rama, base=self.base, worktree=self.worktree)
         elif self.tareas:
@@ -81,6 +86,18 @@ class Proyecto:
             return self.agente_propio
         return self.padre.agente if self.padre else AGENTE["defecto"]
 
+    @property
+    def cuenta(self):
+        """La cuenta de Claude Code de este proyecto (va con el agente: una tarea sin agente propio usa la del padre),
+        o None para la de siempre."""
+        if self.agente_propio:
+            return self.cuenta_propia
+        return self.padre.cuenta if self.padre else None
+
+    def nombre_agente(self):
+        """Cómo se llama el agente en los botones: el nombre de su cuenta si eligió una («Claude - Personal»)."""
+        return cuentas.nombre(self.cuenta) or AGENTES[self.agente]["nombre"]
+
     def cmd_agente(self):
         return AGENTES[self.agente]["bin"]
 
@@ -93,12 +110,14 @@ class Proyecto:
         """El agente que está corriendo en este proyecto (el último que usaste), o None."""
         return next((x for x in self.paneles_agente() if x.agente_vivo()), None)
 
-    def elegir_agente(self, clave):
-        if clave == self.agente and self.agente_propio:
+    def elegir_agente(self, clave, cuenta=None):
+        cuenta = cuenta if clave == "claude" else None
+        if clave == self.agente and cuenta == self.cuenta and self.agente_propio:
             return
         if not ruta_agente(clave, refrescar=True):
             return self.app.ofrecer_instalar(clave, self)
         self.agente_propio = clave
+        self.cuenta_propia = cuenta
         self.nombrar_agente()
         self.app._guardar_proyectos()
 
@@ -106,8 +125,8 @@ class Proyecto:
         """Pone el nombre del agente en los botones y menús (al cambiarlo)."""
         a = AGENTES[self.agente]
         b = self.boton_agente
-        b._tema = (a["nombre"], b._tema[1], b._tema[2], a["glifo"])
-        b.set_tooltip_text(f"Nuevo panel con {a['largo']} — sale al lado")
+        b._tema = (self.nombre_agente(), b._tema[1], b._tema[2], a["glifo"])
+        b.set_tooltip_text(f"Nuevo panel con {cuentas.nombre(self.cuenta) or a['largo']} — sale al lado")
         vestir_boton(b)
         for panel in self.paneles:
             panel.nombrar_agente()
@@ -128,9 +147,9 @@ class Proyecto:
         caja = Gtk.Box()
         caja.get_style_context().add_class("linked")
         principal = self.boton_agente = self._boton(
-            a["nombre"],
+            self.nombre_agente(),
             "list-add-symbolic",
-            f"Nuevo panel con {a['largo']} — sale al lado",
+            f"Nuevo panel con {cuentas.nombre(self.cuenta) or a['largo']} — sale al lado",
             lambda *_: self.agregar_panel(self.cmd_agente(), "h"),
         )
         tematizar(principal, "utilities-terminal-symbolic", a["glifo"])
@@ -146,7 +165,7 @@ class Proyecto:
 
     def _menu_agente(self, boton):
         menu = Gtk.Menu()
-        actual = AGENTES[self.agente]["nombre"]
+        actual = self.nombre_agente()
         for etiqueta, o in (
             (f"{actual} al lado   →   (división vertical)", "h"),
             (f"{actual} abajo   ↓   (división horizontal)", "v"),
@@ -159,18 +178,24 @@ class Proyecto:
         titulo.set_sensitive(False)
         menu.append(titulo)
         grupo = None
-        for clave, a in AGENTES.items():
-            texto = a["largo"] + ("" if ruta_agente(clave, refrescar=True) else "   (no instalado)")
+        opciones = opciones_agente()
+        elegida = cuentas.opcion(self.agente, self.cuenta)
+        for ident, texto in opciones:
+            clave, cuenta = cuentas.separar(ident)
+            texto += "" if ruta_agente(clave, refrescar=True) else "   (no instalado)"
             item = Gtk.RadioMenuItem.new_with_label_from_widget(grupo, texto)
             grupo = grupo or item
-            item.set_active(clave == self.agente)
-            item.connect("toggled", lambda i, c=clave: i.get_active() and self.elegir_agente(c))
+            item.set_active(ident == elegida)
+            item.connect("toggled", lambda i, c=clave, k=cuenta: i.get_active() and self.elegir_agente(c, k))
             menu.append(item)
         menu.append(Gtk.SeparatorMenuItem())
-        for clave, a in AGENTES.items():
-            if clave != self.agente:
-                item = Gtk.MenuItem(label=f"Abrir {a['nombre']} al lado, solo esta vez")
-                item.connect("activate", lambda _i, c=clave: self.agregar_panel(AGENTES[c]["bin"], "h"))
+        for ident, _texto in opciones:
+            if ident != elegida:
+                clave, cuenta = cuentas.separar(ident)
+                nombre = cuentas.nombre(cuenta) or AGENTES[clave]["nombre"]
+                item = Gtk.MenuItem(label=f"Abrir {nombre} al lado, solo esta vez")
+                extra = {"cuenta": cuenta} if clave == "claude" else {}  # explícita: si no, usaría la del proyecto
+                item.connect("activate", lambda _i, c=clave, e=extra: self.agregar_panel(AGENTES[c]["bin"], "h", **e))
                 menu.append(item)
         menu.show_all()
         menu.attach_to_widget(boton, None)

@@ -1,9 +1,9 @@
 """Cuánto llevas hoy en Claude Code, a precio de la API: la cifra de arriba de la ventana.
 
-Sale de las conversaciones que Claude Code guarda en tu máquina (~/.claude/projects/**/*.jsonl): cada respuesta
-anota los tokens que usó y su modelo. Se suman las de hoy (las de Zonda y las de afuera), cada respuesta una sola vez:
-Claude Code la escribe repartida en varias líneas con el mismo id. Es un estimado a precio de la API; si usas un
-plan de Claude, no es lo que pagas, pero sirve para ver cuánto lo usaste.
+Sale de las conversaciones que Claude Code guarda en tu máquina (~/.claude/projects/**/*.jsonl, y las de cada
+cuenta de cuentas.json): cada respuesta anota los tokens que usó y su modelo. Se suman las de hoy (las de Zonda y
+las de afuera), cada respuesta una sola vez: Claude Code la escribe repartida en varias líneas con el mismo id. Es un
+estimado a precio de la API; si usas un plan de Claude, no es lo que pagas, pero sirve para ver cuánto lo usaste.
 
 La primera lectura del día recorre los archivos de hoy; después, cada vez, solo lo que se agregó.
 """
@@ -14,6 +14,7 @@ import threading
 from datetime import date, datetime, time
 from pathlib import Path
 
+from zonda import cuentas
 from zonda.config import HOME
 
 # US$ por millón de tokens: (entrada, salida, lectura de caché). La escritura en caché cuesta 1,25× la entrada si dura
@@ -43,6 +44,19 @@ NOMBRES = {"fable": "Fable", "mythos": "Mythos", "opus": "Opus", "sonnet": "Sonn
 
 def carpeta_claude():
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude") / "projects"
+
+
+def carpetas_claude():
+    """La de siempre y la de cada cuenta (cuentas.py), sin repetir. Con una carpeta de datos elegida a mano (las
+    pruebas) no se miran las cuentas: podrían apuntar a tus conversaciones de verdad."""
+    lista = [carpeta_claude()]
+    if not os.environ.get("ZONDA_DIR"):
+        lista += [c / "projects" for c in cuentas.carpetas()]
+    unicas = []
+    for c in lista:
+        if c not in unicas:
+            unicas.append(c)
+    return unicas
 
 
 def habilitado():
@@ -113,11 +127,10 @@ class UsoDelDia:
             dia = self.hoy()
             if dia != self.dia:  # pasó la medianoche
                 self._empezar(dia)
-            carpeta = self.carpeta or carpeta_claude()
-            if not carpeta.is_dir():
-                return self
             medianoche = datetime.combine(dia, time()).timestamp()
-            for ruta in carpeta.rglob("*.jsonl"):
+            carpetas = [self.carpeta] if self.carpeta else carpetas_claude()
+            rutas = (r for c in carpetas if c.is_dir() for r in c.rglob("*.jsonl"))
+            for ruta in rutas:
                 try:
                     info = ruta.stat()
                 except OSError:
