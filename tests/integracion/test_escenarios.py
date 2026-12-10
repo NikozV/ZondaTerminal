@@ -198,13 +198,24 @@ def test_opciones(tmp_path, monkeypatch):
 
 def test_explorador(tmp_path):
     r = RepoDePrueba(tmp_path / "repo")
-    r.commit("inicio", **{".gitignore": "node_modules/\n", "a.txt": "a\n", "b.txt": "b\n", "src__main.py": "print(1)\n"})
+    r.commit(
+        "inicio",
+        **{
+            ".gitignore": "node_modules/\n",
+            "a.txt": "a\n",
+            "b.txt": "b\n",
+            "src__main.py": "print(1)\n",
+            "LEEME.md": "# Hola\n\nUn [enlace](a.txt) y `código`.\n",
+        },
+    )
     r.git("switch", "-q", "-c", "feature/y")
     r.commit("feat: y", **{"y.txt": "y\n"})
     r.git("switch", "-q", "main")
     r.escribir("a.txt", "cambiado\n")
     r.escribir("nuevo.txt", "nuevo\n")
     r.escribir("node_modules/paquete/index.js", "")
+    (r.ruta / "logo.svg").write_bytes((REPO / "src" / "zonda" / "icono" / "zonda.svg").read_bytes())  # para el visor
+    (r.ruta / "dato.bin").write_bytes(b"\x00\x01binario")
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],

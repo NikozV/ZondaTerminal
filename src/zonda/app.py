@@ -145,6 +145,8 @@ class Zonda(Gtk.Application):
             if info.get("abierto"):
                 p.abrir()
                 p.mostrar_vista(info.get("vista") or "terminales")
+                if isinstance(info.get("archivo"), str) and os.path.isfile(info["archivo"]):
+                    p.abrir_archivo(info["archivo"], posicion=info.get("visor"))
 
         self.win.show_all()
         for p in self.todos():

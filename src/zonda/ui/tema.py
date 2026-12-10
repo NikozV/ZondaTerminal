@@ -49,6 +49,9 @@ CSS = b"""
 .aviso-conflicto { background: alpha(#e5534b, 0.15); border-bottom: 1px solid alpha(#e5534b, 0.4); padding: 6px 10px; }
 .bloque-conflicto button { padding: 1px 10px; min-height: 0; }
 .notas { background: #1b1b22; }
+.visor { border-left: 1px solid alpha(@theme_fg_color, 0.1); }
+.visor .cabecera-panel { padding: 3px 6px 3px 10px; }
+.visor textview.numeros text { color: alpha(@theme_fg_color, 0.45); }
 """
 
 
@@ -152,6 +155,7 @@ window.brisa treeview.view { background: #17171e; color: #dcd9e8; }
 window.brisa treeview.view:selected { background: alpha(#a78bfa, 0.24); color: #f2edff; }
 window.brisa .lateral-notas { background: #17171e; border: none; }
 window.brisa .notas { background: #15151c; }
+window.brisa .visor { border: 1px solid #262631; margin: 2px; background: #15151c; }
 window.brisa scrollbar { background: transparent; border: none; }
 window.brisa scrollbar slider { background: alpha(#ffffff, 0.16); border: none; border-radius: 0; min-width: 6px; min-height: 6px; }
 window.brisa scrollbar slider:hover { background: alpha(#ffffff, 0.3); }
