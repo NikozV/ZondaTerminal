@@ -1,18 +1,18 @@
-"""Íconos de archivos: el Material Icon Theme de VS Code si está instalado."""
+"""Íconos de archivos: los de Material Icon Theme, que vienen con Zonda (icono/material)."""
 
 import json
 import os
-import re
 import threading
+from pathlib import Path
 
 from zonda.colores import MODO, RAMPAS, TEMA, rampa
-from zonda.config import HOME
 from zonda.notas.texto import EXT_IMAGEN
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk
 
-# --- Íconos de archivos: el "Material Icon Theme" de VS Code si lo tienes instalado (se usa desde ahí; si no
-# está, quedan los íconos del sistema). Resuelve como VS Code: nombre exacto, extensión (la más larga primero),
-# lenguaje, y carpetas por nombre (abierta / cerrada). En modo claro usa sus variantes claras. ---
+# --- Íconos de archivos: los de "Material Icon Theme" (la extensión de VS Code, licencia MIT), que vienen con
+# Zonda: así se ven igual en cualquier PC, tenga o no VS Code. Resuelve como VS Code: nombre exacto, extensión (la
+# más larga primero), lenguaje, y carpetas por nombre (abierta / cerrada). En modo claro usa sus variantes claras. ---
+TEMA_ICONOS = Path(__file__).resolve().parent.parent / "icono" / "material" / "dist" / "material-icons.json"
 _MATERIAL = {}
 EXT_LENGUAJE = {
     "py": "python",
@@ -42,7 +42,7 @@ _MATERIAL_LOCK = threading.Lock()
 
 
 def material():
-    """Los datos del tema (material-icons.json de la versión más nueva instalada), o None si no está."""
+    """Los datos del tema (su material-icons.json), o None si no se pudo leer (quedan los íconos del sistema)."""
     with _MATERIAL_LOCK:
         return _cargar_material()
 
@@ -50,28 +50,16 @@ def material():
 def _cargar_material():
     if "datos" not in _MATERIAL:
         _MATERIAL.update(datos=None, dir=None, iconos={}, entintados={})
-        candidatos = []
-        for base in (
-            HOME / ".vscode/extensions",
-            HOME / ".vscode-oss/extensions",
-            HOME / ".cursor/extensions",
-            HOME / ".windsurf/extensions",
-        ):
-            for d in base.glob("pkief.material-icon-theme-*/dist/material-icons.json"):
-                version = re.findall(r"\d+", d.parent.parent.name.rsplit("-", 1)[-1])
-                candidatos.append((tuple(int(x) for x in version), str(d)))
-        for _, archivo in sorted(candidatos, reverse=True):
-            try:
-                with open(archivo, encoding="utf-8") as f:
-                    _MATERIAL.update(datos=json.load(f), dir=os.path.dirname(archivo))
-                break
-            except (OSError, ValueError):
-                continue
+        try:
+            with open(TEMA_ICONOS, encoding="utf-8") as f:
+                _MATERIAL.update(datos=json.load(f), dir=str(TEMA_ICONOS.parent))
+        except (OSError, ValueError):
+            pass  # una instalación a medias: quedan los íconos del sistema
     return _MATERIAL["datos"]
 
 
 def icono_material(nombre, carpeta=False, abierta=False):
-    """El Gio.Icon de Material para ese archivo o carpeta, o None si el tema no está instalado."""
+    """El ícono de Material para ese archivo o carpeta, o None si no se pudo leer el tema."""
     d = material()
     if not d:
         return None
