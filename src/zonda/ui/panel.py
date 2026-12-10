@@ -615,7 +615,11 @@ class Panel:
             return False
         nombre = AGENTES[self.agente]["bin"].encode()
         nombres = {nombre, nombre + b".js", nombre + b".mjs"}  # los de npm corren como `node …/codex.js`
-        for pid in procesos_de_sesion(self.pid):
+        try:
+            pids = procesos_de_sesion(self.pid)
+        except OSError:  # no se pueden ver (un sistema sin /proc): se lo da por vivo, como a un panel recién abierto
+            return True
+        for pid in pids:
             try:
                 with open(f"/proc/{pid}/cmdline", "rb") as f:
                     args = f.read().split(b"\0")
