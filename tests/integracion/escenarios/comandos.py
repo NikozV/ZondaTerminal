@@ -1,6 +1,7 @@
 """Comandos personalizados (como los de Terminator): el clic derecho en la terminal, ejecutarlos y editarlos."""
 
 import os
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -9,6 +10,19 @@ from apoyo import Escenario  # noqa: E402
 from zonda import comandos  # noqa: E402
 from zonda.ui.comandos import ejecutar  # noqa: E402
 from zonda.ui.gtk import Gtk, Vte  # noqa: E402
+
+
+def con(argumentos):
+    """Los procesos cuya línea de comando (con sus \\0) contiene esos bytes."""
+    pids = []
+    for entrada in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{entrada}/cmdline", "rb") as f:
+                if argumentos in f.read():
+                    pids.append(int(entrada))
+        except OSError:
+            pass
+    return pids
 
 
 def texto(panel):
@@ -82,6 +96,21 @@ def pasos(e):
     sub = terminal.item_comandos.get_submenu()
     e.verificar(sub is not None and "con/barra" in etiquetas(sub), "también tiene «Comandos»")
     terminal.boton_mas.set_active(False)
+
+    e.seccion("Al cerrar un panel, la caché de claves de git sigue (como en cualquier terminal)")
+    socket = os.path.join(os.environ["ZONDA_DIR"], "cache-git", "socket")
+    os.makedirs(os.path.dirname(socket), mode=0o700)
+    clave = "protocol=https\\nhost=ejemplo.test\\nusername=prueba\\npassword=falsa\\n\\n"  # de mentira
+    panel = p.agregar_panel(
+        f"sleep 601 & printf '{clave}' | git credential-cache --socket {socket} --timeout 120 store; sleep 602", "h"
+    )
+    demonio = f"credential-cache--daemon\0{socket}\0".encode()
+    e.esperar(lambda: con(demonio) and con(b"sleep\x00601\x00"), "en el panel corren la caché de git y otro programa")
+    p.cerrar_panel(panel)
+    e.esperar(lambda: not con(b"sleep\x00601\x00"), "al cerrar el panel, lo demás se cierra")
+    e.bombear(0.5)
+    e.verificar(con(demonio), "la caché de claves sigue viva: git no te la vuelve a pedir")
+    subprocess.run(["git", "credential-cache", "--socket", socket, "exit"], check=False)
 
 
 sys.exit(Escenario().correr(pasos))
