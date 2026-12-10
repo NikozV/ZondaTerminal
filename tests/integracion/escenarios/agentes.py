@@ -171,7 +171,8 @@ def pasos(e):
     p.elegir_agente("claude")
     e.bombear(0.2)
     guardado = config.leer_json(config.PROYECTOS, {})["proyectos"][0]
-    e.verificar(p.boton_agente.get_label() == "Claude" and "cuenta" not in guardado, "volver a la de siempre", guardado)
+    # El texto del botón cuando hay lugar: con la barra angosta solo se ve ✳ y get_label() se queda con el anterior
+    e.verificar(p.boton_agente._tema[0] == "Claude" and "cuenta" not in guardado, "volver a la de siempre", guardado)
 
     e.seccion("Un agente que no está instalado")
     original = modulo_proyecto.ruta_agente
