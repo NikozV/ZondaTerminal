@@ -212,7 +212,7 @@ El botón de arriba a la izquierda (o <kbd>Ctrl+Shift+L</kbd>) muestra el explor
 - **M**: modificado;
 - en gris: ignorado por git, por ejemplo `node_modules`.
 
-Las carpetas con cambios adentro llevan un punto. Los íconos son los de Material Icon Theme, si lo tienes instalado en VS Code.
+Las carpetas con cambios adentro llevan un punto. Los íconos son los de Material Icon Theme, que vienen con Zonda: no hace falta tener VS Code.
 
 - **Doble clic** abre el archivo en el **visor**, al costado de las terminales: así lo lees mientras el agente trabaja.
 - **Clic derecho** copia la ruta, la pega en la terminal, lo abre con su programa, muestra el archivo en su carpeta o abre una terminal ahí.

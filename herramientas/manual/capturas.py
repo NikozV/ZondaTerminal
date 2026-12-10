@@ -108,10 +108,6 @@ def armar_mundo(base):
         "PS1='\\[\\e[1;36m\\]\\W\\[\\e[0m\\] \\[\\e[2m\\]›\\[\\e[0m\\] '\nexport PAGER=cat GIT_PAGER=cat\n"
     )
     (casa / ".gitconfig").write_text("[user]\n\tname = Ana Prueba\n\temail = ana@ejemplo.test\n[init]\n\tdefaultBranch = main\n")
-    material = sorted(Path.home().glob(".vscode/extensions/pkief.material-icon-theme-*"))
-    if material:  # los íconos de Material, si los tienes (solo se leen)
-        (casa / ".vscode" / "extensions").mkdir(parents=True)
-        (casa / ".vscode" / "extensions" / material[-1].name).symlink_to(material[-1])
     proyectos = casa / "proyectos"
 
     web = Repo(proyectos / "tienda-web", casa)
