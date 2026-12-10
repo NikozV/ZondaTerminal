@@ -81,6 +81,21 @@ def pasos(e):
     gm.term.feed_child(b"s\r")
     e.esperar(lambda: gm.estado == "listo", "sigue después del permiso")
 
+    e.seccion("Si no se pueden ver los procesos (un sistema sin /proc), el agente se da por vivo y nada se corta")
+    original = modulo_panel.procesos_de_sesion
+
+    def sin_proc(_sid):
+        raise FileNotFoundError(2, "No such file or directory", "/proc")
+
+    modulo_panel.procesos_de_sesion = sin_proc
+    try:
+        e.verificar(gm.agente_vivo(), "agente_vivo() no falla: dice que sigue")
+        e.verificar(p.panel_agente() is gm, "panel_agente() lo encuentra (para mandarle cosas desde el explorador o el Vault)")
+        e.bombear(5.5)  # pasa un control de cada 5 segundos
+        e.verificar(gm.estado == "listo", "el control de cada 5 segundos no lo marca inactivo", gm.estado)
+    finally:
+        modulo_panel.procesos_de_sesion = original
+
     e.seccion("Retomar la conversación")
     sid = gm.sesion_agente
     p.cerrar()
