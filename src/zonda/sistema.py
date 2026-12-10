@@ -1,8 +1,10 @@
 """El entorno de tus terminales, los procesos de cada panel y los avisos del escritorio."""
 
+import functools
 import os
 import subprocess
-import threading
+
+from gi.repository import Gio, GLib
 
 from zonda import ICONO, ID_APP, NOMBRE, config
 
@@ -31,21 +33,26 @@ def escribir_autoarranque():
 
 
 _ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritorio (para reemplazarlo)
+_SERVICIO_AVISOS = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 
 
-def argumentos_aviso(titulo, texto, reemplaza=None):
-    """Lo que se le pasa a notify-send. Con desktop-entry, GNOME y KDE saben que el aviso es de Zonda: le ponen su
-    ícono y los juntan bajo su nombre (sin eso, cada aviso queda suelto, con un engranaje). El título es el nombre
-    de un proyecto: va después de «--» para que uno que empiece con «-» no se lea como una opción."""
-    argumentos = ["notify-send", "-a", NOMBRE, "-i", str(ICONO), "-h", f"string:desktop-entry:{ID_APP}", "-p"]
-    if reemplaza:
-        argumentos += ["-r", str(reemplaza)]
-    return [*argumentos, "--", titulo, texto]
+def mensaje_aviso(titulo, texto, reemplaza=0):
+    """Los parámetros de Notify (la especificación de avisos de freedesktop: GNOME, KDE, XFCE…). Con desktop-entry,
+    el escritorio sabe que el aviso es de Zonda: le pone su ícono y los junta bajo su nombre (sin eso, cada aviso
+    queda suelto, con un engranaje)."""
+    return GLib.Variant(
+        "(susssasa{sv}i)",
+        (NOMBRE, reemplaza, str(ICONO), titulo, texto, [], {"desktop-entry": GLib.Variant("s", ID_APP)}, -1),
+    )
 
 
 def avisar(titulo, texto, grupo=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
-    encuentras uno por proyecto, no una pila. Devuelve el hilo que espera a notify-send (las pruebas lo esperan).
+    encuentras uno por proyecto, no una pila.
+
+    Lo manda Zonda por su propia conexión de D-Bus, no con notify-send: GNOME borra los avisos de una app cuando se
+    va el programa que los mandó, y notify-send se va enseguida (el aviso desaparecía apenas salía). Así duran
+    mientras Zonda esté abierta.
 
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
@@ -54,31 +61,39 @@ def avisar(titulo, texto, grupo=None):
         if destino:
             with open(destino, "a", encoding="utf-8") as f:
                 f.write(f"{titulo} | {texto}\n")
-        return None
-    try:
-        proceso = subprocess.Popen(
-            argumentos_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo)),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-    except OSError:
-        return None
-    hilo = threading.Thread(target=_anotar_aviso, args=(proceso, grupo), daemon=True)
-    hilo.start()
-    return hilo
-
-
-def _anotar_aviso(proceso, grupo):
-    """Espera a notify-send (así no queda colgado) y guarda el id que le dio el escritorio al aviso."""
-    try:
-        salida, _ = proceso.communicate(timeout=30)
-    except subprocess.TimeoutExpired:
-        proceso.kill()
-        proceso.communicate()
         return
-    if grupo is not None and salida.strip().isdigit():
-        _ULTIMO_AVISO[grupo] = int(salida.strip())
+    try:
+        bus = _bus_de_sesion()
+    except GLib.Error:  # sin sesión de escritorio
+        return
+    bus.call(
+        *_SERVICIO_AVISOS,
+        "Notify",
+        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0)),
+        GLib.VariantType("(u)"),
+        Gio.DBusCallFlags.NONE,
+        10_000,
+        None,
+        _anotar_aviso,
+        grupo,
+    )
+
+
+@functools.cache
+def _bus_de_sesion():
+    """La conexión al bus de sesión, guardada mientras Zonda esté abierta. Si nadie la guarda, se cierra apenas llega
+    la respuesta, y para GNOME es lo mismo que con notify-send: se fue quien mandó el aviso, y lo borra."""
+    return Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+def _anotar_aviso(bus, resultado, grupo):
+    """Guarda el id que le dio el escritorio al aviso, para que el próximo del grupo lo reemplace."""
+    try:
+        (id_aviso,) = bus.call_finish(resultado).unpack()
+    except GLib.Error:  # el escritorio no tiene servicio de avisos
+        return
+    if grupo is not None:
+        _ULTIMO_AVISO[grupo] = id_aviso
 
 
 def limpiar_entorno():

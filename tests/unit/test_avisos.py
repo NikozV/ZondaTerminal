@@ -1,73 +1,100 @@
 """Los avisos del escritorio: de Zonda (agrupados y con su ícono), uno por proyecto, y nunca desde las pruebas."""
 
-import subprocess
-
 import pytest
+from gi.repository import Gio, GLib
 
-from zonda import ID_APP, sistema
+from zonda import ID_APP, NOMBRE, sistema
 
 
-class _Proceso:
-    """Un notify-send de mentira: anota con qué lo llamaron y contesta el id que le daría el escritorio."""
+class _Escritorio:
+    """Un servicio de avisos de mentira: anota cada Notify y contesta con un id nuevo, o con el que reemplaza (como
+    GNOME mientras el aviso sigue en la lista)."""
 
-    llamadas = []
+    def __init__(self):
+        self.avisos = []
+        self.proximo = 41
 
-    def __init__(self, argumentos, **_):
-        self.llamadas.append(argumentos)
-        self.id = 40 + len(self.llamadas)
+    def call(self, servicio, ruta, interfaz, metodo, parametros, tipo, flags, tiempo, cancelar, al_terminar, dato):
+        assert (servicio, metodo) == ("org.freedesktop.Notifications", "Notify")
+        aviso = parametros.unpack()
+        self.avisos.append(aviso)
+        al_terminar(self, aviso, dato)
 
-    def communicate(self, timeout=None):
-        return f"{self.id}\n", None
+    def call_finish(self, aviso):
+        if aviso[1]:
+            return GLib.Variant("(u)", (aviso[1],))
+        self.proximo += 1
+        return GLib.Variant("(u)", (self.proximo - 1,))
+
+
+@pytest.fixture(autouse=True)
+def conexion_nueva():
+    sistema._bus_de_sesion.cache_clear()
+    yield
+    sistema._bus_de_sesion.cache_clear()
 
 
 @pytest.fixture
 def escritorio(monkeypatch):
     monkeypatch.delenv("ZONDA_DIR", raising=False)
     monkeypatch.setattr(sistema, "_ULTIMO_AVISO", {})
-    monkeypatch.setattr(_Proceso, "llamadas", [])
-    monkeypatch.setattr(subprocess, "Popen", _Proceso)
-    return _Proceso.llamadas
+    falso = _Escritorio()
+    monkeypatch.setattr(Gio, "bus_get_sync", lambda *_: falso)
+    return falso.avisos
+
+
+def test_la_conexion_queda_abierta(escritorio, monkeypatch):
+    """Si la conexión se soltara después de cada aviso, se cerraría, y GNOME borra los avisos de quien se fue."""
+    conexiones = []
+    monkeypatch.setattr(Gio, "bus_get_sync", lambda *_: conexiones.append(_Escritorio()) or conexiones[-1])
+    sistema.avisar("tienda", "uno", grupo="tienda")
+    sistema.avisar("tienda", "dos", grupo="tienda")
+    assert len(conexiones) == 1 and sistema._bus_de_sesion() is conexiones[0]
 
 
 def test_el_aviso_dice_que_es_de_zonda():
-    argumentos = sistema.argumentos_aviso("tienda", "Claude terminó")
-    assert f"string:desktop-entry:{ID_APP}" in argumentos
-    assert argumentos[-3:] == ["--", "tienda", "Claude terminó"]
-    assert "-r" not in argumentos
-
-
-def test_un_proyecto_que_empieza_con_guion_no_es_una_opcion():
-    argumentos = sistema.argumentos_aviso("-rf", "hola")
-    assert argumentos.index("--") < argumentos.index("-rf")
+    app, reemplaza, _icono, titulo, texto, acciones, pistas, tiempo = sistema.mensaje_aviso("-rf", "terminó").unpack()
+    assert (app, reemplaza, titulo, texto, acciones, tiempo) == (NOMBRE, 0, "-rf", "terminó", [], -1)
+    assert pistas == {"desktop-entry": ID_APP}
 
 
 def test_los_del_mismo_proyecto_se_reemplazan(escritorio):
-    sistema.avisar("tienda", "Claude terminó", grupo="tienda").join()
-    sistema.avisar("blog", "Codex terminó", grupo="blog").join()
-    sistema.avisar("tienda", "Claude necesita tu permiso", grupo="tienda").join()
-    primero, otro, segundo = escritorio
-    assert "-r" not in primero and "-r" not in otro
-    assert segundo[segundo.index("-r") + 1] == "41"  # reemplaza el primero de «tienda», no el de «blog»
+    sistema.avisar("tienda", "Claude terminó", grupo="tienda")
+    sistema.avisar("blog", "Codex terminó", grupo="blog")
+    sistema.avisar("tienda", "Claude necesita tu permiso", grupo="tienda")
+    assert [a[1] for a in escritorio] == [0, 0, 41]  # el segundo de «tienda» reemplaza al primero, no al de «blog»
+    assert sistema._ULTIMO_AVISO == {"tienda": 41, "blog": 42}
 
 
 def test_sin_grupo_no_reemplaza(escritorio):
-    sistema.avisar("Zonda", "uno").join()
-    sistema.avisar("Zonda", "dos").join()
-    assert all("-r" not in a for a in escritorio)
+    sistema.avisar("Zonda", "uno")
+    sistema.avisar("Zonda", "dos")
+    assert [a[1] for a in escritorio] == [0, 0]
 
 
 def test_las_pruebas_no_avisan_en_tu_escritorio(escritorio, monkeypatch, tmp_path):
     monkeypatch.setenv("ZONDA_DIR", str(tmp_path / "cfg"))
-    assert sistema.avisar("tienda", "Claude terminó", grupo="tienda") is None
+    sistema.avisar("tienda", "Claude terminó", grupo="tienda")
     monkeypatch.setenv("ZONDA_AVISOS", str(tmp_path / "avisos.log"))
     sistema.avisar("tienda", "Claude necesita tu permiso")
     assert escritorio == []
     assert (tmp_path / "avisos.log").read_text(encoding="utf-8") == "tienda | Claude necesita tu permiso\n"
 
 
-def test_sin_notify_send_no_pasa_nada(escritorio, monkeypatch):
-    def falta(*_, **__):
-        raise FileNotFoundError("notify-send")
+def test_sin_sesion_de_escritorio_no_pasa_nada(monkeypatch):
+    monkeypatch.delenv("ZONDA_DIR", raising=False)
 
-    monkeypatch.setattr(subprocess, "Popen", falta)
-    assert sistema.avisar("tienda", "hola", grupo="tienda") is None
+    def sin_bus(*_):
+        raise GLib.Error("sin bus de sesión")
+
+    monkeypatch.setattr(Gio, "bus_get_sync", sin_bus)
+    sistema.avisar("tienda", "hola", grupo="tienda")
+
+
+def test_sin_servicio_de_avisos_no_anota_nada(escritorio, monkeypatch):
+    def sin_servicio(self, aviso):
+        raise GLib.Error("no hay servicio de avisos")
+
+    monkeypatch.setattr(_Escritorio, "call_finish", sin_servicio)
+    sistema.avisar("tienda", "hola", grupo="tienda")
+    assert len(escritorio) == 1 and sistema._ULTIMO_AVISO == {}
