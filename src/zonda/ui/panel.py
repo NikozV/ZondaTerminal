@@ -1,6 +1,7 @@
 """Un panel: una terminal (o un agente) dentro de un proyecto."""
 
 import json
+import logging
 import math
 import os
 import re
@@ -40,6 +41,8 @@ from zonda.textos import URL, bonita, plural
 from zonda.ui.comandos import menu_comandos
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte
 from zonda.ui.tema import pintar
+
+log = logging.getLogger(__name__)
 
 PCRE2_MULTILINE = 0x00000400
 PCRE2_CASELESS = 0x00000008
@@ -623,10 +626,17 @@ class Panel:
         return False
 
     def matar(self):
-        """Cierra todo lo que corre en este panel. Los agentes ignoran el cierre de la terminal, así que hay que avisarles."""
+        """Cierra todo lo que corre en este panel. Los agentes ignoran el cierre de la terminal, así que hay que avisarles.
+        No falla nunca: si no se pueden ver los procesos del panel, se cierra al menos su shell."""
         if not self.pid:
             return
-        for pid in procesos_de_sesion(self.pid):
+        shell, self.pid = self.pid, None
+        try:
+            pids = procesos_de_sesion(shell)
+        except OSError as e:  # por ejemplo, un sistema sin /proc
+            log.warning("no pude ver los procesos del panel %s (%s): cierro solo su shell", self.id, e)
+            pids = [shell]
+        for pid in pids:
             if guarda_claves(pid):
                 continue  # la caché de claves de git (o ssh-agent) sigue para tus otras terminales
             for sig in (signal.SIGHUP, signal.SIGTERM):
@@ -634,11 +644,14 @@ class Panel:
                     os.kill(pid, sig)
                 except OSError:
                     pass
-        self.pid = None
 
     def destruir(self):
-        self.matar()
-        self.caja.destroy()
+        """Cierra el panel. La terminal se saca de la ventana aunque falle algo al cerrar sus procesos: si quedara a
+        la vista, sería un panel que el proyecto ya no tiene (sin atajos, y Ctrl+Shift+W no lo cierra)."""
+        try:
+            self.matar()
+        finally:
+            self.caja.destroy()
 
     # --- eventos de la terminal ---
     def _al_terminar(self, term, estado):
