@@ -69,6 +69,10 @@ def pasos(e):
     gm.term.feed_child(b"PERMISO para tocar\r")
     e.esperar(lambda: gm.estado == "atencion", "pide permiso")
     e.verificar("necesita tu permiso" in p.lbl_estado.get_text(), "la fila del proyecto lo avisa", p.lbl_estado.get_text())
+    avisos = open(os.environ["ZONDA_AVISOS"], encoding="utf-8").read() if os.path.exists(os.environ["ZONDA_AVISOS"]) else ""
+    e.verificar(
+        "demo | Gemini necesita tu permiso" in avisos, "el aviso del escritorio queda en las pruebas, no en el tuyo", avisos
+    )
     gm.term.feed_child(b"s\r")
     e.esperar(lambda: gm.estado == "listo", "sigue después del permiso")
 

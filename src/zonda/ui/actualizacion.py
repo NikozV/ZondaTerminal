@@ -99,7 +99,7 @@ class Actualizaciones:
             )
         if version not in self.avisadas and not self.app.win.is_active():
             self.avisadas.add(version)
-            avisar(f"{NOMBRE} {version}", "Hay una versión nueva. Abre Zonda para instalarla.")
+            avisar(f"{NOMBRE} {version}", "Hay una versión nueva. Abre Zonda para instalarla.", grupo="actualizacion")
 
     def _mostrar(self, markup, botones, ocupado=False):
         self.texto.set_markup(markup)
