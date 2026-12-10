@@ -123,6 +123,25 @@ def procesos_de_sesion(sid):
     return pids
 
 
+def guarda_claves(pid):
+    """¿Es un proceso que guarda tus claves para todas las terminales (la caché de credenciales de git, ssh-agent,
+    gpg-agent)? Nace en la terminal donde escribiste la clave, pero sigue cuando esa terminal se cierra, como en
+    cualquier terminal: si Zonda lo cerrara con el panel, git te pediría la clave otra vez en cada proyecto."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return es_guardian_de_claves(f.read().split(b"\0"))
+    except OSError:
+        return False
+
+
+def es_guardian_de_claves(argumentos):
+    """Lo mismo, mirando los argumentos con los que corre: `git credential-cache--daemon …`, `ssh-agent`, `gpg-agent`."""
+    programa = os.path.basename(argumentos[0]) if argumentos else b""
+    if programa in (b"ssh-agent", b"gpg-agent", b"git-credential-cache--daemon"):
+        return True
+    return programa == b"git" and argumentos[1:2] == [b"credential-cache--daemon"]
+
+
 _ENTORNO = None
 
 
