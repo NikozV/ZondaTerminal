@@ -302,7 +302,11 @@ class Proyecto:
         cerrado.pack_start(abrir, False, False, 0)
         # Dentro de "abierto": las terminales o la vista de cambios (git diff con comentarios)
         self.vistas = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=100, hhomogeneous=False)
-        self.vistas.add_titled(self.area, "terminales", "Terminales")
+        # Las terminales y, a su derecha, el visor de archivos (se abre desde el árbol del explorador)
+        self.division_visor = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, wide_handle=True)
+        self.division_visor.pack1(self.area, True, False)
+        self.visor = None
+        self.vistas.add_titled(self.division_visor, "terminales", "Terminales")
         self.caja_cambios = Gtk.Box()
         if self.padre or self.git_top:
             self.vistas.add_titled(self.caja_cambios, "cambios", "Cambios")
@@ -330,6 +334,30 @@ class Proyecto:
         recorte.connect("size-allocate", lambda w, a: self._ajustar_barra(a.width))
         self.pagina.pack_start(recorte, False, False, 0)
         self.pagina.pack_start(self.contenido, True, True, 0)
+
+    def abrir_archivo(self, ruta, posicion=None):
+        """Muestra un archivo en el visor, al costado de las terminales (visor.py)."""
+        if self.visor is None:
+            from zonda.ui.visor import Visor  # recién cuando hace falta
+
+            self.visor = Visor(self)
+            self.division_visor.pack2(self.visor.caja, True, False)
+        self._posicion_visor = posicion
+        self.mostrar_vista("terminales")
+        self.visor.abrir(ruta)
+
+    def mostrar_visor(self, visible):
+        if not self.visor:
+            return
+        if visible:
+            if not self.visor.caja.get_visible():
+                ancho = self.division_visor.get_allocated_width()
+                posicion = getattr(self, "_posicion_visor", None)
+                self.visor.caja.show()
+                # las terminales a la izquierda, un poco más angostas que el archivo
+                self.division_visor.set_position(posicion if posicion else (int(ancho * 0.45) if ancho > 1 else 500))
+        else:
+            self.visor.caja.hide()
 
     def mostrar_vista(self, nombre):
         if self.vistas.get_child_by_name(nombre) and self.vistas.get_visible_child_name() != nombre:
@@ -480,6 +508,8 @@ class Proyecto:
         self.aplicar_color()
         for p in self.paneles:
             p.aplicar_colores()
+        if self.visor:
+            self.visor.aplicar_tema()
 
     def aplicar_color(self):
         c = self.color_efectivo()
@@ -1251,4 +1281,6 @@ class Proyecto:
             "disposicion": disposicion,
             "vista": "terminales" if self.vistas.get_visible_child_name() == "commit" else self.vistas.get_visible_child_name(),
             "comentarios": self.comentarios,
+            "archivo": self.visor.ruta if self.visor and self.visor.ruta else None,
+            "visor": self.division_visor.get_position() if self.visor and self.visor.ruta else None,
         }

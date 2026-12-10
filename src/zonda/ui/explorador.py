@@ -326,7 +326,7 @@ class Explorador:
             else:
                 arbol.expand_row(camino, False)
         else:
-            Gtk.show_uri_on_window(self.app.win, Path(fila[2]).as_uri(), Gtk.get_current_event_time())
+            self.p.abrir_archivo(fila[2])  # en el visor, al costado de las terminales
 
     def _click_arbol(self, arbol, ev):
         if ev.button != 3:
@@ -353,7 +353,8 @@ class Explorador:
             ]
         else:
             opciones += [
-                ("Abrir", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).as_uri(), ev.time)),
+                ("Abrir", lambda *_: self.p.abrir_archivo(ruta)),
+                ("Abrir con su programa", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).as_uri(), ev.time)),
                 ("Mostrar en su carpeta", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).parent.as_uri(), ev.time)),
             ]
         menu = Gtk.Menu()
