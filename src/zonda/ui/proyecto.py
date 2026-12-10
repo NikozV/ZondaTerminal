@@ -12,6 +12,7 @@ from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
 from zonda.divisiones import Division, deserializar, en_fila, hojas, quitar_hoja, reemplazar, serializar
 from zonda.git import ErrorGit, en_conflicto, git, git_ok
+from zonda.plataforma import teclas
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
 from zonda.ui.acciones_git import AccionesGit
@@ -285,7 +286,10 @@ class Proyecto:
         barra.get_style_context().add_class("barra-proyecto")
         barra.pack_start(self._boton_agente(), False, False, 0)
         barra.pack_start(
-            self._boton_dividible("Terminal", "utilities-terminal-symbolic", "Nueva terminal (Ctrl+Shift+T)", ""), False, False, 0
+            self._boton_dividible("Terminal", "utilities-terminal-symbolic", teclas("Nueva terminal (Ctrl+Shift+T)"), ""),
+            False,
+            False,
+            0,
         )
         barra.pack_start(self._boton_comando(), False, False, 0)
 
@@ -366,7 +370,7 @@ class Proyecto:
         self.caja_cambios = Gtk.Box()
         if self.padre or self.git_top:
             self.vistas.add_titled(self.caja_cambios, "cambios", "Cambios")
-            selector = Gtk.StackSwitcher(stack=self.vistas, tooltip_text="Ctrl+Shift+D para alternar")
+            selector = Gtk.StackSwitcher(stack=self.vistas, tooltip_text=teclas("Ctrl+Shift+D para alternar"))
             barra.pack_start(selector, False, False, 0)
             barra.reorder_child(selector, 0)
             separador = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
@@ -675,8 +679,8 @@ class Proyecto:
         antes, despues = ("Mover a la izquierda", "Mover a la derecha") if self.ficha else ("Subir", "Bajar")
         opciones = [
             ("Color…", lambda *_: GLib.idle_add(lambda: self.elegir_color(self.punto) and False), True),
-            (f"{antes}   (Ctrl+Shift+RePág)", lambda *_: self.app.mover(self, -1), posicion > 0),
-            (f"{despues}   (Ctrl+Shift+AvPág)", lambda *_: self.app.mover(self, 1), posicion < len(hermanos) - 1),
+            (teclas(f"{antes}   (Ctrl+Shift+RePág)"), lambda *_: self.app.mover(self, -1), posicion > 0),
+            (teclas(f"{despues}   (Ctrl+Shift+AvPág)"), lambda *_: self.app.mover(self, 1), posicion < len(hermanos) - 1),
             ("Abrir", lambda *_: self.abrir(), not self.abierto),
             ("Cerrar", lambda *_: self.cerrar(confirmar=True), self.abierto),
         ]

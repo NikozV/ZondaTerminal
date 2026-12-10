@@ -37,10 +37,11 @@ from zonda.config import (
 )
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
-from zonda.sistema import SHELL, guarda_claves, procesos_de_sesion, programa_al_frente
+from zonda.plataforma import BANDERA_SHELL, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
+from zonda.sistema import SHELL, guarda_claves, programa_al_frente
 from zonda.textos import URL, bonita, plural
 from zonda.ui.comandos import menu_comandos
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte, primario
 from zonda.ui.tema import pintar
 
 log = logging.getLogger(__name__)
@@ -102,22 +103,22 @@ class Panel:
         self.estado_lbl.get_style_context().add_class("estado")
         cerrar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
-        cerrar.set_tooltip_text("Cerrar este panel (Ctrl+Shift+W)")
+        cerrar.set_tooltip_text(teclas("Cerrar este panel (Ctrl+Shift+W)"))
         cerrar.connect("clicked", lambda *_: self.proyecto.cerrar_panel(self))
         menu = Gtk.Menu()
         self.item_comandos = Gtk.MenuItem(label="Comandos")  # su submenú se arma al abrir: tus comandos pueden cambiar
         menu.append(self.item_comandos)
         menu.append(Gtk.SeparatorMenuItem())
         for texto, fn in [
-            ("Buscar…   (Ctrl+Shift+F)", lambda *_: self.abrir_busqueda()),
+            (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
             (None, None),
-            ("Terminal al lado   (Ctrl+Shift+E)", lambda *_: self.proyecto.dividir(self, "h")),
-            ("Terminal abajo   (Ctrl+Shift+O)", lambda *_: self.proyecto.dividir(self, "v")),
+            (teclas("Terminal al lado   (Ctrl+Shift+E)"), lambda *_: self.proyecto.dividir(self, "h")),
+            (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
             ("Agente al lado", lambda *_: self.proyecto.dividir(self, "h", self.proyecto.cmd_agente())),
             ("Agente abajo", lambda *_: self.proyecto.dividir(self, "v", self.proyecto.cmd_agente())),
             (None, None),
-            ("Maximizar / restaurar   (Ctrl+Shift+X)", lambda *_: self.proyecto.alternar_zoom(self)),
-            ("Cerrar panel   (Ctrl+Shift+W)", lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
+            (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
         ]:
             item = Gtk.SeparatorMenuItem() if texto is None else Gtk.MenuItem(label=texto)
             if fn:
@@ -135,7 +136,7 @@ class Panel:
         mas.connect("toggled", lambda b: b.get_active() and self.item_comandos.set_submenu(menu_comandos(self)))
         self.lupa = Gtk.Button.new_from_icon_name("edit-find-symbolic", Gtk.IconSize.MENU)
         self.lupa.set_relief(Gtk.ReliefStyle.NONE)
-        self.lupa.set_tooltip_text("Buscar en esta terminal (Ctrl+Shift+F)")
+        self.lupa.set_tooltip_text(teclas("Buscar en esta terminal (Ctrl+Shift+F)"))
         self.lupa.connect(
             "clicked", lambda *_: self.cerrar_busqueda() if self.buscador.get_reveal_child() else self.abrir_busqueda()
         )
@@ -380,15 +381,15 @@ class Panel:
         inicial, self.inicial = self.inicial, None
         if self.tipo == "terminal":
             if inicial:
-                return [SHELL, "-ic", f"{inicial}; exec {shlex.quote(SHELL)}"]
-            return [SHELL]
+                return [SHELL, BANDERA_SHELL, f"{inicial}; exec {shlex.join([SHELL, *SHELL_ABIERTA])}"]
+            return [SHELL, *SHELL_ABIERTA]
         if self.tipo == "agente":
             linea = self._linea_agente(inicial)
             self.continuar = False
         else:
             linea = self.cmd
         # -i carga tu ~/.bashrc (nvm, PATH, proxies). Al terminar queda una terminal abierta.
-        return [SHELL, "-ic", f"{linea}; exec {shlex.quote(SHELL)}"]
+        return [SHELL, BANDERA_SHELL, f"{linea}; exec {shlex.join([SHELL, *SHELL_ABIERTA])}"]
 
     def _linea_agente(self, inicial):
         """El comando que abre el agente: retomando su conversación si había una, o con una instrucción inicial."""
@@ -493,10 +494,7 @@ class Panel:
 
     def cwd_actual(self):
         if self.pid:
-            try:
-                self.cwd = os.readlink(f"/proc/{self.pid}/cwd")
-            except OSError:
-                pass
+            self.cwd = carpeta_de(self.pid) or self.cwd
         return self.cwd
 
     def leer_evento(self):
@@ -624,19 +622,14 @@ class Panel:
         """¿Hay un agente corriendo en este panel? (si salió de él, ahí hay una terminal normal)."""
         if not self.pid or self.terminado or not self.agente:
             return False
-        nombre = AGENTES[self.agente]["bin"].encode()
-        nombres = {nombre, nombre + b".js", nombre + b".mjs"}  # los de npm corren como `node …/codex.js`
+        nombre = AGENTES[self.agente]["bin"]
+        nombres = {nombre, nombre + ".js", nombre + ".mjs"}  # los de npm corren como `node …/codex.js`
         try:
             pids = procesos_de_sesion(self.pid)
-        except OSError:  # no se pueden ver (un sistema sin /proc): se lo da por vivo, como a un panel recién abierto
+        except OSError:  # no se pueden ver: se lo da por vivo, como a un panel recién abierto
             return True
         for pid in pids:
-            try:
-                with open(f"/proc/{pid}/cmdline", "rb") as f:
-                    args = f.read().split(b"\0")
-            except OSError:
-                continue
-            if any(os.path.basename(a) in nombres for a in args[:3]):
+            if any(os.path.basename(a) in nombres for a in comando_de(pid)[:3]):
                 return True
         return False
 
@@ -677,8 +670,11 @@ class Panel:
         self.estado = "inactivo"
         self.actualizar_cabecera()
         term.feed(
-            b"\r\n\x1b[2m[el proceso termin\xc3\xb3 \xc2\xb7 Enter para reiniciar "
-            b"\xc2\xb7 Ctrl+Shift+W para cerrar el panel]\x1b[0m\r\n"
+            (
+                "\r\n\x1b[2m[el proceso terminó · Enter para reiniciar · "
+                + teclas("Ctrl+Shift+W para cerrar el panel]")
+                + "\x1b[0m\r\n"
+            ).encode()
         )
         self.proyecto.refrescar_fila()
 
@@ -715,9 +711,9 @@ class Panel:
                 # Con un clic el agente borra lo que había marcado; la terminal no se entera, así que se borra acá
                 self._eleccion_repetida = False
                 term.unselect_all()
-            sin_teclas = not ev.state & (Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK)
+            sin_teclas = not ev.state & (Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK | primario())
             self._apretado = ev.copy() if sin_teclas else None
-        if ev.button == 1 and ev.state & Gdk.ModifierType.CONTROL_MASK:
+        if ev.button == 1 and ev.state & primario():
             uri = term.hyperlink_check_event(ev) or term.match_check_event(ev)[0]
             if uri:
                 # Un enlace de la terminal (OSC 8) puede mostrar un texto y apuntar a otra cosa: se abre con cuidado
@@ -779,21 +775,21 @@ class Panel:
     def menu_contextual(self):
         """El menú del clic derecho en la terminal: copiar y pegar, tus comandos, y dividir o cerrar el panel."""
         menu = Gtk.Menu()
-        copiar = Gtk.MenuItem(label="Copiar   (Ctrl+Shift+C)")
+        copiar = Gtk.MenuItem(label=teclas("Copiar   (Ctrl+Shift+C)"))
         copiar.set_sensitive(self.term.get_has_selection())
         copiar.connect("activate", lambda *_: self.term.copy_clipboard_format(Vte.Format.TEXT))
-        pegar = Gtk.MenuItem(label="Pegar   (Ctrl+Shift+V)")
+        pegar = Gtk.MenuItem(label=teclas("Pegar   (Ctrl+Shift+V)"))
         pegar.connect("activate", lambda *_: self.term.paste_clipboard())
         comandos = Gtk.MenuItem(label="Comandos")
         comandos.set_submenu(menu_comandos(self))
         for item in (copiar, pegar, Gtk.SeparatorMenuItem(), comandos, Gtk.SeparatorMenuItem()):
             menu.append(item)
         for texto, fn in [
-            ("Buscar…   (Ctrl+Shift+F)", lambda *_: self.abrir_busqueda()),
-            ("Terminal al lado   (Ctrl+Shift+E)", lambda *_: self.proyecto.dividir(self, "h")),
-            ("Terminal abajo   (Ctrl+Shift+O)", lambda *_: self.proyecto.dividir(self, "v")),
-            ("Maximizar / restaurar   (Ctrl+Shift+X)", lambda *_: self.proyecto.alternar_zoom(self)),
-            ("Cerrar panel   (Ctrl+Shift+W)", lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
+            (teclas("Terminal al lado   (Ctrl+Shift+E)"), lambda *_: self.proyecto.dividir(self, "h")),
+            (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
+            (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
+            (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
         ]:
             item = Gtk.MenuItem(label=texto)
             item.connect("activate", fn)

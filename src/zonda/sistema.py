@@ -1,5 +1,6 @@
 """El entorno de tus terminales, los procesos de cada panel y los avisos del escritorio."""
 
+import contextlib
 import functools
 import os
 import shutil
@@ -9,6 +10,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 from zonda import ID_APP, NOMBRE, config, fiestas
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_aviso, comando_de, contenido_autoarranque
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
 MARCA_PATH = "__ZONDA_PATH__"  # antes del PATH, para encontrarlo entre lo que imprima tu .bashrc
@@ -27,11 +29,7 @@ def valor_exec(ruta):
 def escribir_autoarranque():
     """El acceso que abre la app al iniciar sesión (☰ → Abrir … al iniciar sesión)."""
     config.AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
-    config.AUTOSTART.write_text(
-        f"[Desktop Entry]\nType=Application\nName={NOMBRE}\nExec={valor_exec(config.SCRIPT)}\nIcon={ID_APP}\n"
-        "X-GNOME-Autostart-enabled=true\n",
-        encoding="utf-8",
-    )
+    config.AUTOSTART.write_text(contenido_autoarranque(config.SCRIPT, NOMBRE, ID_APP, valor_exec), encoding="utf-8")
 
 
 _ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritorio (para reemplazarlo)
@@ -70,6 +68,10 @@ def avisar(titulo, texto, grupo=None, sonido=None):
         if destino:
             with open(destino, "a", encoding="utf-8") as f:
                 f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
+        return
+    if ES_MAC:  # sin D-Bus: lo muestra osascript
+        with contextlib.suppress(OSError):
+            subprocess.Popen(comando_aviso(titulo, texto), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return
     try:
         bus = _bus_de_sesion()
@@ -150,29 +152,11 @@ def limpiar_entorno():
             del os.environ[clave]
 
 
-def procesos_de_sesion(sid):
-    """Todos los procesos que arrancaron en la terminal de un panel (VTE le da su propia sesión)."""
-    pids = []
-    for entrada in os.listdir("/proc"):
-        if not entrada.isdigit():
-            continue
-        try:
-            with open(f"/proc/{entrada}/stat") as f:
-                stat = f.read()
-            if int(stat[stat.rfind(")") + 2 :].split()[3]) == sid:
-                pids.append(int(entrada))
-        except (OSError, ValueError, IndexError):
-            pass
-    return pids
-
-
 def programa_al_frente(fd):
     """Los argumentos del programa que está al frente en una terminal (el que recibe el teclado y el mouse), según su
-    pty: el líder de su grupo de procesos. [] si no se puede saber (un sistema sin /proc)."""
+    pty: el líder de su grupo de procesos. [] si no se puede saber."""
     try:
-        grupo = os.tcgetpgrp(fd)
-        with open(f"/proc/{grupo}/cmdline", "rb") as f:
-            return [a.decode("utf-8", "replace") for a in f.read().split(b"\0") if a]
+        return comando_de(os.tcgetpgrp(fd))
     except (OSError, ValueError):
         return []
 
@@ -181,11 +165,7 @@ def guarda_claves(pid):
     """¿Es un proceso que guarda tus claves para todas las terminales (la caché de credenciales de git, ssh-agent,
     gpg-agent)? Nace en la terminal donde escribiste la clave, pero sigue cuando esa terminal se cierra, como en
     cualquier terminal: si Zonda lo cerrara con el panel, git te pediría la clave otra vez en cada proyecto."""
-    try:
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
-            return es_guardian_de_claves(f.read().split(b"\0"))
-    except OSError:
-        return False
+    return es_guardian_de_claves([a.encode() for a in comando_de(pid)])
 
 
 def es_guardian_de_claves(argumentos):
@@ -207,7 +187,7 @@ def entorno_interactivo():
         entorno = dict(os.environ)
         try:
             r = subprocess.run(
-                [SHELL, "-ic", f'printf "\\n{MARCA_PATH}%s\\n" "$PATH"'],
+                [SHELL, BANDERA_SHELL, f'printf "\\n{MARCA_PATH}%s\\n" "$PATH"'],
                 capture_output=True,
                 text=True,
                 timeout=20,

@@ -8,6 +8,8 @@ import pytest
 
 from zonda import config, mudanza
 
+pytestmark = pytest.mark.skipif(sys.platform == "darwin", reason="la mudanza desde Orquesta es solo de Linux")
+
 
 @pytest.fixture
 def casa(tmp_path, monkeypatch):

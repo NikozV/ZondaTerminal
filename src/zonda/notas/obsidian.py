@@ -6,6 +6,7 @@ import struct
 from pathlib import Path
 
 from zonda.config import HOME, leer_json
+from zonda.plataforma import rutas_obsidian
 
 # ---------------------------------------------------------------------------
 # La aplicación
@@ -17,7 +18,7 @@ from zonda.config import HOME, leer_json
 # ---------------------------------------------------------------------------
 
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "zonda"
-OBSIDIAN_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "obsidian"
+OBSIDIAN_CONFIG, OBSIDIAN_ASAR = rutas_obsidian(HOME, os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 
 
 def vaults_obsidian():
@@ -30,15 +31,7 @@ def vaults_obsidian():
 def bibliotecas_obsidian():
     """Mermaid (diagramas) y Prism (colores del código) vienen dentro de Obsidian: se copian una vez a ~/.cache."""
     destino = CACHE / "obsidian"
-    candidatos = list(OBSIDIAN_CONFIG.glob("obsidian-*.asar")) + [
-        Path(p)
-        for p in (
-            "/opt/Obsidian/resources/obsidian.asar",
-            "/usr/lib/obsidian/resources/obsidian.asar",
-            "/usr/share/obsidian/resources/obsidian.asar",
-            "/snap/obsidian/current/resources/obsidian.asar",
-        )
-    ]
+    candidatos = list(OBSIDIAN_CONFIG.glob("obsidian-*.asar")) + list(OBSIDIAN_ASAR)
     # Las actualizaciones de Obsidian no siempre traen todo (la 1.15 ya no trae mermaid aparte):
     # cada biblioteca sale del paquete más nuevo que la tenga.
     candidatos = sorted((c for c in candidatos if c.is_file()), key=lambda c: c.stat().st_mtime, reverse=True)

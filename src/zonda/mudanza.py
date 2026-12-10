@@ -37,6 +37,8 @@ PAQUETE_VIEJO = LOCAL / "share" / "orquesta"
 
 def orquesta_abierta():
     """¿Está corriendo la Orquesta vieja? (Sin contar sus hooks: esos terminan enseguida.)"""
+    if not os.path.isdir("/proc"):  # Mac: Orquesta nunca existió ahí
+        return False
     for entrada in os.listdir("/proc"):
         if not entrada.isdigit() or int(entrada) == os.getpid():
             continue

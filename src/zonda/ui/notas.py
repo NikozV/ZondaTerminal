@@ -32,8 +32,9 @@ from zonda.notas.texto import (
     reescribir_enlaces,
     url_md,
 )
+from zonda.plataforma import teclas
 from zonda.textos import URL, bonita, plural
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, WebKit2
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, WebKit2, primario
 from zonda.ui.iconos import icono_archivo, icono_material, imagen_archivo
 from zonda.ui.tema import etiqueta_color, pintar, tematizar
 
@@ -112,8 +113,8 @@ class Notas:
         self.btn_leer = Gtk.RadioButton.new_with_label_from_widget(None, "Leer")
         self.btn_editar = Gtk.RadioButton.new_with_label_from_widget(self.btn_leer, "Editar")
         for b, ayuda in (
-            (self.btn_leer, "Ver la nota con formato (Ctrl+E)"),
-            (self.btn_editar, "Editar el texto (Ctrl+E). Se guarda solo."),
+            (self.btn_leer, teclas("Ver la nota con formato (Ctrl+E)")),
+            (self.btn_editar, teclas("Editar el texto (Ctrl+E). Se guarda solo.")),
         ):
             b.set_mode(False)
             b.set_tooltip_text(ayuda)
@@ -126,7 +127,7 @@ class Notas:
             tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex o Gemini)",
         )
         self.btn_claude.connect("clicked", self._menu_agente)
-        self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text="Nueva nota (Ctrl+N)")
+        self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text=teclas("Nueva nota (Ctrl+N)"))
         self.btn_nueva.connect("clicked", lambda *_: self.dialogo_nueva())
         tematizar(self.btn_claude, glifo="✨")
         tematizar(self.btn_nueva, "document-new-symbolic")
@@ -136,7 +137,7 @@ class Notas:
         self.btn_mas.connect("clicked", self._menu_mas)
         self.btn_esquema = self._icono("view-list-bullet-symbolic", "Esquema: los títulos de la nota", self._mostrar_esquema)
         self.btn_buscar_nota = self._icono(
-            "edit-find-symbolic", "Buscar en esta nota (Ctrl+F)", lambda *_: self.abrir_busqueda_nota()
+            "edit-find-symbolic", teclas("Buscar en esta nota (Ctrl+F)"), lambda *_: self.abrir_busqueda_nota()
         )
         self.btn_costado = Gtk.ToggleButton(
             image=Gtk.Image.new_from_icon_name("view-dual-symbolic", Gtk.IconSize.BUTTON),
@@ -147,7 +148,7 @@ class Notas:
             lambda b: self.sincronizando or self.modo == "oculto" or self.poner_modo("costado" if b.get_active() else "completo"),
         )
         cerrar = self._icono(
-            "window-close-symbolic", "Volver a las terminales (Ctrl+Shift+M)", lambda *_: self.poner_modo("oculto")
+            "window-close-symbolic", teclas("Volver a las terminales (Ctrl+Shift+M)"), lambda *_: self.poner_modo("oculto")
         )
         for w in (self.btn_arbol, self.btn_atras, self.btn_adelante):
             barra.pack_start(w, False, False, 0)
@@ -1400,7 +1401,7 @@ class Notas:
         self.texto.scroll_mark_onscreen(buf.get_insert())
 
     def _tecla_editor(self, vista, ev):
-        ctrl, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK
+        ctrl, shift = primario(), Gdk.ModifierType.SHIFT_MASK
         mods = ev.state & (ctrl | shift | Gdk.ModifierType.MOD1_MASK)
         k = ev.keyval
         buf = vista.get_buffer()
@@ -2238,7 +2239,7 @@ class Notas:
 
     # --- atajos y sesión ---
     def atajo(self, mods, k):
-        ctrl, shift, alt = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+        ctrl, shift, alt = primario(), Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
         if mods == ctrl and k == Gdk.KEY_e and self.es_nota():
             (self.btn_leer if self.editando else self.btn_editar).set_active(True)
             return True

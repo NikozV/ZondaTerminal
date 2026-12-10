@@ -27,13 +27,32 @@ LANZADOR="$HOME/.local/bin/zonda$SUFIJO"
 # Antes de instalar, lo que Zonda necesita del sistema (src/zonda/dependencias.py). Si falta algo y estás en una
 # terminal, te ofrece instalarlo con apt (te pregunta antes). Si no hay terminal (el actualizador de la app corre
 # este script por su cuenta), solo avisa. Sin lo obligatorio no se instala: quedaría una Zonda que no arranca.
+ES_MAC=""
+if [[ "$(uname)" == Darwin ]]; then ES_MAC=1; fi
 PYTHON=/usr/bin/python3  # el mismo con el que arranca Zonda (bin/zonda)
+if [[ -n "$ES_MAC" ]]; then
+    # El Python de Apple no trae GTK ni VTE: se busca uno que sí (el de Homebrew).
+    PYTHON=""
+    for candidato in "$(command -v python3 || true)" /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+        if [[ -x "$candidato" ]] && "$candidato" -c \
+            'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Vte", "2.91"); from gi.repository import Gtk, Vte' \
+            2>/dev/null; then
+            PYTHON="$candidato"
+            break
+        fi
+    done
+    if [[ -z "$PYTHON" ]]; then
+        echo "Falta GTK 3 o VTE. Instálalos con Homebrew:  brew install gtk+3 vte3 pygobject3 adwaita-icon-theme librsvg" >&2
+        exit 1
+    fi
+fi
 if [[ ! -x "$PYTHON" ]]; then
     echo "Zonda necesita Python 3 en $PYTHON. En Ubuntu o Debian: sudo apt install python3" >&2
     exit 1
 fi
 dependencias() { "$PYTHON" -I "$ORIGEN/src/zonda/dependencias.py" "$@"; }
-paquetes="$(dependencias --apt)"
+paquetes=""
+if [[ -z "$ES_MAC" ]]; then paquetes="$(dependencias --apt)"; fi  # en Mac ya se miró al buscar el Python
 if [[ -n "$paquetes" ]]; then
     dependencias || true  # el detalle de lo que falta
     if [[ -t 0 && -t 1 ]] && command -v apt-get >/dev/null; then
@@ -70,6 +89,56 @@ if [[ -n "$BETA" ]]; then
 fi
 rm -rf "$DESTINO/zonda"
 mv "$DESTINO/zonda.nuevo" "$DESTINO/zonda"   # se reemplaza de una vez: los hooks nunca ven medio paquete
+if [[ -n "$ES_MAC" ]]; then
+  # --- Mac (en prueba): los comandos con el Python que se encontró y «Zonda.app» en tus Aplicaciones ---
+  mkdir -p "$HOME/.local/bin"
+  lanzador() {  # el mismo programa, con la primera línea apuntando a ese Python
+    { printf '#!%s\n' "$PYTHON"; tail -n +2 "$ORIGEN/bin/$1"; } > "$2"
+    chmod 755 "$2"
+  }
+  lanzador zonda "$LANZADOR"
+  if [[ -z "$BETA" ]]; then
+    lanzador zt "$HOME/.local/bin/zt"
+  fi
+  APP="$HOME/Applications/$NOMBRE.app"
+  VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ORIGEN/src/zonda/__init__.py")"
+  rm -rf "$APP"
+  mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+  printf '#!/bin/bash\nexec %q "$@"\n' "$LANZADOR" > "$APP/Contents/MacOS/zonda"
+  chmod 755 "$APP/Contents/MacOS/zonda"
+  cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>$NOMBRE</string>
+  <key>CFBundleDisplayName</key><string>$NOMBRE</string>
+  <key>CFBundleIdentifier</key><string>$ID</string>
+  <key>CFBundleExecutable</key><string>zonda</string>
+  <key>CFBundleIconFile</key><string>zonda</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+  # El ícono: del SVG a .icns, si están rsvg-convert (librsvg) e iconutil (viene con macOS)
+  if command -v rsvg-convert >/dev/null && command -v iconutil >/dev/null; then
+    {
+      SET="$(mktemp -d)/zonda.iconset"
+      mkdir -p "$SET"
+      for t in 16 32 128 256 512; do
+        rsvg-convert -w "$t" -h "$t" "$ORIGEN/src/zonda/icono/$ICONO" -o "$SET/icon_${t}x${t}.png"
+        rsvg-convert -w $((t * 2)) -h $((t * 2)) "$ORIGEN/src/zonda/icono/$ICONO" -o "$SET/icon_${t}x${t}@2x.png"
+      done
+      iconutil -c icns "$SET" -o "$APP/Contents/Resources/zonda.icns"
+    } || echo "(no se pudo armar el ícono: la app anda igual)"
+  fi
+  touch "$APP"
+  echo "Listo: abre «$NOMBRE» desde tus Aplicaciones (o con Spotlight), o ejecuta: zonda$SUFIJO"
+  exit 0
+fi
+
 install -Dm755 "$ORIGEN/bin/zonda" "$LANZADOR"
 if [[ -z "$BETA" ]]; then
     install -Dm755 "$ORIGEN/bin/zt" "$HOME/.local/bin/zt"
