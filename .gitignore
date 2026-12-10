@@ -4,6 +4,8 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+# Esta no es un build: es el mapa de los íconos del árbol de archivos (viene con Zonda)
+!src/zonda/icono/material/dist/
 
 # Entornos virtuales y variables locales
 .venv/
