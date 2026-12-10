@@ -114,10 +114,27 @@ Zonda trabaja con tres agentes de código:
 | Gemini CLI | `gemini` |
 
 - **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Agente por defecto**.
+- **Varias cuentas de Claude:** si tienes más de una, cada proyecto puede usar la suya (ver abajo).
 - **Si no está instalado,** Zonda te dice cómo instalarlo.
 - **Al reabrir,** cada panel de agente retoma su conversación donde quedó.
 - **Lo que hace cada agente:** Zonda lo sabe (trabajando, terminó, te pide permiso) y te lo muestra en la lista y en el panel.
 - **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; Gemini no informa su contexto.
+
+### Varias cuentas de Claude
+
+Claude Code guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: `~/.claude`, si no le dices otra. Con una carpeta por cuenta (la del trabajo, la personal), cada una tiene su propio login. Para usarlas en Zonda, crea `cuentas.json` en la carpeta de datos (☰ → **Abrir carpeta de datos**):
+
+```json
+{"version": 1, "cuentas": [
+  {"id": "trabajo",  "nombre": "Claude - Trabajo",  "dir": "~/.claude"},
+  {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"}
+]}
+```
+
+- **Dónde se eligen:** cada cuenta aparece con su nombre junto a los agentes, al agregar un proyecto y en la flecha junto a ✳. **Claude Code** a secas sigue siendo la de siempre.
+- **La primera vez** que abras una cuenta nueva, Claude te pide entrar: escribe `/login` en su panel.
+- **Cada panel recuerda su cuenta:** si cambias la del proyecto, los paneles que ya tenían una conversación la retoman con la suya; los nuevos usan la nueva.
+- **También la usan** el mensaje de commit y «Explícame este commit», y la cifra de lo que llevas hoy suma todas las cuentas.
 
 ## Los avisos
 
@@ -355,6 +372,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
+| `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema. |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |

@@ -2,6 +2,7 @@
 
 import shlex
 
+from zonda import cuentas
 from zonda.agentes import carpeta_pedidos, nombre_agente, pedido_agente, ruta_agente
 from zonda.colores import tono
 from zonda.git import QUE_HACE, ErrorGit, git, git_ok, rama_principal, salida_de
@@ -101,7 +102,8 @@ class AccionesGit:
         )
         ventana = VentanaExplicacion(self.app, titulo, nombre_agente(agente))
         argv, entrada = pedido_agente(agente, prompt)
-        self.app.correr(carpeta_pedidos(), argv, ventana.mostrar, entrada=entrada, solo_stdout=True)
+        entorno = cuentas.entorno(self.p.cuenta)  # la cuenta de Claude del proyecto, si eligió una
+        self.app.correr(carpeta_pedidos(), argv, ventana.mostrar, entrada=entrada, solo_stdout=True, extra_env=entorno)
         return ventana
 
     # --- guardar aparte (git stash) ---

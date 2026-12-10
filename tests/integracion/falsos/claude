@@ -6,6 +6,8 @@ import sys
 with open(os.environ["FAKE_OUT"], "a") as f:
     args = " ".join(a for a in sys.argv[1:] if not a.endswith("claude-hooks.json") and a != "--settings")
     f.write("CLAUDE " + args[:300].replace("\n", "⏎") + "\n")
+    if os.environ.get("CLAUDE_CONFIG_DIR"):  # con qué cuenta (cuentas.py)
+        f.write("CUENTA " + os.environ["CLAUDE_CONFIG_DIR"] + "\n")
     f.flush()
     if "-p" in sys.argv:
         prompt = sys.stdin.read()

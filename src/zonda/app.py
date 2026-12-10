@@ -11,8 +11,16 @@ from pathlib import Path
 
 import gi
 
-from zonda import ICONO, ID_APP, NOMBRE, enlaces
-from zonda.agentes import AGENTE, AGENTES, escribir_hooks, escribir_hooks_gemini, nombre_agente, ruta_agente
+from zonda import ICONO, ID_APP, NOMBRE, cuentas, enlaces
+from zonda.agentes import (
+    AGENTE,
+    AGENTES,
+    escribir_hooks,
+    escribir_hooks_gemini,
+    nombre_agente,
+    opciones_agente,
+    ruta_agente,
+)
 from zonda.colores import MODO, TEMA, TEMAS, tono_css
 from zonda.config import (
     AUTOSTART,
@@ -636,8 +644,8 @@ class Zonda(Gtk.Application):
         nombre = Gtk.Entry(activates_default=True, placeholder_text="mi-proyecto")
         claude = Gtk.CheckButton(label="Un agente:", active=True)
         cual = Gtk.ComboBoxText()
-        for clave, a in AGENTES.items():
-            cual.append(clave, a["largo"] + ("" if ruta_agente(clave) else "  (no instalado)"))
+        for ident, texto in opciones_agente():  # Claude Code suma una opción por cada cuenta (cuentas.py)
+            cual.append(ident, texto + ("" if ruta_agente(cuentas.separar(ident)[0]) else "  (no instalado)"))
         cual.set_active_id(AGENTE["defecto"])
         claude.connect("toggled", lambda b: cual.set_sensitive(b.get_active()))
         fila_agente = Gtk.Box(spacing=6)
@@ -668,17 +676,19 @@ class Zonda(Gtk.Application):
                 error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
             elif any(p.nombre == n for p in self.proyectos):
                 error.set_text(f"Ya hay un proyecto llamado «{n}».")
-            elif claude.get_active() and not ruta_agente(cual.get_active_id(), refrescar=True):
-                a = AGENTES[cual.get_active_id()]
+            elif claude.get_active() and not ruta_agente(cuentas.separar(cual.get_active_id())[0], refrescar=True):
+                a = AGENTES[cuentas.separar(cual.get_active_id())[0]]
                 error.set_text(f"{a['largo']} no está instalado. Se instala con: {a['instalar']}")
             else:
-                agente = cual.get_active_id()
+                agente, cuenta = cuentas.separar(cual.get_active_id())
                 paneles = ([AGENTES[agente]["bin"]] if claude.get_active() else []) + ([""] if terminal.get_active() else [])
                 if extra.get_text().strip():
                     paneles.append(extra.get_text().strip())
                 datos = {"nombre": n, "ruta": ruta, "paneles": paneles or [""]}
-                if agente != AGENTE["defecto"]:
+                if agente != AGENTE["defecto"] or cuenta:
                     datos["agente"] = agente
+                if cuenta:
+                    datos["cuenta"] = cuenta
                 p = self._cargar_proyecto(datos)
                 self._guardar_proyectos()
                 self._actualizar_vacio()

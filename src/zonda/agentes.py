@@ -8,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from zonda import config
+from zonda import config, cuentas
 from zonda.config import GEMINI_SETTINGS, HOME, HOOKS, escribir_json, leer_json
 from zonda.contexto import statusline_propia
 from zonda.sistema import entorno_interactivo
@@ -59,6 +59,17 @@ def tipo_de(cmd):
     if not cmd.strip():
         return "terminal"
     return "agente" if agente_de(cmd) else "comando"
+
+
+def opciones_agente():
+    """Lo que se puede elegir como agente de un proyecto, en orden: [(id, texto)]. Claude Code suma una opción por
+    cada cuenta de cuentas.json («claude@personal», «Claude - Personal»)."""
+    opciones = []
+    for clave, a in AGENTES.items():
+        opciones.append((clave, a["largo"]))
+        if clave == "claude":
+            opciones += [(cuentas.opcion(clave, c["id"]), c["nombre"]) for c in cuentas.cargar()]
+    return opciones
 
 
 def nombre_agente(clave):

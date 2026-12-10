@@ -35,6 +35,11 @@ def registro():
         return ""
 
 
+def entorno_de(pid):
+    with open(f"/proc/{pid}/environ", "rb") as f:
+        return f.read().decode("utf-8", "replace").split("\0")
+
+
 def pantalla(panel):
     return panel.term.get_text_format(Vte.Format.TEXT) or ""
 
@@ -127,6 +132,47 @@ def pasos(e):
     e.esperar(lambda: "Casi lleno" in (c.anillo.get_tooltip_text() or ""), "casi lleno: lo avisa")
     contexto.write_text("[roto")
     e.esperar(lambda: not c.anillo.get_visible(), "un archivo roto lo oculta, sin errores")
+
+    e.seccion("Cuentas de Claude: cada proyecto con la suya")
+    carpeta_personal = os.path.join(os.environ["ZONDA_DIR"], "claude-personal")
+    config.escribir_json(
+        config.DIR / "cuentas.json",
+        {"version": 1, "cuentas": [{"id": "personal", "nombre": "Claude - Personal", "dir": carpeta_personal}]},
+    )
+    p._menu_agente(p.boton_agente)
+    e.bombear(0.2)
+    items = [i.get_label() for i in p.menu_agente.get_children() if isinstance(i, Gtk.MenuItem) and i.get_label()]
+    p.menu_agente.popdown()
+    e.verificar("Claude - Personal" in {x.split("   ")[0] for x in items}, "el menú ofrece la cuenta", items)
+    p.elegir_agente("claude", "personal")
+    e.bombear(0.2)
+    guardado = config.leer_json(config.PROYECTOS, {})["proyectos"][0]
+    e.verificar(
+        p.boton_agente.get_label() == "Claude - Personal" and guardado.get("cuenta") == "personal",
+        "elegir la cuenta se ve y se guarda",
+        guardado,
+    )
+    cp = p.agregar_panel("claude", "h")
+    e.esperar(lambda: cp.pid, "arranca el panel nuevo")
+    # Su entorno, leído del proceso (no del Claude falso: un ~/.bashrc que antepone otra carpeta al PATH lo saltea)
+    e.verificar(
+        f"CLAUDE_CONFIG_DIR={carpeta_personal}" in entorno_de(cp.pid), "el panel nuevo arranca con la carpeta de la cuenta"
+    )
+    e.verificar(cp.a_dict().get("cuenta") == "personal", "y la recuerda para retomar", cp.a_dict())
+    e.verificar("Claude - Personal" in cp.titulo.get_text(), "su cabecera dice la cuenta", cp.titulo.get_text())
+    e.verificar(c.cuenta is None and c.a_dict().get("cuenta") is None, "el panel de antes sigue con la de siempre")
+    antes = registro().count(f"CUENTA {carpeta_personal}")
+    p.mostrar_vista("cambios")
+    rv.mensaje.get_buffer().set_text("")
+    rv.generar_mensaje()
+    e.esperar(lambda: rv._texto_mensaje(), "Claude escribe el mensaje")
+    e.verificar(registro().count(f"CUENTA {carpeta_personal}") > antes, "el mensaje de commit también usa la cuenta")
+    p.mostrar_vista("terminales")
+    p.elegir_agente("claude")
+    e.bombear(0.2)
+    guardado = config.leer_json(config.PROYECTOS, {})["proyectos"][0]
+    # El texto del botón cuando hay lugar: con la barra angosta solo se ve ✳ y get_label() se queda con el anterior
+    e.verificar(p.boton_agente._tema[0] == "Claude" and "cuenta" not in guardado, "volver a la de siempre", guardado)
 
     e.seccion("Un agente que no está instalado")
     original = modulo_proyecto.ruta_agente

@@ -1,0 +1,117 @@
+"""Cuentas de Claude Code: cuentas.json, qué variable le toca a cada panel y las opciones del menú de agente."""
+
+import json
+from datetime import date, datetime
+
+import pytest
+
+from zonda import agentes, costo, cuentas
+
+CUENTAS = [
+    {"id": "trabajo", "nombre": "Claude - Trabajo", "dir": "~/.claude"},
+    {"id": "personal", "nombre": "Claude - Personal", "dir": "/datos/claude-personal/"},
+]
+
+
+@pytest.fixture
+def archivo(tmp_path, monkeypatch):
+    """cuentas.json en una carpeta temporal (como el ARCHIVO de verdad, que vive en la carpeta de datos)."""
+    ruta = tmp_path / "cuentas.json"
+    monkeypatch.setattr(cuentas, "ARCHIVO", ruta)
+    return ruta
+
+
+def escribir(ruta, datos):
+    ruta.write_text(json.dumps(datos) if not isinstance(datos, str) else datos, encoding="utf-8")
+
+
+def test_sin_archivo_o_roto_no_hay_cuentas(archivo):
+    assert cuentas.cargar() == []
+    escribir(archivo, "{esto no es json")
+    assert cuentas.cargar() == []
+    escribir(archivo, {"version": 1, "cuentas": "trabajo"})
+    assert cuentas.cargar() == []
+
+
+def test_carga_las_cuentas_en_orden_con_la_carpeta_completa(archivo):
+    escribir(archivo, {"version": 1, "cuentas": CUENTAS})
+    lista = cuentas.cargar()
+    assert [c["id"] for c in lista] == ["trabajo", "personal"]
+    assert lista[0]["dir"].endswith("/.claude") and not lista[0]["dir"].startswith("~")
+    assert lista[1] == {"id": "personal", "nombre": "Claude - Personal", "dir": "/datos/claude-personal"}
+
+
+def test_salta_las_cuentas_mal_escritas_y_las_repetidas(archivo):
+    escribir(
+        archivo,
+        {
+            "cuentas": [
+                {"id": "bien", "dir": "/a"},  # sin nombre: usa el id
+                {"id": "con espacio", "dir": "/b"},
+                {"id": "../afuera", "dir": "/c"},
+                {"id": "relativa", "dir": "carpeta/suelta"},
+                {"id": "sin-carpeta"},
+                {"id": "bien", "dir": "/otra"},
+                "trabajo",
+            ]
+        },
+    )
+    assert cuentas.cargar() == [{"id": "bien", "nombre": "bien", "dir": "/a"}]
+
+
+def test_el_entorno_de_cada_cuenta(archivo):
+    escribir(archivo, {"cuentas": CUENTAS})
+    assert cuentas.entorno("personal") == {"CLAUDE_CONFIG_DIR": "/datos/claude-personal"}
+    assert cuentas.entorno(None) == {}  # la de siempre
+    assert cuentas.entorno("borrada") == {}  # una cuenta que ya no está en el archivo: la de siempre
+    assert cuentas.nombre("trabajo") == "Claude - Trabajo" and cuentas.nombre("borrada") is None
+
+
+def test_las_opciones_del_menu_de_agente(archivo):
+    assert [i for i, _ in agentes.opciones_agente()] == ["claude", "codex", "gemini"]
+    escribir(archivo, {"cuentas": CUENTAS})
+    opciones = agentes.opciones_agente()
+    assert opciones[:3] == [
+        ("claude", "Claude Code"),
+        ("claude@trabajo", "Claude - Trabajo"),
+        ("claude@personal", "Claude - Personal"),
+    ]
+    assert [i for i, _ in opciones[3:]] == ["codex", "gemini"]
+
+
+def test_separar_y_armar_la_opcion():
+    assert cuentas.separar("claude@personal") == ("claude", "personal")
+    assert cuentas.separar("codex") == ("codex", None)
+    assert cuentas.separar(None) == ("", None)
+    assert cuentas.opcion("claude", "personal") == "claude@personal"
+    assert cuentas.opcion("claude") == "claude"
+
+
+def test_el_costo_suma_las_carpetas_de_todas_las_cuentas(tmp_path, monkeypatch):
+    siempre, otra = tmp_path / "siempre", tmp_path / "otra"
+    escribir(tmp_path / "cuentas.json", {"cuentas": [{"id": "a", "dir": str(siempre)}, {"id": "b", "dir": str(otra)}]})
+    monkeypatch.setattr(cuentas, "ARCHIVO", tmp_path / "cuentas.json")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(siempre))
+    monkeypatch.delenv("ZONDA_DIR")
+    assert costo.carpetas_claude() == [siempre / "projects", otra / "projects"]  # sin repetir la de siempre
+
+    hoy = date(2026, 12, 10)
+    marca = datetime(2026, 12, 10, 15).astimezone().isoformat()
+    for carpeta, ident in ((siempre, "uno"), (otra, "dos")):
+        archivo = carpeta / "projects" / "p" / "s.jsonl"
+        archivo.parent.mkdir(parents=True)
+        fila = {
+            "type": "assistant",
+            "timestamp": marca,
+            "message": {"id": ident, "model": "claude-opus-5-5", "usage": {"input_tokens": 1, "output_tokens": 1}},
+        }
+        archivo.write_text(json.dumps(fila) + "\n")
+    uso = costo.UsoDelDia(hoy=lambda: hoy).actualizar()
+    assert len(uso.vistos) == 2
+
+
+def test_con_una_carpeta_de_pruebas_no_mira_las_cuentas(tmp_path, monkeypatch):
+    escribir(tmp_path / "cuentas.json", {"cuentas": [{"id": "a", "dir": "/tus/conversaciones"}]})
+    monkeypatch.setattr(cuentas, "ARCHIVO", tmp_path / "cuentas.json")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "elegida"))
+    assert costo.carpetas_claude() == [tmp_path / "elegida" / "projects"]
