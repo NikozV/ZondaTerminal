@@ -28,6 +28,7 @@ tests/salida/
 *~
 .DS_Store
 
-# Configuración local de Claude Code (no se comparte)
+# Configuración local de Claude Code y las reglas para los agentes (no se comparten)
+CLAUDE.md
 .claude/settings.local.json
 CLAUDE.local.md
