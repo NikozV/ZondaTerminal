@@ -212,11 +212,17 @@ class Panel:
             caja.pack_start(w, False, False, 0)
         caja.pack_end(cerrar, False, False, 0)
         self.buscador.add(caja)
+        # Cerrada, la barra se oculta del todo: un Revealer cerrado igual pide el ancho de lo que tiene adentro, y
+        # cada terminal exigiría ~300 px (con dos al lado y el visor de archivos, la ventana se agrandaba)
+        caja.show_all()
+        self.buscador.set_no_show_all(True)
+        self.buscador.connect("notify::child-revealed", lambda r, _: r.get_child_revealed() or r.hide())
         self._busqueda_pendiente = None
         return self.buscador
 
     def abrir_busqueda(self):
         self.proyecto.mostrar_vista("terminales")
+        self.buscador.show()
         self.buscador.set_reveal_child(True)
         self.entrada_busqueda.grab_focus()
         if self.entrada_busqueda.get_text():
