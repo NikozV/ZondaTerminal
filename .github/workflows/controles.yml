@@ -1,4 +1,5 @@
-# Los mismos controles que el pre-push, en GitHub: en cada push a main o develop y en cada pull request.
+# Los mismos controles que el pre-push, en GitHub: en cada push a main o develop y en cada pull request (en los
+# pull requests, además, que ningún commit tenga a una IA como coautora).
 # Las pruebas de la app de verdad (tests/integracion) corren en tu máquina: en las de GitHub se traban, porque
 # abren la app en una pantalla invisible y necesitan más del escritorio de lo que trae la máquina de GitHub.
 name: Controles
@@ -23,6 +24,21 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  autoria:
+    name: Commits sin coautorías de IA
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # para ver los commits del PR
+      - name: Ningún commit con una IA como coautora
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CABEZA: ${{ github.event.pull_request.head.sha }}
+        run: python3 herramientas/autoria.py "$BASE..$CABEZA"
 
   pruebas:
     name: Estilo y pruebas

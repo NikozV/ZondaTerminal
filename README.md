@@ -175,16 +175,19 @@ Estilo:
 
 Antes de cada push corre [`.githooks/pre-push`](.githooks/pre-push) (si no sale bien, el push no sale):
 
-1. [gitleaks](https://github.com/gitleaks/gitleaks) revisa que los commits que subes no tengan claves, tokens ni
+1. Que ningún commit diga que lo coescribió una IA ([`herramientas/autoria.py`](herramientas/autoria.py)).
+2. [gitleaks](https://github.com/gitleaks/gitleaks) revisa que los commits que subes no tengan claves, tokens ni
    contraseñas.
-2. ruff revisa el estilo y los errores típicos, incluidas sus reglas de seguridad (`S`, las de bandit).
-3. Las pruebas unitarias. Con `ZONDA_PREPUSH_COMPLETO=1 git push`, todas.
+3. ruff revisa el estilo y los errores típicos, incluidas sus reglas de seguridad (`S`, las de bandit).
+4. Las pruebas unitarias. Con `ZONDA_PREPUSH_COMPLETO=1 git push`, todas.
 
 En GitHub, [los mismos controles](.github/workflows/controles.yml) corren en cada push a `main` o `develop`. Las
 pruebas de la app de verdad (`tests/integracion`) corren en tu máquina: `ZONDA_PREPUSH_COMPLETO=1 git push`.
 
 Commits con [Conventional Commits](https://www.conventionalcommits.org/es/) en español (`feat:`, `fix:`,
-`refactor:`…).
+`refactor:`…), y **sin líneas de coautoría de IA** (`Co-Authored-By: Claude …`, `🤖 Generated with …`): los
+commits son de personas. Si usas un agente, configúralo para que no las agregue; en los pull requests, un control
+de GitHub las frena.
 
 Ramas:
 
