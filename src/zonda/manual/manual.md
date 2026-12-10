@@ -197,8 +197,12 @@ El botón de arriba a la izquierda (o <kbd>Ctrl+Shift+L</kbd>) muestra el explor
 
 Las carpetas con cambios adentro llevan un punto. Los íconos son los de Material Icon Theme, si lo tienes instalado en VS Code.
 
-- **Doble clic** abre el archivo.
-- **Clic derecho** copia la ruta, la pega en la terminal, muestra el archivo en su carpeta o abre una terminal ahí.
+- **Doble clic** abre el archivo en el **visor**, al costado de las terminales: así lo lees mientras el agente trabaja.
+- **Clic derecho** copia la ruta, la pega en la terminal, lo abre con su programa, muestra el archivo en su carpeta o abre una terminal ahí.
+
+![El visor, al costado de las terminales](img/visor.png)
+
+**El visor.** El código se ve con colores y números de línea, en la letra de tus terminales. Los Markdown (un README, la documentación) se ven con formato, como las notas; el botón de la hoja muestra el texto tal cual. Las imágenes se ven tal cual. Si el agente cambia el archivo, el visor se actualiza solo. En ⋮ puedes **mencionárselo al agente** (escribe `@archivo` en su panel), copiar la ruta o abrirlo con su programa; **×** lo cierra. Un archivo binario o muy grande se ofrece abrir con su programa.
 
 **Git.** Tu rama y cuántos cambios tienes, **Pull**, **Publicar** y **Fetch**, tus ramas, lo que guardaste aparte y el historial como grafo.
 

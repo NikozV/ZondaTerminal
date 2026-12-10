@@ -23,7 +23,8 @@ cordillera.
 - **Git a la GitKraken.** Historial como grafo, detalle de cada commit, cherry-pick, revert, tags, reset, ramas
   (crear, fusionar, comparar, renombrar, borrar), guardar aparte (stash) y resolver conflictos parte por parte, o
   pedírselo al agente. «Explícame este commit / esta rama» con el agente.
-- **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (si lo tienes en VS Code).
+- **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (si lo tienes en VS Code),
+  y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
   renombrar y mover arreglando los enlaces, buscar.
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
@@ -40,10 +41,11 @@ El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF des
 
 - Linux con Python 3.11 o más nuevo y git.
 - GTK 3, VTE 2.91 y, para ver las notas con formato, WebKitGTK 4.1 (sin WebKitGTK las notas se abren para editar).
+  Para ver el código con colores en el visor, Pygments (sin él, se ve sin colores).
   En Ubuntu o Debian:
 
   ```bash
-  sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1
+  sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1 python3-pygments
   ```
 
 - Cualquier escritorio: GNOME (Ubuntu), KDE Plasma (Kubuntu), XFCE (Xubuntu)… Zonda es una app GTK, pero no
