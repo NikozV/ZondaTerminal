@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import Escenario  # noqa: E402
 
 from zonda import comandos  # noqa: E402
+from zonda.ui import panel as modulo_panel  # noqa: E402
 from zonda.ui.comandos import ejecutar  # noqa: E402
 from zonda.ui.gtk import Gtk, Vte  # noqa: E402
 
@@ -111,6 +112,25 @@ def pasos(e):
     e.bombear(0.5)
     e.verificar(con(demonio), "la caché de claves sigue viva: git no te la vuelve a pedir")
     subprocess.run(["git", "credential-cache", "--socket", socket, "exit"], check=False)
+
+    e.seccion("Si no se pueden ver los procesos de un panel (un sistema sin /proc), igual se cierra: no queda un fantasma")
+    original = modulo_panel.procesos_de_sesion
+
+    def sin_proc(_sid):
+        raise FileNotFoundError(2, "No such file or directory", "/proc")
+
+    modulo_panel.procesos_de_sesion = sin_proc
+    try:
+        panel = p.agregar_panel("sleep 603", "h")
+        e.esperar(lambda: panel.pid and con(b"sleep\x00603\x00"), "el panel arranca")
+        caja = panel.caja
+        p.cerrar_panel(panel)
+        e.bombear(0.3)
+        e.verificar(panel not in p.paneles, "el proyecto ya no lo tiene")
+        e.verificar(caja.get_parent() is None, "y la terminal ya no está en la ventana")
+        e.esperar(lambda: not con(b"sleep\x00603\x00"), "lo que corría en él se cierra (al menos su shell)")
+    finally:
+        modulo_panel.procesos_de_sesion = original
 
 
 sys.exit(Escenario().correr(pasos))

@@ -1367,7 +1367,10 @@ class Zonda(Gtk.Application):
         self.saliendo = True
         for p in self.todos():
             for panel in p.paneles:
-                panel.matar()
+                try:
+                    panel.matar()
+                except Exception:  # un panel que no se deja cerrar no puede impedir que Zonda se cierre
+                    log.exception("no pude cerrar el panel %s al salir", panel.id)
         self.quit()
 
     def _al_cerrar_ventana(self, *_):
