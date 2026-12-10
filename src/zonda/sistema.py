@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import threading
 
 from zonda import ICONO, ID_APP, NOMBRE, config
 
@@ -29,15 +30,55 @@ def escribir_autoarranque():
     )
 
 
-def avisar(titulo, texto):
+_ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritorio (para reemplazarlo)
+
+
+def argumentos_aviso(titulo, texto, reemplaza=None):
+    """Lo que se le pasa a notify-send. Con desktop-entry, GNOME y KDE saben que el aviso es de Zonda: le ponen su
+    ícono y los juntan bajo su nombre (sin eso, cada aviso queda suelto, con un engranaje). El título es el nombre
+    de un proyecto: va después de «--» para que uno que empiece con «-» no se lea como una opción."""
+    argumentos = ["notify-send", "-a", NOMBRE, "-i", str(ICONO), "-h", f"string:desktop-entry:{ID_APP}", "-p"]
+    if reemplaza:
+        argumentos += ["-r", str(reemplaza)]
+    return [*argumentos, "--", titulo, texto]
+
+
+def avisar(titulo, texto, grupo=None):
+    """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
+    encuentras uno por proyecto, no una pila. Devuelve el hilo que espera a notify-send (las pruebas lo esperan).
+
+    Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
+    de ZONDA_AVISOS, si lo hay."""
+    if os.environ.get("ZONDA_DIR"):
+        destino = os.environ.get("ZONDA_AVISOS")
+        if destino:
+            with open(destino, "a", encoding="utf-8") as f:
+                f.write(f"{titulo} | {texto}\n")
+        return None
     try:
-        subprocess.Popen(
-            ["notify-send", "-a", NOMBRE, "-i", str(ICONO), titulo, texto],
-            stdout=subprocess.DEVNULL,
+        proceso = subprocess.Popen(
+            argumentos_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo)),
+            stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
+            text=True,
         )
     except OSError:
-        pass
+        return None
+    hilo = threading.Thread(target=_anotar_aviso, args=(proceso, grupo), daemon=True)
+    hilo.start()
+    return hilo
+
+
+def _anotar_aviso(proceso, grupo):
+    """Espera a notify-send (así no queda colgado) y guarda el id que le dio el escritorio al aviso."""
+    try:
+        salida, _ = proceso.communicate(timeout=30)
+    except subprocess.TimeoutExpired:
+        proceso.kill()
+        proceso.communicate()
+        return
+    if grupo is not None and salida.strip().isdigit():
+        _ULTIMO_AVISO[grupo] = int(salida.strip())
 
 
 def limpiar_entorno():

@@ -1228,9 +1228,9 @@ class Proyecto:
         nombre = nombre_agente(panel.agente)
         if panel.estado == "listo" and anterior == "trabajando":
             self.no_visto = True
-            avisar(self.clave, f"{nombre} terminó y te espera")
+            avisar(self.clave, f"{nombre} terminó y te espera", grupo=self.clave)
         elif panel.estado == "atencion":
-            avisar(self.clave, mensaje or f"{nombre} necesita tu permiso")
+            avisar(self.clave, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave)
         self.refrescar_fila()
 
     def visto(self):
