@@ -2,6 +2,8 @@
 
 import json
 import os
+import shutil
+import subprocess
 
 import pytest
 
@@ -23,6 +25,22 @@ def test_vienen_todos_los_iconos_del_tema():
     assert len(rutas) > 1000
     faltan = [r for r in rutas if not os.path.isfile(os.path.normpath(os.path.join(iconos.TEMA_ICONOS.parent, r)))]
     assert faltan == []
+
+
+def test_todo_el_tema_esta_en_git():
+    """Que no quede nada afuera (el .gitignore ignora las carpetas dist/): si falta en git, falta al instalar."""
+    raiz = iconos.TEMA_ICONOS.parents[5]
+    if not shutil.which("git") or not (raiz / ".git").exists():
+        pytest.skip("no es un repo de git")
+    material = iconos.TEMA_ICONOS.parents[1]
+    en_git = set(
+        subprocess.run(
+            ["git", "ls-files", "--", str(material)], cwd=raiz, capture_output=True, text=True, check=True
+        ).stdout.split()
+    )
+    en_disco = {str(r.relative_to(raiz)) for r in material.rglob("*") if r.is_file()}
+    assert en_disco - en_git == set()
+    assert str(iconos.TEMA_ICONOS.relative_to(raiz)) in en_git
 
 
 def test_viene_con_su_licencia():
