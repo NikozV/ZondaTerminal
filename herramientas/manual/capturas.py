@@ -34,6 +34,7 @@ IDS = {
     "api-terminal": "b2b2b2b2b2b2",
     "landing-claude": "c1c1c1c1c1c1",
     "movil-claude": "d1d1d1d1d1d1",
+    "blog-claude": "e1e1e1e1e1e1",
 }
 
 
@@ -189,7 +190,7 @@ def armar_mundo(base):
         "feat(pedidos): estado del pedido",
         {"app/routers/pedidos.py": "def crear(pedido):\n    pedido['estado'] = 'nuevo'\n    return pedido\n"},
     )
-    for nombre in ("landing", "app-movil"):
+    for nombre in ("landing", "app-movil", "blog"):
         r = Repo(proyectos / nombre, casa)
         r.commit("chore: proyecto inicial", {"README.md": f"# {nombre}\n"})
 
@@ -204,6 +205,7 @@ def armar_mundo(base):
                     {
                         "nombre": "tienda-web",
                         "ruta": str(web.ruta),
+                        "sesion": "Trabajo",
                         "paneles": ["claude", ""],
                         "color": "#986ee2",
                         "tareas": [
@@ -217,9 +219,34 @@ def armar_mundo(base):
                             }
                         ],
                     },
-                    {"nombre": "tienda-api", "ruta": str(api.ruta), "paneles": ["claude", ""], "color": "#39c5cf"},
-                    {"nombre": "landing", "ruta": str(proyectos / "landing"), "paneles": ["claude"], "color": "#f0883e"},
-                    {"nombre": "app-movil", "ruta": str(proyectos / "app-movil"), "paneles": ["claude"], "color": "#e275ad"},
+                    {
+                        "nombre": "tienda-api",
+                        "ruta": str(api.ruta),
+                        "paneles": ["claude", ""],
+                        "color": "#39c5cf",
+                        "sesion": "Trabajo",
+                    },
+                    {
+                        "nombre": "landing",
+                        "ruta": str(proyectos / "landing"),
+                        "paneles": ["claude"],
+                        "color": "#f0883e",
+                        "sesion": "Trabajo",
+                    },
+                    {
+                        "nombre": "app-movil",
+                        "ruta": str(proyectos / "app-movil"),
+                        "paneles": ["claude"],
+                        "color": "#e275ad",
+                        "sesion": "Trabajo",
+                    },
+                    {
+                        "nombre": "blog",
+                        "ruta": str(proyectos / "blog"),
+                        "paneles": ["claude"],
+                        "color": "#57e389",
+                        "sesion": "Personal",
+                    },
                 ]
             },
             indent=2,
@@ -240,6 +267,7 @@ def armar_mundo(base):
             {
                 "version": 1,
                 "seleccionado": "tienda-web",
+                "sesiones": {"orden": ["Trabajo", "Personal"], "actual": "Trabajo", "elegidos": {"Personal": "blog"}},
                 "ventana": {
                     "tema": "brisa",
                     "modo": "oscuro",
@@ -264,6 +292,7 @@ def armar_mundo(base):
                     },
                     "landing": {"abierto": True, "vista": "terminales", "paneles": [panel("landing-claude", "claude")]},
                     "app-movil": {"abierto": True, "vista": "terminales", "paneles": [panel("movil-claude", "claude")]},
+                    "blog": {"abierto": True, "vista": "terminales", "paneles": [panel("blog-claude", "claude")]},
                 },
             },
             indent=2,
@@ -436,6 +465,8 @@ def escenas():
         evento("landing-claude", "Notification", tipo="permission_prompt", mensaje="Claude quiere correr: npm install")
         evento("movil-claude", "UserPromptSubmit")
         evento("web-claude", "Stop")
+        evento("blog-claude", "UserPromptSubmit")
+        evento("blog-claude", "Stop")  # en la otra sesión: se ve abajo, «Personal ● 1»
         abrir_carpetas(app.explorador, "src", "components")
         foto("ventana.png")
         x, y, w, h = rect(app.lista)
@@ -597,6 +628,16 @@ def escenas():
         esperar(lambda: "buscando" not in acerca.texto(), "las versiones de los agentes", 15)
         foto_ventana(acerca.d, "acerca.png")
         acerca.d.destroy()
+
+        print("— sesiones", flush=True)
+        globo = app.barra_sesiones.abrir_menu()
+        bombear(0.8)
+        x, y = globo.translate_coordinates(app.win, 0, 0)
+        ancho, alto = app.win.get_allocated_width(), app.win.get_allocated_height()
+        izquierda, arriba = max(0, min(x, ancho - 560) - 20), max(0, y - 20)
+        foto("sesiones.png", recorte=(izquierda, arriba, ancho - izquierda, alto - arriba))
+        globo.popdown()
+        bombear(0.5)
 
         print("— lo de hoy en Claude Code", flush=True)
         esperar(lambda: app.costo.boton.get_visible(), "la cifra de hoy")

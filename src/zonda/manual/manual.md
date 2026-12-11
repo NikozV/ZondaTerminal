@@ -11,6 +11,7 @@ Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus termina
 
 - [Primeros pasos](#primeros-pasos)
 - [La ventana](#la-ventana)
+- [Sesiones](#sesiones)
 - [Paneles](#paneles)
 - [Comandos personalizados](#comandos-personalizados)
 - [Agentes](#agentes)
@@ -47,7 +48,9 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 - Clic para ir a un proyecto. <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> van directo al elemento N de la lista, y <kbd>Ctrl+RePág</kbd> / <kbd>Ctrl+AvPág</kbd> al anterior o al siguiente.
 - Arrastra un proyecto para cambiarlo de lugar, o usa <kbd>Ctrl+Shift+RePág</kbd> / <kbd>Ctrl+Shift+AvPág</kbd>.
-- **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
+- **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
+
+**La barra de abajo.** A la derecha, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
 **La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y git y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
@@ -68,6 +71,21 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 | Carpeta | Abre la carpeta del proyecto. |
 | Apagar | Cierra el proyecto: detiene sus procesos. Al abrirlo de nuevo vuelve todo como estaba. |
 | Papelera | Quita el proyecto de la lista. La carpeta no se toca. |
+
+## Sesiones
+
+Una sesión es un grupo de proyectos con nombre, por ejemplo **Trabajo** y **Personal**. La lista de la izquierda muestra solo los proyectos de la sesión en la que estás, y su nombre se ve abajo a la derecha.
+
+![El menú de la sesión, abajo a la derecha](img/sesiones.png)
+
+- **Cambiar de sesión**: clic en su nombre, abajo a la derecha, y elige otra. <kbd>Ctrl+Shift+S</kbd> pasa a la siguiente.
+- **Lo de las otras sesiones sigue corriendo**: sus agentes siguen trabajando y sus comandos siguen levantados. Cambiar de sesión no cierra nada.
+- **Si algo te espera en otra sesión** (un agente terminó o pide permiso), aparece abajo, a la izquierda del nombre: **Personal ● 1**. Un clic te lleva. Los avisos del escritorio también dicen en qué sesión está el proyecto.
+- **Crear, renombrar o borrar** una sesión: en el mismo menú. Al borrar una sesión, sus proyectos pasan a otra, sin cerrar nada.
+- **Mover un proyecto** a otra sesión: clic derecho sobre él → **Mover a la sesión**. Sus tareas van con él.
+- **Agregar un proyecto** lo deja en la sesión en la que estás. Cada sesión recuerda qué proyecto tenías elegido.
+
+Al empezar, todos tus proyectos están en una sola sesión, **Principal**: nada cambia hasta que crees otra.
 
 ## Paneles
 
@@ -358,6 +376,7 @@ También están en ☰ → **Atajos de teclado**.
 | Clic derecho en la terminal | Copiar, pegar y tus comandos personalizados |
 | <kbd>Ctrl+Shift+L</kbd> | Mostrar / ocultar el explorador |
 | <kbd>Ctrl+Shift+M</kbd> | Vault |
+| <kbd>Ctrl+Shift+S</kbd> | Pasar a la siguiente sesión |
 | <kbd>Ctrl+RePág</kbd> / <kbd>AvPág</kbd> | Proyecto anterior / siguiente |
 | <kbd>Ctrl+Shift+RePág</kbd> / <kbd>AvPág</kbd> | Subir / bajar el proyecto en la lista |
 | <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> | Ir al elemento N de la lista |
@@ -374,14 +393,14 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
-| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema. |
+| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | El registro de errores. |
 
 Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>`.
 
-Desde una terminal, el comando `zt` maneja los mismos proyectos que la ventana.
+Desde una terminal, el comando `zt` maneja los mismos proyectos que la ventana. `zt agregar` deja el proyecto en la sesión que tengas abierta, o en la que digas con `--sesion Trabajo`.
 
 > [!info] Antes se llamaba Orquesta
 > Si usabas Orquesta, la primera vez que abres Zonda Terminal se pasan solos tus proyectos, sesiones y conversaciones (desde `~/.config/orquesta`). Si Orquesta sigue abierta, Zonda te pide que la cierres primero.
