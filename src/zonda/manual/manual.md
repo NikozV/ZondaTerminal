@@ -63,7 +63,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 | ⎇ main | La rama actual. Clic para cambiar de rama. |
 | ✳ y su flecha | Abre un panel con el agente. La flecha elige si sale al lado o abajo, y qué agente usa este proyecto. |
 | Terminal y su flecha | Abre una terminal nueva, al lado o abajo (<kbd>Ctrl+Shift+T</kbd>). |
-| ⚙ Comando… | Un panel que ejecuta algo y queda corriendo, por ejemplo `npm run dev`. |
+| ▶ Comando… | Un panel que ejecuta algo y queda corriendo, por ejemplo `npm run dev`. |
 | + Nueva tarea | Una rama con su propia carpeta, su agente y su terminal (ver [Tareas](#tareas)). |
 | Carpeta | Abre la carpeta del proyecto. |
 | Apagar | Cierra el proyecto: detiene sus procesos. Al abrirlo de nuevo vuelve todo como estaba. |
@@ -132,6 +132,7 @@ Claude Code guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: 
 ```
 
 - **Dónde se eligen:** cada cuenta aparece con su nombre junto a los agentes, al agregar un proyecto y en la flecha junto a ✳. **Claude Code** a secas sigue siendo la de siempre.
+- **Cuál usa el proyecto:** el botón del agente dice el nombre de su cuenta. Si la barra va solo con íconos (el tema Brisa, o una ventana angosta), lleva su nombre corto: «✳ Personal».
 - **La primera vez** que abras una cuenta nueva, Claude te pide entrar: escribe `/login` en su panel.
 - **Cada panel recuerda su cuenta:** si cambias la del proyecto, los paneles que ya tenían una conversación la retoman con la suya; los nuevos usan la nueva.
 - **También la usan** el mensaje de commit y «Explícame este commit», y la cifra de lo que llevas hoy suma todas las cuentas.
@@ -415,4 +416,5 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 | Problema | Qué hacer |
 |---|---|
 | Las notas se ven sin formato | Falta WebKitGTK: `sudo apt install gir1.2-webkit2-4.1`. |
+| El código del visor se ve sin colores | Falta Pygments: `sudo apt install python3-pygments`. |
 | Git pide usuario o contraseña | Haz un pull o un push una vez en una terminal: queda guardado para las próximas. |

@@ -94,6 +94,13 @@ class Proyecto:
             return self.cuenta_propia
         return self.padre.cuenta if self.padre else None
 
+    def glifo_agente(self):
+        """Lo que muestra el botón del agente cuando va solo con su ícono (tema Brisa o barra angosta): el símbolo
+        del agente y, si el proyecto usa otra cuenta de Claude, su nombre corto («✳ Personal»)."""
+        glifo = AGENTES[self.agente]["glifo"]
+        corto = cuentas.corto(self.cuenta)
+        return f"{glifo} {corto}" if corto else glifo
+
     def nombre_agente(self):
         """Cómo se llama el agente en los botones: el nombre de su cuenta si eligió una («Claude - Personal»)."""
         return cuentas.nombre(self.cuenta) or AGENTES[self.agente]["nombre"]
@@ -125,7 +132,7 @@ class Proyecto:
         """Pone el nombre del agente en los botones y menús (al cambiarlo)."""
         a = AGENTES[self.agente]
         b = self.boton_agente
-        b._tema = (self.nombre_agente(), b._tema[1], b._tema[2], a["glifo"])
+        b._tema = (self.nombre_agente(), b._tema[1], b._tema[2], self.glifo_agente())
         b.set_tooltip_text(f"Nuevo panel con {cuentas.nombre(self.cuenta) or a['largo']} — sale al lado")
         vestir_boton(b)
         for panel in self.paneles:
@@ -152,7 +159,7 @@ class Proyecto:
             f"Nuevo panel con {cuentas.nombre(self.cuenta) or a['largo']} — sale al lado",
             lambda *_: self.agregar_panel(self.cmd_agente(), "h"),
         )
-        tematizar(principal, "utilities-terminal-symbolic", a["glifo"])
+        tematizar(principal, "utilities-terminal-symbolic", self.glifo_agente())
         self.botones_barra.append(principal)
         flecha = Gtk.Button(
             image=Gtk.Image.new_from_icon_name("pan-down-symbolic", Gtk.IconSize.BUTTON),
@@ -456,7 +463,8 @@ class Proyecto:
 
     def _boton_comando(self):
         boton = Gtk.MenuButton(label="Comando…", tooltip_text="Comando: un panel que ejecuta algo (ej: npm run dev)")
-        tematizar(boton, "system-run-symbolic")
+        # El triángulo de «correr»: system-run (ejecutar) en el tema de Ubuntu es un engranaje, y parecía «Ajustes»
+        tematizar(boton, "media-playback-start-symbolic")
         self.botones_barra.append(boton)
         pop = Gtk.Popover()
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=8)
