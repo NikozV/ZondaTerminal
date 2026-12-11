@@ -11,7 +11,7 @@ from pathlib import Path
 
 import gi
 
-from zonda import ICONO, ID_APP, NOMBRE, cuentas, enlaces
+from zonda import BETA, ICONO, ID_APP, NOMBRE, cuentas, enlaces
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -35,6 +35,7 @@ from zonda.config import (
     carpeta_privada,
     escribir_json,
     leer_json,
+    proyectos_de_la_estable,
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok
@@ -137,6 +138,8 @@ class Zonda(Gtk.Application):
         self._crear_ventana(ventana)
         self.aplicar_tema(TEMA["actual"])
 
+        if BETA and not PROYECTOS.exists():
+            self._traer_de_la_estable()
         for datos in leer_json(PROYECTOS, {}).get("proyectos", []):
             self._cargar_proyecto(datos)
         self.mtime_proyectos = self._mtime(PROYECTOS)
@@ -184,6 +187,27 @@ class Zonda(Gtk.Application):
             agregar_senal(GLib.PRIORITY_HIGH, sig, self._senal)
         if os.environ.get("ZONDA_CAPTURA"):
             GLib.timeout_add_seconds(int(os.environ.get("ZONDA_CAPTURA_SEG", "8")), self._capturar)
+
+    def _traer_de_la_estable(self):
+        """La primera vez que abres la Beta: ofrece empezar con los proyectos de la estable (la estable no se toca)."""
+        proyectos = proyectos_de_la_estable()
+        if proyectos:
+            d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE)
+            d.set_property("text", f"¿Traer tus proyectos a {NOMBRE}?")
+            d.format_secondary_text(
+                f"Tienes {plural(len(proyectos), 'proyecto')} en Zonda Terminal. Se copian a la Beta, y la estable sigue "
+                "como está. Vienen sin sus tareas, y su agente empieza una conversación nueva: la de siempre puede "
+                "estar abierta en la estable, y dos agentes en la misma conversación la mezclan."
+            )
+            d.add_button("Empezar vacía", Gtk.ResponseType.CANCEL)
+            d.add_button("Traer mis proyectos", Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
+            d.set_default_response(Gtk.ResponseType.OK)
+            traer = d.run() == Gtk.ResponseType.OK
+            d.destroy()
+            if not traer:
+                proyectos = []
+        escribir_json(PROYECTOS, {"proyectos": proyectos})  # aunque esté vacía: así no vuelve a preguntar
+        log.info("la Beta empieza con %d proyectos de la estable", len(proyectos))
 
     def _crear_ventana(self, ventana):
         win = self.win = Gtk.ApplicationWindow(application=self, title=NOMBRE)

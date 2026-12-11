@@ -13,7 +13,8 @@ import traceback
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "src"))
+# ZONDA_SRC: otra copia del paquete (la prueba de la Beta usa una con la marca que deja instalar.sh --beta)
+sys.path.insert(0, os.environ.get("ZONDA_SRC") or str(REPO / "src"))
 
 from zonda import config  # noqa: E402
 

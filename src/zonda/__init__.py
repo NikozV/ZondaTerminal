@@ -15,11 +15,37 @@ Datos en ~/.config/zonda/ (o $ZONDA_DIR):
   scroll/          lo que había en pantalla en cada terminal
   eventos/         lo que reporta cada agente (trabajando, te espera, pide permiso)
 Las carpetas de las tareas van en ~/zonda-tareas/<proyecto>/<tarea> (o $ZONDA_TAREAS).
+
+La Zonda Beta (`instalar.sh --beta`) es esta misma app con lo último de develop, para probarlo antes de publicarlo:
+se llama «Zonda Terminal Beta», tiene el ícono con la etiqueta BETA y todo lo suyo aparte (~/.config/zonda-beta,
+~/zonda-tareas-beta, el comando zonda-beta), así convive con la estable sin tocarla.
 """
 
+import re
 from pathlib import Path
 
-NOMBRE = "Zonda Terminal"
-ID_APP = "ar.zonda.Terminal"  # el de GTK, el del acceso en el menú de aplicaciones y el del ícono
-ICONO = Path(__file__).resolve().parent / "icono" / "zonda.svg"
+AQUI = Path(__file__).resolve().parent
+
+
+def leer_canal(marca):
+    """("beta", commit) si instalar.sh --beta dejó su marca en el paquete; ("estable", "") si no (también desde el repo)."""
+    try:
+        partes = Path(marca).read_text(encoding="utf-8").split()
+    except (OSError, UnicodeDecodeError):
+        return "estable", ""
+    if partes[:1] != ["beta"]:
+        return "estable", ""
+    commit = partes[1] if len(partes) > 1 and re.fullmatch(r"[0-9a-f]{7,40}", partes[1]) else ""
+    return "beta", commit
+
+
+CANAL, COMMIT = leer_canal(AQUI / "CANAL")  # COMMIT: de qué commit de develop salió la Beta instalada
+BETA = CANAL == "beta"
+SUFIJO = "-beta" if BETA else ""  # el de sus carpetas y su comando: ~/.config/zonda-beta, zonda-beta
+NOMBRE = "Zonda Terminal Beta" if BETA else "Zonda Terminal"
+# El de GTK, el del acceso en el menú de aplicaciones y el del ícono. Distinto en la Beta: con el mismo, abrirla
+# solo traería al frente la ventana de la estable (GTK deja una sola app por id).
+ID_APP = "ar.zonda.Terminal.Beta" if BETA else "ar.zonda.Terminal"
+ICONO = AQUI / "icono" / ("zonda-beta.svg" if BETA else "zonda.svg")
 __version__ = "0.14.4"
+VERSION_VISIBLE = f"{__version__} · Beta {COMMIT[:7]}".strip() if BETA else __version__

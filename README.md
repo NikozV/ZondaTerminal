@@ -73,6 +73,18 @@ ofrece instalarlo con `sudo apt install` (te pregunta antes; es lo único que us
 VTE, PyGObject, git) no instala, porque Zonda no arrancaría; lo recomendado (WebKitGTK, Pygments, configobj) solo
 te lo avisa.
 
+### La Beta: probar lo nuevo antes de que salga
+
+```bash
+./instalar.sh --beta     # desde develop
+```
+
+Instala **Zonda Terminal Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
+etiqueta BETA, el comando `zonda-beta` y todo lo suyo aparte (`~/.local/share/zonda-beta`, `~/.config/zonda-beta`,
+`~/zonda-tareas-beta`). Las dos pueden estar abiertas a la vez. La primera vez te ofrece traer tus proyectos de la
+estable (sin sus tareas; su agente empieza una conversación nueva para no mezclarse con la de la estable). Después
+se actualiza sola: cuando hay commits nuevos en `develop`, te avisa como la estable con una versión nueva.
+
 Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda Terminal: la primera vez se pasan solos tus proyectos,
 sesiones y conversaciones de `~/.config/orquesta` a `~/.config/zonda`, y se borra la instalación vieja. Si Orquesta
 sigue abierta, Zonda te pide que la cierres primero y no toca nada.
@@ -91,7 +103,8 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | Errores que no cortan la app pero conviene poder ver. |
 
-Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>` (o `$ZONDA_TAREAS`).
+Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>` (o `$ZONDA_TAREAS`). La Beta usa
+`~/.config/zonda-beta/` y `~/zonda-tareas-beta/`.
 
 ## Cómo está armado
 
@@ -201,6 +214,10 @@ Ramas:
   vuelve a ella con `git merge --no-ff`.
 - **`main`** es siempre la última versión publicada. Cuando `develop` está bien, se fusiona en `main` y se marca
   con un tag de versión (`vX.Y.Z`, que es el `__version__` de `src/zonda/__init__.py`).
+- Lo que llega a `develop` lo recibe primero la **Beta** (`instalar.sh --beta`). Se publica en `main` cuando ya se
+  probó ahí.
+
+El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`.
 
 ## Licencia
 

@@ -8,6 +8,9 @@ Instalar es lo mismo que hiciste a mano: se baja ese tag (git clone --depth 1) a
 instalar.sh. Antes se comprueba que el tag traiga de verdad esa versión. La versión nueva se usa al reiniciar Zonda.
 
 Si corres Zonda desde su repo (desarrollando), no se instala nada encima: te avisa y actualizas con git.
+
+La Zonda Beta no mira los tags sino el último commit de develop (cada hora): cuando cambia, ofrece instalarlo. Se
+baja develop y se corre su `instalar.sh --beta`, que anota en el paquete de qué commit salió.
 """
 
 import logging
@@ -17,16 +20,19 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from zonda import __version__
+from zonda import BETA, COMMIT, SUFIJO, __version__
 from zonda.config import HOME
 
 log = logging.getLogger(__name__)
 
 REPO = os.environ.get("ZONDA_REPO_ACTUALIZACIONES") or "https://github.com/NikozV/ZondaTerminal.git"
 PAGINA = "https://github.com/NikozV/ZondaTerminal"
-CADA = 6 * 3600  # segundos entre consultas
-INSTALADA_EN = HOME / ".local" / "share" / "zonda"  # donde la deja instalar.sh
+CADA = 3600 if BETA else 6 * 3600  # segundos entre consultas
+INSTALADA_EN = HOME / ".local" / "share" / f"zonda{SUFIJO}"  # donde la deja instalar.sh
+LANZADOR = f"zonda{SUFIJO}"  # el comando que deja instalar.sh en ~/.local/bin
+RAMA_BETA = "develop"
 RE_TAG = re.compile(r"^refs/tags/v(\d+)\.(\d+)\.(\d+)$")
+RE_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
 
 def tupla(version):
@@ -79,6 +85,38 @@ def buscar(tope=20):
     return ultima(r.stdout)
 
 
+def ultimo_commit(salida_ls_remote, rama=RAMA_BETA):
+    """El commit en que está la rama, según git ls-remote, o None si no apareció."""
+    for linea in salida_ls_remote.splitlines():
+        partes = linea.split("\t")
+        if len(partes) == 2 and partes[1].strip() == f"refs/heads/{rama}" and RE_COMMIT.match(partes[0]):
+            return partes[0]
+    return None
+
+
+def commit_nuevo(commit, actual=None):
+    """¿Ese commit de develop es otro que el instalado? Una Beta que no sabe de qué commit salió acepta cualquiera."""
+    actual = COMMIT if actual is None else actual
+    return bool(commit) and commit != actual
+
+
+def buscar_beta(tope=20):
+    """El último commit de develop. Lanza OSError si no se pudo consultar."""
+    try:
+        r = subprocess.run(
+            ["git", "ls-remote", "--heads", "--", REPO, f"refs/heads/{RAMA_BETA}"],
+            capture_output=True,
+            text=True,
+            timeout=tope,
+            env=_entorno(),
+        )
+    except subprocess.TimeoutExpired as e:
+        raise OSError("GitHub no respondió a tiempo") from e
+    if r.returncode:
+        raise OSError((r.stderr or r.stdout).strip() or "git ls-remote falló")
+    return ultimo_commit(r.stdout)
+
+
 def instalada():
     """¿Esta Zonda es la instalada (la que deja instalar.sh), y no la del repo?"""
     import zonda
@@ -87,7 +125,8 @@ def instalada():
 
 
 def carpeta_descarga():
-    return Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "zonda" / "actualizacion"
+    # Una por canal: la estable y la Beta pueden estar instalando a la vez
+    return Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / f"zonda{SUFIJO}" / "actualizacion"
 
 
 def instalar(version, entorno=None):
@@ -123,6 +162,42 @@ def instalar(version, entorno=None):
         return False, f"El instalador de la versión {version} falló:\n{(r.stdout + r.stderr).strip()}"
     log.info("instalada la versión %s", version)
     return True, r.stdout.strip()
+
+
+def instalar_beta(entorno=None):
+    """Baja lo último de develop y corre su instalar.sh --beta. Devuelve (ok, mensaje, commit instalado)."""
+    carpeta = carpeta_descarga()
+    shutil.rmtree(carpeta, ignore_errors=True)
+    carpeta.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        r = subprocess.run(
+            ["git", "clone", "--quiet", "--depth", "1", "--single-branch", "--branch", RAMA_BETA, "--", REPO, str(carpeta)],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            env=_entorno(),
+        )
+        if r.returncode:
+            return False, f"No se pudo bajar {RAMA_BETA}:\n{(r.stderr or r.stdout).strip()}", None
+        commit = subprocess.run(
+            ["git", "-C", str(carpeta), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30, env=_entorno()
+        ).stdout.strip()
+        if not (carpeta / "instalar.sh").is_file() or not (carpeta / "src" / "zonda" / "__init__.py").is_file():
+            return False, f"{RAMA_BETA} no trae a Zonda: no se instaló nada.", None
+        r = subprocess.run(
+            ["bash", str(carpeta / "instalar.sh"), "--beta"],
+            cwd=carpeta,
+            capture_output=True,
+            text=True,
+            timeout=300,
+            env=entorno,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, f"No se pudo instalar lo último de {RAMA_BETA}: {e}", None
+    if r.returncode:
+        return False, f"El instalador de {RAMA_BETA} falló:\n{(r.stdout + r.stderr).strip()}", None
+    log.info("instalado el commit %s de %s", commit, RAMA_BETA)
+    return True, r.stdout.strip(), commit
 
 
 def comando_reinicio(pid, lanzador):

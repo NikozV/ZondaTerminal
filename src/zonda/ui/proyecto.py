@@ -6,7 +6,7 @@ import re
 import shlex
 from pathlib import Path
 
-from zonda import cuentas
+from zonda import BETA, cuentas
 from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, opciones_agente, ruta_agente, tipo_de
 from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
@@ -702,7 +702,9 @@ class Proyecto:
             if cmd.strip() in comandos:
                 cmd = self.cmd_agente()  # la plantilla dice "su agente", aunque lo hayas cambiado después
             d = {"cmd": cmd}
-            if tipo_de(cmd) == "agente" and primero:
+            # La primera vez, el agente retoma tu última conversación en esa carpeta. La Beta no: esa conversación puede
+            # estar abierta en la estable, y dos agentes escribiendo la misma la mezclan.
+            if tipo_de(cmd) == "agente" and primero and not BETA:
                 d["continuar"] = True
                 primero = False
             datos.append(d)

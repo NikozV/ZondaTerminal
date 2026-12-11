@@ -1,10 +1,13 @@
 #!/usr/bin/python3
-"""Lanzador de Zonda Terminal: busca el paquete (en el repo o instalado) y arranca."""
+"""Lanzador de Zonda Terminal: busca el paquete (en el repo o instalado) y arranca.
+
+instalar.sh --beta lo copia como zonda-beta: ese busca el paquete de la Beta (~/.local/share/zonda-beta)."""
 import sys
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-for candidato in (AQUI.parent / "src", Path.home() / ".local/share/zonda"):
+INSTALADA = Path.home() / ".local/share" / ("zonda-beta" if Path(__file__).name == "zonda-beta" else "zonda")
+for candidato in (AQUI.parent / "src", INSTALADA):
     if (candidato / "zonda" / "__init__.py").exists():
         sys.path.insert(0, str(candidato))
         break

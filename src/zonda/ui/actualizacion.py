@@ -2,6 +2,8 @@
 
 No interrumpe: no es un diálogo, y «×» la cierra hasta la próxima vez que abras Zonda. Si la ventana no está a la
 vista, además llega un aviso del escritorio (una vez por versión).
+
+En la Zonda Beta lo nuevo no es una versión sino un commit de develop: la barra dice «hay cambios nuevos».
 """
 
 import logging
@@ -10,7 +12,7 @@ import shutil
 import subprocess
 import threading
 
-from zonda import NOMBRE, __version__, actualizar
+from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, actualizar
 from zonda.sistema import avisar
 from zonda.ui.gtk import GLib, Gtk
 
@@ -62,7 +64,7 @@ class Actualizaciones:
 
         def trabajo():
             try:
-                version, error = actualizar.buscar(), None
+                version, error = (actualizar.buscar_beta() if BETA else actualizar.buscar()), None
             except OSError as e:
                 version, error = None, str(e)
             GLib.idle_add(self._resultado, version, error, a_mano)
@@ -76,9 +78,11 @@ class Actualizaciones:
             if a_mano:
                 self.app.aviso("No se pudo consultar si hay una versión nueva", error)
             return False
-        if version and actualizar.es_nueva(version):
+        if version and (actualizar.commit_nuevo(version) if BETA else actualizar.es_nueva(version)):
             if not self.instalada_lista:
                 self.ofrecer(version)
+        elif a_mano and BETA:
+            self.app.aviso("Tienes lo último de develop", f"{NOMBRE} {VERSION_VISIBLE} es lo más nuevo.")
         elif a_mano:
             self.app.aviso("Tienes la última versión", f"{NOMBRE} {__version__} es la más nueva.")
         return False
@@ -86,6 +90,9 @@ class Actualizaciones:
     # --- la barra ---
     def ofrecer(self, version):
         self.version = version
+        if BETA:
+            self._ofrecer_beta(version)
+            return
         if actualizar.instalada():
             self._mostrar(
                 f"Hay una versión nueva de {NOMBRE}: <b>{version}</b> (tienes la {__version__}). ¿La instalas?",
@@ -101,6 +108,19 @@ class Actualizaciones:
             self.avisadas.add(version)
             avisar(f"{NOMBRE} {version}", "Hay una versión nueva. Abre Zonda para instalarla.", grupo="actualizacion")
 
+    def _ofrecer_beta(self, commit):
+        tienes = f" (tienes {COMMIT[:7]})" if COMMIT else ""
+        if actualizar.instalada():
+            self._mostrar(
+                f"Hay cambios nuevos en develop: <b>{commit[:7]}</b>{tienes}. ¿Los instalas en {NOMBRE}?",
+                (self.b_cambios, self.b_instalar),
+            )
+        else:
+            self._mostrar(f"Hay cambios nuevos en develop: <b>{commit[:7]}</b>. Actualiza con git.", (self.b_cambios,))
+        if commit not in self.avisadas and not self.app.win.is_active():
+            self.avisadas.add(commit)
+            avisar(NOMBRE, "Hay cambios nuevos en develop. Abre la Beta para instalarlos.", grupo="actualizacion")
+
     def _mostrar(self, markup, botones, ocupado=False):
         self.texto.set_markup(markup)
         for boton in (self.b_cambios, self.b_instalar, self.b_reiniciar):
@@ -113,7 +133,7 @@ class Actualizaciones:
 
     def _respuesta(self, _barra, respuesta):
         if respuesta == 1:
-            self.app.abrir_enlace(f"{actualizar.PAGINA}/compare/v{__version__}...v{self.version}")
+            self.app.abrir_enlace(self.enlace_cambios())
         elif respuesta == 2:
             self.instalar()
         elif respuesta == 3:
@@ -121,20 +141,33 @@ class Actualizaciones:
         elif respuesta in (Gtk.ResponseType.CLOSE, Gtk.ResponseType.CANCEL):
             self.barra.hide()  # hasta la próxima vez que abras Zonda
 
+    def enlace_cambios(self):
+        """La página de GitHub con lo que cambió entre lo que tienes y lo que se ofrece."""
+        if BETA:
+            if COMMIT:
+                return f"{actualizar.PAGINA}/compare/{COMMIT}...{self.version}"
+            return f"{actualizar.PAGINA}/commits/{actualizar.RAMA_BETA}"
+        return f"{actualizar.PAGINA}/compare/v{__version__}...v{self.version}"
+
     # --- instalar y reiniciar ---
     def instalar(self):
         version = self.version
-        self._mostrar(f"Instalando {NOMBRE} {version}…", (self.b_cambios, self.b_instalar), ocupado=True)
+        que = f"lo último de develop ({version[:7]})" if BETA else version
+        self._mostrar(f"Instalando {NOMBRE} {que}…", (self.b_cambios, self.b_instalar), ocupado=True)
 
         def trabajo():
-            ok, mensaje = actualizar.instalar(version)
-            GLib.idle_add(self._instalada, version, ok, mensaje)
+            if BETA:
+                ok, mensaje, commit = actualizar.instalar_beta()
+                GLib.idle_add(self._instalada, (commit or version)[:7], ok, mensaje)
+            else:
+                ok, mensaje = actualizar.instalar(version)
+                GLib.idle_add(self._instalada, version, ok, mensaje)
 
         threading.Thread(target=trabajo, daemon=True).start()
 
     def _instalada(self, version, ok, mensaje):
         if not ok:
-            self.ofrecer(version)
+            self.ofrecer(self.version)
             self.app.aviso_salida(f"No se pudo instalar {NOMBRE} {version}", mensaje)
             return False
         self.instalada_lista = True
@@ -154,7 +187,7 @@ class Actualizaciones:
             detalle = "Hay agentes trabajando en: " + ", ".join(trabajando) + ". " + detalle
         if not self.app.confirmar(f"¿Reiniciar {NOMBRE}?", detalle, "Reiniciar", destructivo=bool(trabajando)):
             return
-        lanzador = shutil.which("zonda") or str(actualizar.HOME / ".local" / "bin" / "zonda")
+        lanzador = shutil.which(actualizar.LANZADOR) or str(actualizar.HOME / ".local" / "bin" / actualizar.LANZADOR)
         subprocess.Popen(
             actualizar.comando_reinicio(os.getpid(), lanzador),
             start_new_session=True,

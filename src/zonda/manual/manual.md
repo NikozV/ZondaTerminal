@@ -401,6 +401,21 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 > [!info] Qué consulta
 > Solo le pregunta a GitHub qué versiones hay (los tags del repositorio de Zonda). No manda nada tuyo ni necesita una cuenta.
 
+### La Beta
+
+**Zonda Terminal Beta** es la que recibe primero lo nuevo, antes de que salga como versión: lo último de `develop`, la rama donde se trabaja. Se instala al lado de la tuya sin tocarla, desde una copia del repositorio de Zonda en esa rama:
+
+```bash
+./instalar.sh --beta
+```
+
+- **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Terminal Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
+- **Tiene todo lo suyo aparte**: sus proyectos y su sesión en `~/.config/zonda-beta/`, sus tareas en `~/zonda-tareas-beta/`. Puedes tener las dos abiertas a la vez.
+- **La primera vez te ofrece traer tus proyectos** de la estable. Vienen sin sus tareas (esas carpetas son de la estable), y su agente empieza una conversación nueva: la de siempre puede estar abierta en la estable, y dos agentes en la misma conversación la mezclan.
+- **Se actualiza sola**: cada hora se fija si hay commits nuevos en `develop` y te avisa con la misma barra. **Ver qué cambió** muestra en GitHub los commits que no tienes.
+
+En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
+
 ## Acerca de y problemas
 
 ☰ → **Acerca de Zonda Terminal** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
