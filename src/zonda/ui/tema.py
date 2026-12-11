@@ -26,6 +26,14 @@ CSS = b"""
 .fila-proyecto .ruta { font-size: smaller; opacity: 0.55; }
 .agregar-proyecto { margin: 4px 6px; padding: 6px 10px; opacity: 0.7; }
 .agregar-proyecto:hover { opacity: 1; }
+.barra-sesiones { padding: 6px; border-top: 1px solid alpha(@theme_fg_color, 0.08); }
+.boton-sesion { padding: 6px 8px; }
+.tarjeta-sesion { padding: 7px 10px; border-radius: 10px; background: alpha(@theme_fg_color, 0.06);
+                  border: 1px solid alpha(@theme_fg_color, 0.08); }
+.boton-sesion:hover, .tarjeta-sesion:hover, .fila-sesion:hover { background: alpha(@theme_fg_color, 0.1); }
+.fila-sesion { padding: 5px 8px; }
+.nombre-sesion { font-weight: 600; }
+.cantidad-sesion { font-size: smaller; }
 .fila-proyecto.cerrado .nombre { opacity: 0.45; }
 .info-git { font-size: smaller; opacity: 0.75; }
 .estado { font-size: smaller; }
@@ -111,6 +119,8 @@ window.brisa button:hover { background: alpha(#a78bfa, 0.13); }
 window.brisa button:active, window.brisa button:checked { background: alpha(#a78bfa, 0.25); color: #e6dcff; }
 window.brisa button:disabled { color: alpha(#d9d6e6, 0.35); background: transparent; }
 window.brisa button.solo-icono { padding: 6px 8px; }
+window.brisa button.tarjeta-sesion { background: alpha(#a78bfa, 0.08); border: 1px solid alpha(#a78bfa, 0.18); border-radius: 10px; }
+window.brisa button.tarjeta-sesion:hover { background: alpha(#a78bfa, 0.16); }
 window.brisa button.solo-icono label { font-size: 1.15em; }
 window.brisa button.suggested-action { background: #a78bfa; color: #19142b; border-radius: 0; padding: 5px 14px; font-weight: 700; }
 window.brisa button.suggested-action:hover { background: #baa4fc; }

@@ -1,5 +1,8 @@
 """La cifra de arriba: lo que llevas hoy en Claude Code, a precio de la API (costo.py). Un clic muestra el detalle
-por modelo. Se actualiza cada minuto, leyendo en un hilo; se oculta en ☰ → Opciones."""
+por modelo. Se actualiza cada minuto, leyendo en un hilo; se oculta en ☰ → Opciones.
+
+Es para quien usa Claude con una clave de API: si una cuenta tiene un plan (Pro, Max…), en su lugar se ve cuánto
+llevas del plan (ui/uso.py), y esta cifra queda tapada."""
 
 import threading
 
@@ -14,6 +17,7 @@ class CostoDeHoy:
         self.app = app
         self.uso = uso or UsoDelDia()
         self.leyendo = False
+        self.tapado = False  # con un plan de Claude se ve su uso en lugar de esta cifra
         self.etiqueta = Gtk.Label()
         self.boton = Gtk.MenuButton(relief=Gtk.ReliefStyle.NONE)
         self.boton.add(self.etiqueta)
@@ -30,9 +34,13 @@ class CostoDeHoy:
         self.actualizar()
         GLib.timeout_add_seconds(60, lambda: self.actualizar() or True)
 
+    def tapar(self, tapado):
+        self.tapado = tapado
+        self.actualizar()
+
     def actualizar(self):
         """Lee lo nuevo en un hilo (la primera vez del día recorre las conversaciones de hoy)."""
-        if not OPCIONES["costo_hoy"]:
+        if not OPCIONES["costo_hoy"] or self.tapado:
             self.boton.hide()
             return
         if self.leyendo:
@@ -49,7 +57,7 @@ class CostoDeHoy:
 
     def _mostrar(self):
         self.leyendo = False
-        if not OPCIONES["costo_hoy"] or not self.uso.modelos:
+        if not OPCIONES["costo_hoy"] or self.tapado or not self.uso.modelos:
             self.boton.hide()
             return False
         self.etiqueta.set_text(f"Hoy {dinero(self.uso.total())}")
@@ -78,8 +86,8 @@ class CostoDeHoy:
             grilla.attach(linea, 2, fila, 1, 1)
         self.detalle.pack_start(grilla, False, False, 0)
         nota = Gtk.Label(
-            label=f"Estimado a precio de la API (precios de {PRECIOS_DE}). Si usas un plan de Claude, no es lo que "
-            "pagas: sirve para ver cuánto lo usaste. Se oculta en ☰ → Opciones.",
+            label=f"Estimado a precio de la API (precios de {PRECIOS_DE}), con lo que Claude Code guarda en tu PC. "
+            "Se oculta en ☰ → Opciones.",
             xalign=0,
             wrap=True,
             max_width_chars=60,

@@ -1,0 +1,188 @@
+"""El uso de tu plan de Claude (Pro, Max…): cuánto llevas de la sesión de 5 horas y de la semana, como /usage en
+Claude Code.
+
+Se le pregunta a Anthropic con el login que Claude Code guarda en su carpeta (.credentials.json): el mismo pedido
+que hace /usage. El token solo viaja a api.anthropic.com; no se anota en el registro ni se guarda en otro lado.
+Si el login venció, no se renueva desde acá (eso cambiaría el login de Claude Code y podría cerrarle la sesión):
+se espera a que Claude Code lo renueve la próxima vez que lo uses.
+
+Con una clave de API no hay plan ni límites: ahí sirve la cifra de «Hoy US$» (costo.py).
+
+Sin GTK: lo usan la app y las pruebas.
+"""
+
+import json
+import logging
+import os
+import time
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+
+from zonda import __version__
+from zonda.config import HOME
+
+log = logging.getLogger(__name__)
+
+URL = "https://api.anthropic.com/api/oauth/usage"
+CABECERA_BETA = "oauth-2025-04-20"
+CADA = 300  # segundos entre consultas: el dato cambia despacio y el pedido tiene su límite
+TOPE = 10  # segundos de espera por respuesta
+HORA, DIA = 3600, 86400
+# Las ventanas que muestra /usage, en su orden: (clave en la respuesta, título, duración)
+VENTANAS = [
+    ("five_hour", "Sesión actual", 5 * HORA),
+    ("seven_day", "Esta semana", 7 * DIA),
+    ("seven_day_opus", "Esta semana · Opus", 7 * DIA),
+    ("seven_day_sonnet", "Esta semana · Sonnet", 7 * DIA),
+]
+PLANES = {"pro": "Pro", "max": "Max", "team": "Team", "enterprise": "Enterprise"}
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+
+class SinDato(Exception):
+    """No se pudo saber el uso. motivo: "vencido" (el login), "limite" (demasiados pedidos), "red" o "formato"."""
+
+    def __init__(self, motivo):
+        super().__init__(motivo)
+        self.motivo = motivo
+
+
+def carpeta_por_defecto():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
+
+
+def credenciales(carpeta):
+    """{"token", "vence" (segundos, o None), "plan"} del login de Claude Code en esa carpeta, o None si no hay login
+    con un plan (por ejemplo, si usas una clave de API)."""
+    try:
+        datos = json.loads((Path(carpeta) / ".credentials.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    oauth = datos.get("claudeAiOauth") if isinstance(datos, dict) else None
+    if not isinstance(oauth, dict) or not isinstance(oauth.get("accessToken"), str) or not oauth["accessToken"]:
+        return None
+    vence = oauth.get("expiresAt")
+    plan = oauth.get("subscriptionType")
+    return {
+        "token": oauth["accessToken"],
+        "vence": vence / 1000 if isinstance(vence, (int, float)) and vence > 0 else None,
+        "plan": PLANES.get(plan, plan.capitalize()) if isinstance(plan, str) and plan else None,
+    }
+
+
+def vencido(cred, ahora=None):
+    return bool(cred["vence"]) and cred["vence"] <= (ahora or time.time()) + 30
+
+
+def direccion():
+    """Adónde se pregunta. Las pruebas pueden apuntar a un servidor propio, solo en esta misma PC."""
+    propia = os.environ.get("ZONDA_URL_USO", "")
+    if propia.startswith(("http://127.0.0.1:", "http://localhost:")):
+        return propia
+    return URL
+
+
+def consultar(token):
+    """La respuesta de Anthropic tal cual (un dict). Lanza SinDato si no se pudo."""
+    pedido = urllib.request.Request(  # noqa: S310 (la dirección es fija, o una local de las pruebas)
+        direccion(),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "anthropic-beta": CABECERA_BETA,
+            "Accept": "application/json",
+            "User-Agent": f"zonda-terminal/{__version__}",
+        },
+    )
+    try:
+        with urllib.request.urlopen(pedido, timeout=TOPE) as r:  # noqa: S310
+            datos = json.loads(r.read(1_000_000))
+    except urllib.error.HTTPError as e:
+        # Solo el código: el pedido lleva el token y no tiene que terminar en el registro
+        log.info("el uso del plan respondió %s", e.code)
+        raise SinDato("vencido" if e.code in (401, 403) else "limite" if e.code == 429 else "red") from None
+    except (urllib.error.URLError, OSError, TimeoutError):
+        raise SinDato("red") from None
+    except ValueError:
+        raise SinDato("formato") from None
+    if not isinstance(datos, dict):
+        raise SinDato("formato")
+    return datos
+
+
+def fecha(texto):
+    """Un instante ISO 8601 («2026-12-11T18:00:00.12+00:00», con Z o sin zona = UTC), o None."""
+    if not isinstance(texto, str) or not texto:
+        return None
+    try:
+        momento = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return momento if momento.tzinfo else momento.replace(tzinfo=UTC)
+
+
+def ventanas(datos, ahora=None):
+    """Las ventanas de la respuesta que tienen dato: [{"clave", "titulo", "usado" (0-100), "reinicio" (datetime o
+    None), "pasado" (0-1: cuánto pasó de la ventana, o None)}]."""
+    ahora = ahora or datetime.now(UTC)
+    salida = []
+    for clave, titulo, duracion in VENTANAS:
+        v = datos.get(clave)
+        if not isinstance(v, dict) or not isinstance(v.get("utilization"), (int, float)) or isinstance(v["utilization"], bool):
+            continue
+        reinicio = fecha(v.get("resets_at"))
+        pasado = None
+        if reinicio:
+            pasado = min(1.0, max(0.0, 1 - (reinicio - ahora).total_seconds() / duracion))
+        salida.append(
+            {
+                "clave": clave,
+                "titulo": titulo,
+                "usado": min(100.0, max(0.0, float(v["utilization"]))),
+                "reinicio": reinicio,
+                "pasado": pasado,
+            }
+        )
+    return salida
+
+
+def leer(carpeta, ahora=None):
+    """El uso de la cuenta de esa carpeta: {"plan", "ventanas"}. None si no tiene un plan. Lanza SinDato."""
+    cred = credenciales(carpeta)
+    if not cred:
+        return None
+    if vencido(cred):
+        raise SinDato("vencido")
+    return {"plan": cred["plan"], "ventanas": ventanas(consultar(cred["token"]), ahora)}
+
+
+def porcentaje(usado):
+    return f"{round(usado)} %"
+
+
+def falta(segundos):
+    """«faltan 4 h 23 min», «falta 1 día y 5 h», «faltan 3 días»."""
+    minutos = max(0, int(segundos // 60))
+    if minutos >= 2 * 24 * 60:
+        return f"faltan {round(minutos / (24 * 60))} días"  # 2 días y 23 h son «3 días», no «2»
+    dias, resto = divmod(minutos, 24 * 60)
+    horas, minutos = divmod(resto, 60)
+    if dias == 1:
+        return "falta 1 día" + (f" y {horas} h" if horas else "")
+    if horas:
+        return f"faltan {horas} h {minutos} min" if minutos else f"faltan {horas} h"
+    return f"faltan {minutos} min" if minutos != 1 else "falta 1 min"
+
+
+def reinicio(cuando, ahora=None):
+    """«Se reinicia hoy a las 15:00 · faltan 4 h 23 min» (en la hora de tu PC)."""
+    ahora = (ahora or datetime.now(UTC)).astimezone()
+    local = cuando.astimezone()
+    if local.date() == ahora.date():
+        dia = "hoy"
+    elif (local.date() - ahora.date()).days == 1:
+        dia = "mañana"
+    else:
+        dia = f"el {DIAS[local.weekday()]} {local.day}"
+    return f"Se reinicia {dia} a las {local:%H:%M} · {falta((cuando - ahora).total_seconds())}"

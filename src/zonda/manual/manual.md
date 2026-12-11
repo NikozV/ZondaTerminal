@@ -11,6 +11,7 @@ Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus termina
 
 - [Primeros pasos](#primeros-pasos)
 - [La ventana](#la-ventana)
+- [Sesiones](#sesiones)
 - [Paneles](#paneles)
 - [Comandos personalizados](#comandos-personalizados)
 - [Agentes](#agentes)
@@ -47,11 +48,18 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 - Clic para ir a un proyecto. <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> van directo al elemento N de la lista, y <kbd>Ctrl+RePág</kbd> / <kbd>Ctrl+AvPág</kbd> al anterior o al siguiente.
 - Arrastra un proyecto para cambiarlo de lugar, o usa <kbd>Ctrl+Shift+RePág</kbd> / <kbd>Ctrl+Shift+AvPág</kbd>.
-- **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
+- **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
+- **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
 **La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y git y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
-**Lo que llevas hoy en Claude Code.** Si usas Claude Code, arriba a la derecha aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API. Un clic muestra el detalle por modelo. Si usas un plan de Claude, no es lo que pagas, pero sirve para ver cuánto lo usaste. Sale de lo que Claude Code guarda en tu PC (no se consulta nada en internet) y se oculta en ☰ → **Opciones**.
+**Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
+
+![El uso del plan de Claude, con cada período](img/uso-plan.png)
+
+Zonda se lo pregunta a Anthropic cada 5 minutos con el login que Claude Code guarda para cada cuenta, como hace `/usage`. Ese login solo viaja a Anthropic: Zonda no lo guarda ni lo anota en ningún lado. Si venció, Zonda no lo renueva: espera a que lo haga Claude Code la próxima vez que lo uses.
+
+**Si usas una clave de API** (sin plan), en su lugar aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API, con el detalle por modelo. Sale de lo que Claude Code guarda en tu PC, sin consultar nada en internet. Las dos cosas se ocultan en ☰ → **Opciones**.
 
 ![Lo de hoy en Claude Code, con su detalle](img/costo-hoy.png)
 
@@ -68,6 +76,21 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 | Carpeta | Abre la carpeta del proyecto. |
 | Apagar | Cierra el proyecto: detiene sus procesos. Al abrirlo de nuevo vuelve todo como estaba. |
 | Papelera | Quita el proyecto de la lista. La carpeta no se toca. |
+
+## Sesiones
+
+Una sesión es un grupo de proyectos con nombre, por ejemplo **Trabajo** y **Personal**. La lista de la izquierda muestra solo los proyectos de la sesión en la que estás. Al pie de la lista está la sesión: su círculo (con su inicial y su color, o una imagen), su nombre y cuántos proyectos tiene.
+
+![El globo de la sesión, al pie de la lista](img/sesiones.png)
+
+- **Cambiar de sesión**: clic en la sesión, al pie de la lista, y elige otra. <kbd>Ctrl+Shift+S</kbd> pasa a la siguiente.
+- **Lo de las otras sesiones sigue corriendo**: sus agentes siguen trabajando y sus comandos siguen levantados. Cambiar de sesión no cierra nada.
+- **Si algo te espera en otra sesión** (un agente terminó o pide permiso), aparece una tarjeta arriba de la sesión: **Personal te espera**, en verde, o **necesita tu permiso**, en naranja. Un clic te lleva. Los avisos del escritorio también dicen en qué sesión está el proyecto.
+- **Crear, editar o borrar** una sesión: en el mismo globo. Al crearla o editarla eliges su nombre, su color y, si quieres, una imagen para el círculo (Zonda guarda una copia, recortada en redondo). Al borrar una sesión que tiene proyectos, te pregunta qué hacer con ellos: **quitarlos también** (se cierran sus terminales y sus agentes; las carpetas no se tocan) o **pasarlos** a otra sesión como están, sin cerrar nada.
+- **Mover un proyecto** a otra sesión: clic derecho sobre él → **Mover a la sesión**. Sus tareas van con él.
+- **Agregar un proyecto** lo deja en la sesión en la que estás. Cada sesión recuerda qué proyecto tenías elegido.
+
+Al empezar, todos tus proyectos están en una sola sesión, **Principal**: nada cambia hasta que crees otra.
 
 ## Paneles
 
@@ -334,7 +357,7 @@ En ☰ → **Opciones**:
 
 - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágala: también se borra lo que ya estaba guardado.
 - **Al abrir, volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si la apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
-- **Mostrar arriba lo que llevas hoy en Claude Code.** La cifra «Hoy US$ …» (ver [La ventana](#la-ventana)).
+- **Mostrar arriba el uso de tu plan de Claude.** La barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
 - **Cargar las imágenes de internet en las notas.** Como en Obsidian. Si la apagas, en lugar de cada imagen queda un enlace para verla: así el autor de una nota no se entera de que la abriste.
 
 ## Atajos de teclado
@@ -358,6 +381,7 @@ También están en ☰ → **Atajos de teclado**.
 | Clic derecho en la terminal | Copiar, pegar y tus comandos personalizados |
 | <kbd>Ctrl+Shift+L</kbd> | Mostrar / ocultar el explorador |
 | <kbd>Ctrl+Shift+M</kbd> | Vault |
+| <kbd>Ctrl+Shift+S</kbd> | Pasar a la siguiente sesión |
 | <kbd>Ctrl+RePág</kbd> / <kbd>AvPág</kbd> | Proyecto anterior / siguiente |
 | <kbd>Ctrl+Shift+RePág</kbd> / <kbd>AvPág</kbd> | Subir / bajar el proyecto en la lista |
 | <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> | Ir al elemento N de la lista |
@@ -374,14 +398,16 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
-| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema. |
+| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
+| `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
+| `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | El registro de errores. |
 
 Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>`.
 
-Desde una terminal, el comando `zt` maneja los mismos proyectos que la ventana.
+Desde una terminal, el comando `zt` maneja los mismos proyectos que la ventana. `zt agregar` deja el proyecto en la sesión que tengas abierta, o en la que digas con `--sesion Trabajo`.
 
 > [!info] Antes se llamaba Orquesta
 > Si usabas Orquesta, la primera vez que abres Zonda Terminal se pasan solos tus proyectos, sesiones y conversaciones (desde `~/.config/orquesta`). Si Orquesta sigue abierta, Zonda te pide que la cierres primero.
@@ -398,8 +424,27 @@ Zonda se fija sola si hay una versión nueva: al rato de abrirla y después cada
 
 Si la ventana no está a la vista, además llega un aviso del escritorio. Para buscar en el momento: ☰ → **Buscar actualizaciones**.
 
+**Después de actualizar**, cuando Zonda se vuelve a abrir te muestra qué cambió desde la versión que tenías: lo nuevo, las mejoras y los arreglos, cada cosa en su grupo. Si te saltaste varias versiones, están todas. **Ver todas las versiones** muestra el historial entero, y lo vuelves a ver cuando quieras en ☰ → **Novedades**.
+
+![Las novedades después de actualizar](img/novedades.png)
+
 > [!info] Qué consulta
 > Solo le pregunta a GitHub qué versiones hay (los tags del repositorio de Zonda). No manda nada tuyo ni necesita una cuenta.
+
+### La Beta
+
+**Zonda Terminal Beta** es la que recibe primero lo nuevo, antes de que salga como versión: lo último de `develop`, la rama donde se trabaja. Se instala al lado de la tuya sin tocarla, desde una copia del repositorio de Zonda en esa rama:
+
+```bash
+./instalar.sh --beta
+```
+
+- **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Terminal Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
+- **Tiene todo lo suyo aparte**: sus proyectos y su sesión en `~/.config/zonda-beta/`, sus tareas en `~/zonda-tareas-beta/`. Puedes tener las dos abiertas a la vez.
+- **La primera vez te ofrece traer tus proyectos** de la estable. Vienen sin sus tareas (esas carpetas son de la estable), y su agente empieza una conversación nueva: la de siempre puede estar abierta en la estable, y dos agentes en la misma conversación la mezclan.
+- **Se actualiza sola**: cada hora se fija si hay commits nuevos en `develop` y te avisa con la misma barra. **Ver qué cambió** muestra en GitHub los commits que no tienes. Al reiniciar, el cartel de novedades te cuenta lo que llegó de `develop` y todavía no viste.
+
+En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
 
 ## Acerca de y problemas
 

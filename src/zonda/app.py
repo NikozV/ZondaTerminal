@@ -11,7 +11,7 @@ from pathlib import Path
 
 import gi
 
-from zonda import ICONO, ID_APP, NOMBRE, cuentas, enlaces
+from zonda import BETA, ICONO, ID_APP, NOMBRE, cuentas, enlaces, sesiones
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -35,6 +35,7 @@ from zonda.config import (
     carpeta_privada,
     escribir_json,
     leer_json,
+    proyectos_de_la_estable,
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok
@@ -48,6 +49,7 @@ from zonda.ui.iconos import precargar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
+from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
 from zonda.ui.tema import (
     BOTONES_TEMA,
     CSS,
@@ -58,6 +60,7 @@ from zonda.ui.tema import (
     recolorear_etiquetas,
     vestir_boton,
 )
+from zonda.ui.uso import UsoDelPlan
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +72,12 @@ class Zonda(Gtk.Application):
             application_id=ID_APP, flags=Gio.ApplicationFlags.NON_UNIQUE if prueba else Gio.ApplicationFlags.FLAGS_NONE
         )
         self.win = None
+        self.ventana_novedades = None  # el cartel de novedades, si está abierto
         self.proyectos = []  # solo los de primer nivel; cada uno tiene sus .tareas
+        self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
+        self.sesion_actual = sesiones.PRIMERA
+        self.elegidos = {}  # sesión → el proyecto que tenías elegido ahí
+        self.estilos = {}  # sesión → su color y su imagen (sesiones.py)
         self.saliendo = False
         self.panel_activo = None
         self.ultimo_guardado = None
@@ -117,6 +125,9 @@ class Zonda(Gtk.Application):
         if self.win:
             self.win.present()
             return
+        from zonda.ui import novedades
+
+        habia_datos = novedades.habia_datos()  # antes de guardar nada: ¿vienes de una versión de antes del cartel?
         carpeta_privada(DIR)
         escribir_hooks()
         escribir_hooks_gemini()
@@ -137,9 +148,18 @@ class Zonda(Gtk.Application):
         self._crear_ventana(ventana)
         self.aplicar_tema(TEMA["actual"])
 
-        for datos in leer_json(PROYECTOS, {}).get("proyectos", []):
+        if BETA and not PROYECTOS.exists():
+            self._traer_de_la_estable()
+        en_disco = leer_json(PROYECTOS, {}).get("proyectos", [])
+        self.sesiones, self.sesion_actual, self.elegidos, self.estilos = sesiones.desde_guardado(
+            sesion.get("sesiones"), [d.get("sesion") for d in en_disco if isinstance(d, dict)]
+        )
+        for datos in en_disco:
             self._cargar_proyecto(datos)
+        if any(not d.get("sesion") for d in en_disco if isinstance(d, dict)):
+            self._guardar_proyectos()  # los de antes (o de zt) quedan en la sesión abierta
         self.mtime_proyectos = self._mtime(PROYECTOS)
+        self.lista.invalidate_filter()
 
         guardada = sesion.get("proyectos", {})
         for p in list(self.todos()):
@@ -162,8 +182,8 @@ class Zonda(Gtk.Application):
             p.actualizar_git()
         self._actualizar_vacio()
         elegido = next((p for p in self.todos() if p.clave == sesion.get("seleccionado")), None)
-        if elegido or self.proyectos:
-            self.lista.select_row((elegido or self.proyectos[0]).fila)
+        self._elegir_en_sesion(elegido)
+        self.barra_sesiones.actualizar()
         if self.explorador_al_inicio:
             self.boton_explorador.set_active(True)
         self.notas.restaurar(ventana.get("notas") or {})
@@ -171,7 +191,10 @@ class Zonda(Gtk.Application):
         GLib.timeout_add(1000, self._cada_segundo)
         GLib.timeout_add_seconds(3, self._autoguardar)
         self.actualizaciones.empezar()
+        self.uso_plan.empezar()  # antes que la cifra de hoy: si hay un plan, la tapa
         self.costo.empezar()
+        # Si se actualizó, qué cambió: un momento después, con la ventana ya armada
+        GLib.timeout_add(700, self._contar_novedades, habia_datos)
         # Al apagar o cerrar sesión llega SIGTERM/SIGHUP: se guarda todo antes de salir.
         try:
             gi.require_version("GLibUnix", "2.0")
@@ -184,6 +207,27 @@ class Zonda(Gtk.Application):
             agregar_senal(GLib.PRIORITY_HIGH, sig, self._senal)
         if os.environ.get("ZONDA_CAPTURA"):
             GLib.timeout_add_seconds(int(os.environ.get("ZONDA_CAPTURA_SEG", "8")), self._capturar)
+
+    def _traer_de_la_estable(self):
+        """La primera vez que abres la Beta: ofrece empezar con los proyectos de la estable (la estable no se toca)."""
+        proyectos = proyectos_de_la_estable()
+        if proyectos:
+            d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE)
+            d.set_property("text", f"¿Traer tus proyectos a {NOMBRE}?")
+            d.format_secondary_text(
+                f"Tienes {plural(len(proyectos), 'proyecto')} en Zonda Terminal. Se copian a la Beta, y la estable sigue "
+                "como está. Vienen sin sus tareas, y su agente empieza una conversación nueva: la de siempre puede "
+                "estar abierta en la estable, y dos agentes en la misma conversación la mezclan."
+            )
+            d.add_button("Empezar vacía", Gtk.ResponseType.CANCEL)
+            d.add_button("Traer mis proyectos", Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
+            d.set_default_response(Gtk.ResponseType.OK)
+            traer = d.run() == Gtk.ResponseType.OK
+            d.destroy()
+            if not traer:
+                proyectos = []
+        escribir_json(PROYECTOS, {"proyectos": proyectos})  # aunque esté vacía: así no vuelve a preguntar
+        log.info("la Beta empieza con %d proyectos de la estable", len(proyectos))
 
     def _crear_ventana(self, ventana):
         win = self.win = Gtk.ApplicationWindow(application=self, title=NOMBRE)
@@ -220,16 +264,17 @@ class Zonda(Gtk.Application):
         self.boton_modo = Gtk.Button()
         self.boton_modo.connect("clicked", lambda *_: self.alternar_modo())
         self.cabecera.pack_end(self.boton_modo)
-        self.costo = CostoDeHoy(self)  # «Hoy US$ …»: lo que llevas hoy en Claude Code
+        self.costo = CostoDeHoy(self)  # «Hoy US$ …»: lo que llevas hoy en Claude Code (con una clave de API)
         self.cabecera.pack_end(self.costo.boton)
+        self.uso_plan = UsoDelPlan(self)  # o, con un plan de Claude, cuánto llevas de él
+        self.cabecera.pack_end(self.uso_plan.boton)
         win.set_titlebar(self.cabecera)
 
         self.division = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         lateral = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        lateral.get_style_context().add_class("barra-lateral")
-        lateral.set_size_request(190, -1)  # que no se aplaste a puros "…" cuando falta lugar
         self.lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
         self.lista.set_sort_func(self._ordenar)
+        self.lista.set_filter_func(self._filtrar)  # solo los proyectos de la sesión abierta
         self.lista.connect("row-selected", self._al_seleccionar)
         # Clic en un proyecto mientras las notas ocupan toda la ventana: vuelve a sus terminales
         self.lista.connect("row-activated", lambda *_: self.notas.modo == "completo" and self.notas.poner_modo("oculto"))
@@ -250,14 +295,17 @@ class Zonda(Gtk.Application):
         contenido_lateral.pack_start(self.lista, False, False, 0)
         contenido_lateral.pack_start(self.boton_agregar, False, False, 0)
         lateral.add(contenido_lateral)
+        # Al pie de la lista, quieta aunque la lista se desplace: la sesión abierta y lo que te espera en las otras
+        self.barra_sesiones = BarraSesiones(self)
+        costado = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        costado.get_style_context().add_class("barra-lateral")
+        costado.set_size_request(190, -1)  # que no se aplaste a puros "…" cuando falta lugar
+        costado.pack_start(lateral, True, True, 0)
+        costado.pack_start(self.barra_sesiones.caja, False, False, 0)
         self.paginas = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120, hhomogeneous=False)
         bienvenida = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-        texto = Gtk.Label(justify=Gtk.Justification.CENTER)
-        texto.set_markup(
-            f"<big><b>{NOMBRE}</b></big>\n\nAgrega tu primer proyecto para empezar.\n"
-            "Cada proyecto tiene sus terminales y su agente (Claude, Codex o Gemini),\n"
-            "y al volver a abrir todo sigue donde lo dejaste."
-        )
+        texto = self.texto_bienvenida = Gtk.Label(justify=Gtk.Justification.CENTER)
+        texto.set_markup(self._texto_bienvenida())
         texto.get_style_context().add_class("vacio")
         boton = Gtk.Button(label="Agregar proyecto")
         boton.get_style_context().add_class("suggested-action")
@@ -265,7 +313,7 @@ class Zonda(Gtk.Application):
         bienvenida.pack_start(texto, False, False, 0)
         bienvenida.pack_start(boton, False, False, 0)
         self.paginas.add_named(bienvenida, "__bienvenida__")
-        self.division.pack1(lateral, False, False)
+        self.division.pack1(costado, False, False)
         # Entre la lista de proyectos y las terminales: el explorador, que se muestra u oculta
         self.explorador = Explorador(self)
         self.cuerpo = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
@@ -343,7 +391,7 @@ class Zonda(Gtk.Application):
             ("guardar_pantallas", "Guardar lo que muestra cada terminal"),
             ("correr_comandos", "Al abrir, volver a correr los comandos de los paneles"),
             ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
-            ("costo_hoy", "Mostrar arriba lo que llevas hoy en Claude Code (a precio de la API)"),
+            ("costo_hoy", "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"),
         ):
             item = Gtk.CheckMenuItem(label=texto, active=OPCIONES[clave])
             item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
@@ -354,6 +402,8 @@ class Zonda(Gtk.Application):
         buscar_version.connect("activate", lambda *_: self.actualizaciones.buscar(a_mano=True))
         manual = Gtk.MenuItem(label="Manual de uso   (F1)")
         manual.connect("activate", lambda *_: self.abrir_manual())
+        ver_novedades = Gtk.MenuItem(label="Novedades")
+        ver_novedades.connect("activate", lambda *_: self.ver_novedades())
         acerca = Gtk.MenuItem(label=f"Acerca de {NOMBRE}")
         acerca.connect("activate", lambda *_: self.acerca_de())
         for item in (
@@ -369,6 +419,7 @@ class Zonda(Gtk.Application):
             carpeta,
             Gtk.SeparatorMenuItem(),
             manual,
+            ver_novedades,
             buscar_version,
             acerca,
         ):
@@ -522,15 +573,22 @@ class Zonda(Gtk.Application):
             indice -= 1
         lista.insert(max(0, min(indice, len(lista))), elemento)
 
+    def hermanos(self, p):
+        """Entre quiénes sube o baja: las tareas de su proyecto, o los proyectos de su sesión."""
+        return p.padre.tareas if p.padre else [x for x in self.proyectos if x.sesion == p.sesion]
+
     def mover(self, p, delta):
-        """Subir (-1) o bajar (+1) un proyecto, o una tarea dentro de su proyecto."""
+        """Subir (-1) o bajar (+1) un proyecto entre los de su sesión, o una tarea dentro de su proyecto."""
         if not p:
             return
+        hermanos = self.hermanos(p)
+        i = hermanos.index(p)
+        if not 0 <= i + delta < len(hermanos):
+            return
         lista = p.padre.tareas if p.padre else self.proyectos
-        i = lista.index(p)
-        if 0 <= i + delta < len(lista):
-            lista.insert(i + delta, lista.pop(i))
-            self._orden_cambiado()
+        a, b = lista.index(p), lista.index(hermanos[i + delta])  # entre ellos puede haber de otras sesiones
+        lista[a], lista[b] = lista[b], lista[a]
+        self._orden_cambiado()
 
     def ordenar_alfabeticamente(self):
         self.proyectos.sort(key=lambda p: p.nombre.lower())
@@ -572,6 +630,10 @@ class Zonda(Gtk.Application):
 
     def _cargar_proyecto(self, datos):
         p = Proyecto(self, datos)
+        if not p.sesion or p.sesion not in self.sesiones:
+            p.sesion = p.sesion if p.sesion and sesiones.valida(p.sesion) else self.sesion_actual
+            if p.sesion not in self.sesiones:
+                self.sesiones.append(p.sesion)
         self.proyectos.append(p)
         self._mostrar(p)
         for datos_tarea in datos.get("tareas", []):
@@ -593,6 +655,7 @@ class Zonda(Gtk.Application):
             self.cabecera.set_subtitle(None)
             return
         p = fila.proyecto
+        self.uso_plan.mostrar_cuenta(p.cuenta if p.agente == "claude" else None)
         if self.notas.modo == "completo":
             self.notas.poner_modo("oculto")
         self.paginas.set_visible_child(p.pagina)
@@ -609,7 +672,7 @@ class Zonda(Gtk.Application):
         self.sesion_cambiada()
 
     def mover_seleccion(self, delta):
-        filas = list(self.todos())
+        filas = self.visibles()
         if not filas:
             return
         actual = self.seleccionado()
@@ -684,7 +747,7 @@ class Zonda(Gtk.Application):
                 paneles = ([AGENTES[agente]["bin"]] if claude.get_active() else []) + ([""] if terminal.get_active() else [])
                 if extra.get_text().strip():
                     paneles.append(extra.get_text().strip())
-                datos = {"nombre": n, "ruta": ruta, "paneles": paneles or [""]}
+                datos = {"nombre": n, "ruta": ruta, "paneles": paneles or [""], "sesion": self.sesion_actual}
                 if agente != AGENTE["defecto"] or cuenta:
                     datos["agente"] = agente
                 if cuenta:
@@ -895,21 +958,228 @@ class Zonda(Gtk.Application):
             "Quitar",
         ):
             return
+        self._sacar(p)
+        self._guardar_proyectos()
+        self._actualizar_vacio()
+        if not self.seleccionado():
+            self._elegir_en_sesion()
+        self.barra_sesiones.actualizar()
+        self.sesion_cambiada()
+
+    def _sacar(self, p):
+        """Saca el proyecto (con sus tareas) de la lista: cierra sus terminales; sus carpetas no se tocan."""
         for x in [*p.tareas, p]:
             x.cerrar()
             x.olvidar_archivos()
             self._ocultar(x)
         self.proyectos.remove(p)
-        self._guardar_proyectos()
-        self._actualizar_vacio()
-        if self.proyectos and not self.seleccionado():
-            self.lista.select_row(self.proyectos[0].fila)
-        self.sesion_cambiada()
+
+    def _texto_bienvenida(self):
+        if self.proyectos:  # hay, pero en otras sesiones
+            return (
+                f"<big><b>{GLib.markup_escape_text(self.sesion_actual)}</b></big>\n\n"
+                "Esta sesión no tiene proyectos todavía.\nAgrega uno, o trae uno de otra sesión:\n"
+                "clic derecho sobre él → Mover a la sesión."
+            )
+        return (
+            f"<big><b>{NOMBRE}</b></big>\n\nAgrega tu primer proyecto para empezar.\n"
+            "Cada proyecto tiene sus terminales y su agente (Claude, Codex o Gemini),\n"
+            "y al volver a abrir todo sigue donde lo dejaste."
+        )
 
     def _actualizar_vacio(self):
-        if not self.proyectos:
+        if not any(p.sesion == self.sesion_actual for p in self.proyectos):
+            self.texto_bienvenida.set_markup(self._texto_bienvenida())
             self.paginas.set_visible_child_name("__bienvenida__")
             self.cabecera.set_subtitle(None)
+            self.explorador.mostrar(None)
+
+    # --- sesiones ---
+    def sesion_de(self, p):
+        return (p.padre or p).sesion or self.sesion_actual
+
+    def _filtrar(self, fila):
+        return self.sesion_de(fila.proyecto) == self.sesion_actual
+
+    def visibles(self):
+        """Proyectos y tareas de la sesión abierta, en el orden de la lista."""
+        return [p for p in self.todos() if self.sesion_de(p) == self.sesion_actual]
+
+    def _deseleccionar(self):
+        # unselect_all no hace nada en una lista BROWSE (siempre una elegida); unselect_row sí
+        sel = self.seleccionado()
+        if sel:
+            self.lista.unselect_row(sel.fila)
+
+    def _elegir_en_sesion(self, preferido=None):
+        """Elige un proyecto de la sesión abierta: el preferido, el que tenías ahí, o el primero."""
+        candidatos = self.visibles()
+        recordado = self.elegidos.get(self.sesion_actual)
+        elegido = (
+            (preferido if preferido in candidatos else None)
+            or next((p for p in candidatos if p.clave == recordado), None)
+            or next(iter(candidatos), None)
+        )
+        if elegido:
+            self.lista.select_row(elegido.fila)
+        else:
+            self._deseleccionar()
+            self._actualizar_vacio()
+
+    def cambiar_sesion(self, nombre):
+        if nombre not in self.sesiones or nombre == self.sesion_actual:
+            return
+        sel = self.seleccionado()
+        if sel:
+            self.elegidos[self.sesion_actual] = sel.clave
+        self._deseleccionar()  # la fila elegida va a quedar oculta: que no siga elegida
+        self.sesion_actual = nombre
+        self.lista.invalidate_filter()
+        self._elegir_en_sesion()
+        self.barra_sesiones.actualizar()
+        self.sesion_cambiada()
+
+    def siguiente_sesion(self):
+        """Ctrl+Shift+S: pasa a la sesión que sigue (después de la última, la primera)."""
+        if len(self.sesiones) > 1:
+            self.cambiar_sesion(self.sesiones[(self.sesiones.index(self.sesion_actual) + 1) % len(self.sesiones)])
+
+    def mover_a_sesion(self, p, nombre):
+        """Pasa el proyecto (con sus tareas) a otra sesión. Te quedas en la que estás."""
+        if p.padre or nombre not in self.sesiones or p.sesion == nombre:
+            return
+        estaba_elegido = self.seleccionado() in (p, *p.tareas)
+        if estaba_elegido:
+            self._deseleccionar()
+        p.sesion = nombre
+        self.elegidos[nombre] = p.clave  # al ir a esa sesión, te recibe él
+        self._guardar_proyectos()
+        self.lista.invalidate_filter()
+        if estaba_elegido:
+            self._elegir_en_sesion()
+        self._actualizar_vacio()
+        self.barra_sesiones.actualizar()
+        self.sesion_cambiada()
+
+    def dialogo_sesion(self, editar=None, mover=None):
+        """Crear una sesión (y pasar a ella, o mover ahí el proyecto `mover`) o cambiarle a una el nombre, el color o
+        la imagen."""
+        titulo, accion = (f"Editar «{editar}»", "Guardar") if editar else ("Nueva sesión", "Crear")
+        d, grid, error = self._dialogo(titulo, accion)
+        antes = dict(self.estilos.get(editar) or {}) if editar else {}
+        if editar:
+            color = sesiones.color_de(editar, self.sesiones, self.estilos)
+        else:
+            color = sesiones.color_libre(sesiones.color_de(s, self.sesiones, self.estilos) for s in self.sesiones)
+        nombre = Gtk.Entry(activates_default=True, placeholder_text="Trabajo, Personal…", text=editar or "")
+        d.apariencia = apariencia = ElegirApariencia(d, editar or "", color, cargar_imagen(antes.get("imagen")), error)
+        nombre.connect("changed", lambda e: apariencia.poner_nombre(sesiones.normalizar(e.get_text())))
+        self._filas(grid, [("Nombre", nombre), ("Color", apariencia.colores), ("Imagen", apariencia.caja_imagen)], error)
+        d.show_all()
+        nuevo = None
+        while d.run() == Gtk.ResponseType.OK:
+            problema = sesiones.error_nombre(nombre.get_text(), self.sesiones, actual=editar)
+            if problema:
+                error.set_text(problema)
+                continue
+            nuevo = sesiones.normalizar(nombre.get_text())
+            break
+        d.destroy()
+        if not nuevo:
+            return False
+        estilo = {"color": apariencia.color}
+        if not apariencia.cambio_imagen:
+            estilo.update({"imagen": antes["imagen"]} if antes.get("imagen") else {})
+        elif apariencia.imagen is not None:
+            try:
+                estilo["imagen"] = guardar_imagen(apariencia.imagen)
+            except (OSError, GLib.Error):
+                log.exception("no se pudo guardar la imagen de la sesión «%s»", nuevo)
+        if antes.get("imagen") and estilo.get("imagen") != antes["imagen"]:
+            borrar_imagen(antes["imagen"])
+        if editar:
+            self.estilos.pop(editar, None)
+            self.estilos[nuevo] = estilo
+            if nuevo != editar:
+                self._renombrar_sesion(editar, nuevo)
+        else:
+            self.sesiones.append(nuevo)
+            self.estilos[nuevo] = estilo
+            if mover:
+                self.mover_a_sesion(mover, nuevo)
+            else:
+                self.cambiar_sesion(nuevo)
+        self.barra_sesiones.actualizar()
+        self.sesion_cambiada()
+        return True
+
+    def _renombrar_sesion(self, viejo, nuevo):
+        self.sesiones[self.sesiones.index(viejo)] = nuevo
+        for p in self.proyectos:
+            if p.sesion == viejo:
+                p.sesion = nuevo
+        if viejo in self.elegidos:
+            self.elegidos[nuevo] = self.elegidos.pop(viejo)
+        if self.sesion_actual == viejo:
+            self.sesion_actual = nuevo
+        self._guardar_proyectos()
+        self.lista.invalidate_filter()
+        self._actualizar_vacio()
+
+    PASARLOS, QUITARLOS = 1, 2  # lo que contestas al borrar una sesión que tiene proyectos
+
+    def borrar_sesion(self, nombre):
+        """Borra la sesión. Si tiene proyectos, pregunta qué hacer con ellos: quitarlos también de Zonda o pasarlos a
+        otra sesión. Nunca se queda sin ninguna."""
+        if nombre not in self.sesiones or len(self.sesiones) < 2:
+            return
+        destino = self.sesion_actual if self.sesion_actual != nombre else next(s for s in self.sesiones if s != nombre)
+        suyos = [p for p in self.proyectos if p.sesion == nombre]
+        que = self._que_hacer_con(nombre, suyos, destino) if suyos else None
+        if suyos and que not in (self.PASARLOS, self.QUITARLOS):
+            return
+        if self.sesion_actual == nombre:
+            self.cambiar_sesion(destino)
+        for p in suyos:
+            if que == self.QUITARLOS:
+                self._sacar(p)
+            else:
+                p.sesion = destino
+        self.sesiones.remove(nombre)
+        self.elegidos.pop(nombre, None)
+        borrar_imagen((self.estilos.pop(nombre, None) or {}).get("imagen"))
+        if suyos:
+            self._guardar_proyectos()
+        self.lista.invalidate_filter()
+        self._actualizar_vacio()
+        if not self.seleccionado():
+            self._elegir_en_sesion()
+        self.barra_sesiones.actualizar()
+        self.sesion_cambiada()
+
+    def _que_hacer_con(self, nombre, suyos, destino):
+        """Al borrar una sesión con proyectos: quitarlos también, pasarlos a otra o no borrar nada."""
+        d = Gtk.MessageDialog(
+            transient_for=self.win,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"¿Borrar la sesión «{nombre}»?",
+        )
+        cuales = ", ".join(p.nombre for p in suyos[:4]) + ("…" if len(suyos) > 4 else "")
+        d.format_secondary_text(
+            f"Tiene {plural(len(suyos), 'proyecto')}: {cuales}.\n\n"
+            f"Puedes quitarlos de {NOMBRE} junto con la sesión (se cierran sus terminales y sus agentes; las carpetas no "
+            f"se tocan) o pasarlos a «{destino}» como están, sin cerrar nada."
+        )
+        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+        d.add_button(f"Pasarlos a «{destino}»", self.PASARLOS)
+        quitar = d.add_button("Quitarlos también", self.QUITARLOS)
+        quitar.get_style_context().add_class("destructive-action")
+        d.set_default_response(Gtk.ResponseType.CANCEL)
+        respuesta = d.run()
+        d.destroy()
+        return respuesta
 
     def _sincronizar_proyectos(self):
         """Si agregaste o quitaste proyectos con `orq` mientras la app estaba abierta."""
@@ -926,8 +1196,10 @@ class Zonda(Gtk.Application):
         actuales = {p.nombre for p in self.proyectos}
         for nombre, datos in en_disco.items():
             if nombre not in actuales:
-                self._cargar_proyecto(datos)
+                self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
+        self.lista.invalidate_filter()
         self._actualizar_vacio()
+        self.barra_sesiones.actualizar()
 
     @staticmethod
     def _mtime(ruta):
@@ -996,6 +1268,9 @@ class Zonda(Gtk.Application):
             if k == Gdk.KEY_l:
                 self.boton_explorador.set_active(not self.boton_explorador.get_active())
                 return True
+            if k == Gdk.KEY_s:
+                self.siguiente_sesion()
+                return True
             if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
                 destino = panel or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
                 destino.abrir_busqueda()
@@ -1019,7 +1294,7 @@ class Zonda(Gtk.Application):
             self.mover(proyecto, -1 if k == Gdk.KEY_Page_Up else 1)
             return True
         if mods == alt and Gdk.KEY_1 <= k <= Gdk.KEY_9:
-            filas = list(self.todos())
+            filas = self.visibles()
             i = k - Gdk.KEY_1
             if i < len(filas):
                 self.lista.select_row(filas[i].fila)
@@ -1060,6 +1335,18 @@ class Zonda(Gtk.Application):
 
         return VentanaAcerca(self)
 
+    def _contar_novedades(self, habia_datos):
+        from zonda.ui import novedades
+
+        self.ventana_novedades = novedades.al_abrir(self, habia_datos)
+        return False
+
+    def ver_novedades(self):
+        from zonda.ui import novedades
+
+        self.ventana_novedades = novedades.todas(self)
+        return self.ventana_novedades
+
     def _mostrar_atajos(self):
         texto = (
             "Ctrl+Shift+N   agregar proyecto\n"
@@ -1072,6 +1359,7 @@ class Zonda(Gtk.Application):
             "Ctrl+Shift+F   buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)\n"
             "Ctrl+Shift+L   mostrar / ocultar el explorador\n"
             "Ctrl+Shift+M   vault (tus notas de Obsidian)\n"
+            "Ctrl+Shift+S   pasar a la siguiente sesión\n"
             "  en las notas: Ctrl+E leer / editar · Ctrl+O buscar · Ctrl+N nueva\n"
             "  Alt+← / Alt+→ atrás / adelante · [[ para enlazar otra nota\n"
             "Alt+flechas   pasar al panel de al lado\n"
@@ -1223,6 +1511,7 @@ class Zonda(Gtk.Application):
         OPCIONES[clave] = valor
         if clave == "costo_hoy":
             self.costo.actualizar()
+            self.uso_plan.opcion_cambiada()
         if clave == "imagenes_remotas" and self.notas.rel and not self.notas.editando and self.notas.disco:
             self.notas.render(frac=self.notas.frac)  # la nota abierta, con o sin sus imágenes de internet
         self.sesion_cambiada()
@@ -1288,10 +1577,12 @@ class Zonda(Gtk.Application):
         if not self.win.is_maximized():
             ventana["ancho"], ventana["alto"] = self.win.get_size()
         sel = self.seleccionado()
+        elegidos = dict(self.elegidos, **({self.sesion_actual: sel.clave} if sel else {}))
         return {
             "version": 1,
             "ventana": ventana,
             "seleccionado": sel.clave if sel else None,
+            "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos, self.estilos),
             "proyectos": {p.clave: p.a_sesion() for p in self.todos()},
         }
 
@@ -1347,6 +1638,7 @@ class Zonda(Gtk.Application):
                 p.refrescar_fila()
             if p.padre and p.abierto and self.segundos % 5 == 0:
                 p.actualizar_git()
+        self.barra_sesiones.actualizar()  # lo que te espera en las otras sesiones (solo se rehace si cambió)
         if self.segundos % 5 == 0:
             self.explorador.refrescar_estados()
             sel = self.seleccionado()

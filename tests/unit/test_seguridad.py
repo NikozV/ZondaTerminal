@@ -7,7 +7,7 @@ import stat
 import pytest
 
 from zonda import agentes, enlaces
-from zonda.archivos import escribir_texto
+from zonda.archivos import escribir_bytes, escribir_texto
 from zonda.config import carpeta_privada
 from zonda.hooks import evento_valido
 from zonda.notas.boveda import Boveda
@@ -105,6 +105,13 @@ def test_guardar_conserva_los_permisos_y_no_deja_temporales(tmp_path):
     assert nota.read_text() == "dos"
     assert stat.S_IMODE(nota.stat().st_mode) == 0o640
     assert [p.name for p in tmp_path.iterdir()] == ["a.md"]
+
+
+def test_guardar_bytes_tampoco_deja_temporales(tmp_path):
+    imagen = tmp_path / "a.png"
+    escribir_bytes(imagen, b"\x89PNG\r\n")
+    assert imagen.read_bytes() == b"\x89PNG\r\n"
+    assert [p.name for p in tmp_path.iterdir()] == ["a.png"]
 
 
 def test_si_falla_al_guardar_no_queda_el_temporal(tmp_path, monkeypatch):

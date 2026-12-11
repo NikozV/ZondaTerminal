@@ -16,6 +16,8 @@ cordillera.
 - **Proyectos y tareas.** Cada proyecto tiene sus paneles (terminales, agentes o comandos como `npm run dev`),
   divididos al lado o abajo. En un repo git, cada *tarea* es un `git worktree` con su propia rama, su agente y su
   terminal: varios agentes trabajan a la vez sin pisarse, y al terminar se fusiona y se borra.
+- **Sesiones.** Grupos de proyectos con nombre («Trabajo», «Personal»): la lista muestra los de la sesión abierta,
+  lo de las otras sigue corriendo y, si algo te espera ahí, se ve al pie de la lista. Cada una con su color o su imagen.
 - **Agentes.** Claude Code, Codex CLI o Gemini CLI, a elección por proyecto. Zonda sabe si cada uno está
   trabajando, terminó o te pide permiso (y te avisa), y al reabrir retoma su conversación.
 - **Varias cuentas de Claude.** Si tienes más de una (la del trabajo, la personal), cada proyecto usa la suya:
@@ -31,9 +33,11 @@ cordillera.
   renombrar y mover arreglando los enlaces, buscar.
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
-- **Lo de hoy en Claude Code**: arriba, cuánto sumarían hoy tus conversaciones a precio de la API, por modelo.
+- **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
+  y de cada cuenta. Con una clave de API, en cambio, lo de hoy a precio de la API.
 - **El contexto de cada agente**, en un anillo junto a la lupa del panel, como en Claude desktop.
-- **Se actualiza**: avisa cuando hay una versión nueva en GitHub y la instala con un clic.
+- **Se actualiza**: avisa cuando hay una versión nueva en GitHub y la instala con un clic. Al volver a abrirse, te
+  cuenta qué cambió ([novedades](src/zonda/novedades.md)).
 - **Temas** Rústico y Brisa, y cuatro retro: Solaris (CDE), Fósforo, Ámbar y Turbo (DOS). Todos en claro y oscuro.
 
 El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF desde la app: ☰ → **Manual de uso**
@@ -73,6 +77,18 @@ ofrece instalarlo con `sudo apt install` (te pregunta antes; es lo único que us
 VTE, PyGObject, git) no instala, porque Zonda no arrancaría; lo recomendado (WebKitGTK, Pygments, configobj) solo
 te lo avisa.
 
+### La Beta: probar lo nuevo antes de que salga
+
+```bash
+./instalar.sh --beta     # desde develop
+```
+
+Instala **Zonda Terminal Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
+etiqueta BETA, el comando `zonda-beta` y todo lo suyo aparte (`~/.local/share/zonda-beta`, `~/.config/zonda-beta`,
+`~/zonda-tareas-beta`). Las dos pueden estar abiertas a la vez. La primera vez te ofrece traer tus proyectos de la
+estable (sin sus tareas; su agente empieza una conversación nueva para no mezclarse con la de la estable). Después
+se actualiza sola: cuando hay commits nuevos en `develop`, te avisa como la estable con una versión nueva.
+
 Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda Terminal: la primera vez se pasan solos tus proyectos,
 sesiones y conversaciones de `~/.config/orquesta` a `~/.config/zonda`, y se borra la instalación vieja. Si Orquesta
 sigue abierta, Zonda te pide que la cierres primero y no toca nada.
@@ -86,12 +102,15 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 | `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
 | `comandos.json` | Tus comandos personalizados. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
-| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema. |
+| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
+| `sesiones/` | Las imágenes que elegiste para tus sesiones. |
+| `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
 | `scroll/` | Lo que había en pantalla en cada terminal (se puede apagar en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | Errores que no cortan la app pero conviene poder ver. |
 
-Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>` (o `$ZONDA_TAREAS`).
+Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>` (o `$ZONDA_TAREAS`). La Beta usa
+`~/.config/zonda-beta/` y `~/zonda-tareas-beta/`.
 
 ## Cómo está armado
 
@@ -104,8 +123,11 @@ src/zonda/
   config.py           rutas y JSON
   sistema.py          el entorno de tus terminales, procesos de cada panel, avisos del escritorio
   dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
+  sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
+  uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
+  novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   hooks.py            lo que ejecutan los agentes en cada evento
   git.py              comandos de git y lectura de su estado (se puede usar desde hilos)
   conflictos.py       partir y unir las marcas de conflicto
@@ -201,6 +223,10 @@ Ramas:
   vuelve a ella con `git merge --no-ff`.
 - **`main`** es siempre la última versión publicada. Cuando `develop` está bien, se fusiona en `main` y se marca
   con un tag de versión (`vX.Y.Z`, que es el `__version__` de `src/zonda/__init__.py`).
+- Lo que llega a `develop` lo recibe primero la **Beta** (`instalar.sh --beta`). Se publica en `main` cuando ya se
+  probó ahí.
+
+El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`.
 
 ## Licencia
 

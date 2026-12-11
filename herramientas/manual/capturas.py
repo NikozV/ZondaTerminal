@@ -34,6 +34,7 @@ IDS = {
     "api-terminal": "b2b2b2b2b2b2",
     "landing-claude": "c1c1c1c1c1c1",
     "movil-claude": "d1d1d1d1d1d1",
+    "blog-claude": "e1e1e1e1e1e1",
 }
 
 
@@ -189,7 +190,7 @@ def armar_mundo(base):
         "feat(pedidos): estado del pedido",
         {"app/routers/pedidos.py": "def crear(pedido):\n    pedido['estado'] = 'nuevo'\n    return pedido\n"},
     )
-    for nombre in ("landing", "app-movil"):
+    for nombre in ("landing", "app-movil", "blog"):
         r = Repo(proyectos / nombre, casa)
         r.commit("chore: proyecto inicial", {"README.md": f"# {nombre}\n"})
 
@@ -204,6 +205,7 @@ def armar_mundo(base):
                     {
                         "nombre": "tienda-web",
                         "ruta": str(web.ruta),
+                        "sesion": "Trabajo",
                         "paneles": ["claude", ""],
                         "color": "#986ee2",
                         "tareas": [
@@ -217,9 +219,34 @@ def armar_mundo(base):
                             }
                         ],
                     },
-                    {"nombre": "tienda-api", "ruta": str(api.ruta), "paneles": ["claude", ""], "color": "#39c5cf"},
-                    {"nombre": "landing", "ruta": str(proyectos / "landing"), "paneles": ["claude"], "color": "#f0883e"},
-                    {"nombre": "app-movil", "ruta": str(proyectos / "app-movil"), "paneles": ["claude"], "color": "#e275ad"},
+                    {
+                        "nombre": "tienda-api",
+                        "ruta": str(api.ruta),
+                        "paneles": ["claude", ""],
+                        "color": "#39c5cf",
+                        "sesion": "Trabajo",
+                    },
+                    {
+                        "nombre": "landing",
+                        "ruta": str(proyectos / "landing"),
+                        "paneles": ["claude"],
+                        "color": "#f0883e",
+                        "sesion": "Trabajo",
+                    },
+                    {
+                        "nombre": "app-movil",
+                        "ruta": str(proyectos / "app-movil"),
+                        "paneles": ["claude"],
+                        "color": "#e275ad",
+                        "sesion": "Trabajo",
+                    },
+                    {
+                        "nombre": "blog",
+                        "ruta": str(proyectos / "blog"),
+                        "paneles": ["claude"],
+                        "color": "#57e389",
+                        "sesion": "Personal",
+                    },
                 ]
             },
             indent=2,
@@ -240,6 +267,7 @@ def armar_mundo(base):
             {
                 "version": 1,
                 "seleccionado": "tienda-web",
+                "sesiones": {"orden": ["Trabajo", "Personal"], "actual": "Trabajo", "elegidos": {"Personal": "blog"}},
                 "ventana": {
                     "tema": "brisa",
                     "modo": "oscuro",
@@ -264,6 +292,7 @@ def armar_mundo(base):
                     },
                     "landing": {"abierto": True, "vista": "terminales", "paneles": [panel("landing-claude", "claude")]},
                     "app-movil": {"abierto": True, "vista": "terminales", "paneles": [panel("movil-claude", "claude")]},
+                    "blog": {"abierto": True, "vista": "terminales", "paneles": [panel("blog-claude", "claude")]},
                 },
             },
             indent=2,
@@ -295,7 +324,40 @@ def armar_mundo(base):
             }
         )
     (conversacion / "demo.jsonl").write_text("".join(json.dumps(f) + "\n" for f in filas))
+    # Su login de Claude Code (de mentira: lo contesta el Anthropic de mentira de las escenas), para el uso del plan
+    vence = int((time.time() + 6 * 3600) * 1000)
+    oauth = {"accessToken": "token-de-ana", "refreshToken": "x", "expiresAt": vence, "subscriptionType": "max"}
+    (casa / ".claude" / ".credentials.json").write_text(json.dumps({"claudeAiOauth": oauth}))
     return casa, cfg, tareas
+
+
+def anthropic_de_mentira():
+    """Contesta el pedido de /usage con el uso de Ana, en esta PC. Devuelve su dirección."""
+    import threading
+    from datetime import datetime, timedelta
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    ahora = datetime.now(UTC)
+
+    def ventana(usado, horas):
+        return {"utilization": usado, "resets_at": (ahora + timedelta(hours=horas)).isoformat()}
+
+    respuesta = json.dumps(
+        {"five_hour": ventana(34.0, 2.7), "seven_day": ventana(61.0, 50), "seven_day_opus": ventana(18.0, 50)}
+    ).encode()
+
+    class Manejador(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(respuesta)
+
+        def log_message(self, *_):
+            pass
+
+    servidor = HTTPServer(("127.0.0.1", 0), Manejador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{servidor.server_port}/api/oauth/usage"
 
 
 # ------------------------------------------------------------------ las escenas (corren dentro de Broadway)
@@ -314,6 +376,7 @@ def escenas():
     from zonda.ui.gtk import Gdk, GLib, Gtk
 
     Gdk.Screen.get_default().set_resolution(96.0)  # Broadway no informa la resolución: sin esto WebKit dibuja diminuto
+    os.environ["ZONDA_URL_USO"] = anthropic_de_mentira()
     app = Zonda()
     respuestas, manejadores = [], []
 
@@ -436,6 +499,8 @@ def escenas():
         evento("landing-claude", "Notification", tipo="permission_prompt", mensaje="Claude quiere correr: npm install")
         evento("movil-claude", "UserPromptSubmit")
         evento("web-claude", "Stop")
+        evento("blog-claude", "UserPromptSubmit")
+        evento("blog-claude", "Stop")  # en la otra sesión: se ve abajo, «Personal ● 1»
         abrir_carpetas(app.explorador, "src", "components")
         foto("ventana.png")
         x, y, w, h = rect(app.lista)
@@ -598,7 +663,34 @@ def escenas():
         foto_ventana(acerca.d, "acerca.png")
         acerca.d.destroy()
 
-        print("— lo de hoy en Claude Code", flush=True)
+        print("— sesiones", flush=True)
+        globo = app.barra_sesiones.abrir_menu()
+        bombear(0.8)
+        x, y = globo.translate_coordinates(app.win, 0, 0)
+        alto = app.win.get_allocated_height()
+        derecha = max(x + globo.get_allocated_width(), app.division.get_position()) + 60
+        arriba = max(0, y - 20)
+        foto("sesiones.png", recorte=(0, arriba, derecha, alto - arriba))
+        globo.popdown()
+        bombear(0.5)
+
+        print("— el uso del plan de Claude", flush=True)
+        plan = app.uso_plan
+        esperar(lambda: plan.boton.get_visible() and plan.datos.get(None, {}).get("ventanas"), "el uso del plan")
+        plan.boton.set_active(True)
+        bombear(0.8)
+        pop = plan.boton.get_popover()
+        x, y = pop.translate_coordinates(app.win, 0, 0)
+        a = pop.get_allocation()
+        bx, _ = plan.boton.translate_coordinates(app.win, 0, 0)
+        izquierda = max(0, min(x, bx) - 20)
+        foto("uso-plan.png", recorte=(izquierda, 0, max(x + a.width, bx + 200) - izquierda + 20, y + a.height + 20))
+        plan.boton.set_active(False)
+
+        print("— lo de hoy en Claude Code (con una clave de API)", flush=True)
+        plan.con_plan = []  # como si Ana usara una clave de API: sin plan, vuelve «Hoy US$»
+        plan.opcion_cambiada()
+        app.costo.tapar(False)
         esperar(lambda: app.costo.boton.get_visible(), "la cifra de hoy")
         app.costo.boton.set_active(True)
         bombear(0.8)
@@ -618,6 +710,18 @@ def escenas():
         app.actualizaciones.ofrecer(f"{mayor}.{menor + 1}.0")
         foto("actualizacion.png", recorte=(0, 0, app.win.get_allocated_width(), 150))
         app.actualizaciones.barra.hide()
+
+        print("— novedades después de actualizar", flush=True)
+        from zonda import novedades
+        from zonda.config import escribir_json
+        from zonda.ui import novedades as ui_novedades
+
+        actual = novedades.tupla(__version__)
+        previas = [s.version for s in novedades.leer_fuente() if s.version and novedades.tupla(s.version) < actual]
+        escribir_json(novedades.VISTAS, {"version": previas[0]})  # como si la última vez Ana hubiera abierto la anterior
+        v = ui_novedades.al_abrir(app, False)
+        foto_ventana(v.d, "novedades.png")
+        v.d.destroy()
 
         print("— comandos personalizados", flush=True)
         v = app.editar_comandos()

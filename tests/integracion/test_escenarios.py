@@ -173,6 +173,56 @@ def test_actualizaciones(tmp_path, monkeypatch):
     correr("actualizaciones.py", tmp_path, marca)
 
 
+def test_beta(tmp_path, monkeypatch):
+    # La Beta: una copia del paquete con la marca, como la deja instalar.sh --beta
+    src = tmp_path / "src"
+    shutil.copytree(REPO / "src" / "zonda", src / "zonda", ignore=shutil.ignore_patterns("__pycache__"))
+    (src / "zonda" / "CANAL").write_text(f"beta\n{'0' * 40}\n")
+    # La estable de mentira, con dos proyectos: uno con una tarea
+    web = RepoDePrueba(tmp_path / "web")
+    web.commit("inicio", **{"a.txt": "a\n"})
+    api = tmp_path / "api"
+    api.mkdir()
+    estable = tmp_path / "estable"
+    estable.mkdir()
+    tarea = {"nombre": "login", "ruta": str(tmp_path / "t"), "rama": "login", "base": "main", "worktree": str(tmp_path / "t")}
+    proyectos = [
+        {"nombre": "web", "ruta": str(web.ruta), "paneles": ["claude"], "tareas": [tarea]},
+        {"nombre": "api", "ruta": str(api), "paneles": [""]},
+    ]
+    (estable / "proyectos.json").write_text(json.dumps({"proyectos": proyectos}))
+    # El «GitHub» de la prueba, con develop
+    remoto = RepoDePrueba(tmp_path / "zonda-remoto")
+    remoto.escribir("src/zonda/__init__.py", '__version__ = "0.1.0"\n')
+    remoto.escribir("instalar.sh", 'echo "instalada $*" > "$MARCA"\n')
+    remoto.commit("inicio")
+    remoto.git("switch", "-q", "-c", "develop")
+    remoto.commit("feat: lo nuevo", **{"nuevo.txt": "x\n"})
+    marca = tmp_path / "instalada.txt"
+    (tmp_path / "cfg").mkdir()  # sin proyectos.json: es la primera vez que abres la Beta
+    (tmp_path / "cfg" / "sesion.json").write_text(json.dumps({"version": 1, "ventana": {"ancho": 1300, "alto": 820}}))
+    for clave, valor in {
+        "ZONDA_SRC": src,
+        "ZONDA_ESTABLE_DIR": estable,
+        "ZONDA_REPO_ACTUALIZACIONES": remoto.ruta,
+        "ZONDA_ACTUALIZACIONES_SEG": 1,
+        "MARCA": marca,
+    }.items():
+        monkeypatch.setenv(clave, str(valor))
+    correr("beta.py", tmp_path, marca, remoto.git("rev-parse", "develop"))
+
+
+def test_sesiones(tmp_path):
+    carpetas = []
+    for nombre in ("web", "api", "docs", "nuevo"):
+        (tmp_path / nombre).mkdir()
+        carpetas.append(str(tmp_path / nombre))
+    configurar(
+        tmp_path, [{"nombre": n, "ruta": c, "paneles": [""]} for n, c in zip(("web", "api", "docs"), carpetas, strict=False)]
+    )
+    correr("sesiones.py", tmp_path, carpetas[3])
+
+
 def test_opciones(tmp_path, monkeypatch):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
@@ -195,6 +245,35 @@ def test_opciones(tmp_path, monkeypatch):
         opciones={"correr_comandos": False},
     )
     correr("opciones.py", tmp_path)
+
+
+def test_uso_del_plan(tmp_path, monkeypatch):
+    """Dos cuentas de Claude de mentira, cada una con su login; Anthropic es un servidor en esta PC (ver uso.py)."""
+
+    def login(carpeta, token, plan):
+        carpeta.mkdir(parents=True)
+        vence = int((time.time() + 3600) * 1000)
+        oauth = {"accessToken": token, "refreshToken": "x", "expiresAt": vence, "subscriptionType": plan}
+        (carpeta / ".credentials.json").write_text(json.dumps({"claudeAiOauth": oauth}))
+        return carpeta
+
+    trabajo = login(tmp_path / "claude", "token-trabajo", "max")
+    personal = login(tmp_path / "claude-personal", "token-personal", "pro")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(trabajo))
+    carpetas = []
+    for nombre in ("trabajo", "personal"):
+        (tmp_path / nombre).mkdir()
+        carpetas.append(str(tmp_path / nombre))
+    configurar(
+        tmp_path,
+        [
+            {"nombre": "trabajo", "ruta": carpetas[0], "paneles": [""]},
+            {"nombre": "personal", "ruta": carpetas[1], "paneles": [""], "agente": "claude", "cuenta": "personal"},
+        ],
+    )
+    cuenta = {"id": "personal", "nombre": "Claude - Personal", "dir": str(personal)}
+    (tmp_path / "cfg" / "cuentas.json").write_text(json.dumps({"version": 1, "cuentas": [cuenta]}))
+    correr("uso.py", tmp_path)
 
 
 def test_explorador(tmp_path):
@@ -232,3 +311,16 @@ def test_notas(tmp_path):
     carpeta.mkdir()
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}], notas={"vault": str(vault)})
     correr("notas.py", tmp_path, vault)
+
+
+def test_novedades(tmp_path):
+    """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
+    from zonda import __version__, novedades
+
+    actual = novedades.tupla(__version__)
+    previas = [s.version for s in novedades.leer_fuente() if s.version and novedades.tupla(s.version) < actual]
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    (tmp_path / "cfg" / "novedades.json").write_text(json.dumps({"version": previas[0]}))
+    correr("novedades.py", tmp_path, previas[0])

@@ -18,11 +18,20 @@ def escribir_texto(ruta, texto):
 
     El temporal se crea nuevo, con un nombre al azar y en exclusiva: si un repo o un vault trajera un enlace
     simbólico con el nombre del temporal, escribirlo pisaría el archivo al que apunta (tu ~/.bashrc, por ejemplo)."""
+    _reemplazar(ruta, lambda fd: os.fdopen(fd, "w", encoding="utf-8", newline=""), texto)
+
+
+def escribir_bytes(ruta, datos):
+    """Como escribir_texto, para una imagen u otro archivo que no es texto."""
+    _reemplazar(ruta, lambda fd: os.fdopen(fd, "wb"), datos)
+
+
+def _reemplazar(ruta, abrir, contenido):
     carpeta, nombre = os.path.split(os.path.abspath(ruta))
     fd, tmp = tempfile.mkstemp(dir=carpeta, prefix=f".{nombre}.", suffix=".zonda-tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-            f.write(texto)
+        with abrir(fd) as f:
+            f.write(contenido)
         try:
             shutil.copymode(ruta, tmp)
         except OSError:
