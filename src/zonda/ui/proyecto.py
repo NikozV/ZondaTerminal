@@ -6,7 +6,7 @@ import re
 import shlex
 from pathlib import Path
 
-from zonda import BETA, cuentas
+from zonda import BETA, cuentas, sesiones
 from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, opciones_agente, ruta_agente, tipo_de
 from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
@@ -62,10 +62,14 @@ class Proyecto:
         self.disposicion_guardada = None
         self.zoom = None  # panel maximizado (Ctrl+Shift+X)
         self.color = datos.get("color")
+        # La sesión (sesiones.py) es del proyecto: sus tareas van con él. None: la app le da la sesión abierta.
+        self.sesion = datos.get("sesion") if not padre and sesiones.valida(datos.get("sesion")) else None
         self._crear_widgets()
 
     def a_json(self):
         datos = {"nombre": self.nombre, "ruta": self.ruta, "paneles": self.plantilla}
+        if self.sesion and not self.padre:
+            datos["sesion"] = self.sesion
         if self.color:
             datos["color"] = self.color
         if self.agente_propio:
@@ -624,7 +628,7 @@ class Proyecto:
         if ev.button != 3:
             return False
         menu = Gtk.Menu()
-        hermanos = self.padre.tareas if self.padre else self.app.proyectos
+        hermanos = self.app.hermanos(self)
         posicion = hermanos.index(self) if self in hermanos else 0
         opciones = [
             ("Color…", lambda *_: GLib.idle_add(lambda: self.elegir_color(self.punto) and False), True),
@@ -647,11 +651,30 @@ class Proyecto:
             item.set_sensitive(activo)
             item.connect("activate", fn)
             menu.append(item)
+        if not self.padre:
+            menu.insert(self._menu_sesiones(), 3)
         menu.show_all()
         menu.attach_to_widget(fila, None)
         menu.popup_at_pointer(ev)
         self.menu_fila = menu
         return True
+
+    def _menu_sesiones(self):
+        """«Mover a la sesión ▸»: las otras sesiones y una nueva. Sus tareas van con él."""
+        item = Gtk.MenuItem(label="Mover a la sesión")
+        sub = Gtk.Menu()
+        for nombre in self.app.sesiones:
+            if nombre != self.sesion:
+                destino = Gtk.MenuItem(label=nombre)
+                destino.connect("activate", lambda _i, n=nombre: self.app.mover_a_sesion(self, n))
+                sub.append(destino)
+        if len(self.app.sesiones) > 1:
+            sub.append(Gtk.SeparatorMenuItem())
+        nueva = Gtk.MenuItem(label="Nueva sesión…")
+        nueva.connect("activate", lambda *_: GLib.idle_add(lambda: self.app.dialogo_sesion(mover=self) and False))
+        sub.append(nueva)
+        item.set_submenu(sub)
+        return item
 
     def _al_empezar_arrastre(self, fila, contexto):
         """Mientras arrastras, se ve la fila debajo del puntero."""
@@ -1261,12 +1284,15 @@ class Proyecto:
         if self.visible():
             return self.refrescar_fila()
         nombre = nombre_agente(panel.agente)
+        # Con varias sesiones, el aviso dice en cuál está (puede ser una que no tienes abierta)
+        titulo = f"{self.clave} · {self.app.sesion_de(self)}" if len(self.app.sesiones) > 1 else self.clave
         if panel.estado == "listo" and anterior == "trabajando":
             self.no_visto = True
-            avisar(self.clave, f"{nombre} terminó y te espera", grupo=self.clave)
+            avisar(titulo, f"{nombre} terminó y te espera", grupo=self.clave)
         elif panel.estado == "atencion":
-            avisar(self.clave, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave)
+            avisar(titulo, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave)
         self.refrescar_fila()
+        self.app.barra_sesiones.actualizar()
 
     def visto(self):
         if self.actividad or self.no_visto:

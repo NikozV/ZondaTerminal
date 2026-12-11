@@ -16,6 +16,8 @@ cordillera.
 - **Proyectos y tareas.** Cada proyecto tiene sus paneles (terminales, agentes o comandos como `npm run dev`),
   divididos al lado o abajo. En un repo git, cada *tarea* es un `git worktree` con su propia rama, su agente y su
   terminal: varios agentes trabajan a la vez sin pisarse, y al terminar se fusiona y se borra.
+- **Sesiones.** Grupos de proyectos con nombre («Trabajo», «Personal»): la lista muestra los de la sesión abierta,
+  lo de las otras sigue corriendo y, si algo te espera ahí, se ve abajo a la derecha.
 - **Agentes.** Claude Code, Codex CLI o Gemini CLI, a elección por proyecto. Zonda sabe si cada uno está
   trabajando, terminó o te pide permiso (y te avisa), y al reabrir retoma su conversación.
 - **Varias cuentas de Claude.** Si tienes más de una (la del trabajo, la personal), cada proyecto usa la suya:
@@ -117,6 +119,7 @@ src/zonda/
   config.py           rutas y JSON
   sistema.py          el entorno de tus terminales, procesos de cada panel, avisos del escritorio
   dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
+  sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
   hooks.py            lo que ejecutan los agentes en cada evento

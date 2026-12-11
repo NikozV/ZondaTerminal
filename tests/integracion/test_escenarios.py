@@ -212,6 +212,17 @@ def test_beta(tmp_path, monkeypatch):
     correr("beta.py", tmp_path, marca, remoto.git("rev-parse", "develop"))
 
 
+def test_sesiones(tmp_path):
+    carpetas = []
+    for nombre in ("web", "api", "docs", "nuevo"):
+        (tmp_path / nombre).mkdir()
+        carpetas.append(str(tmp_path / nombre))
+    configurar(
+        tmp_path, [{"nombre": n, "ruta": c, "paneles": [""]} for n, c in zip(("web", "api", "docs"), carpetas, strict=False)]
+    )
+    correr("sesiones.py", tmp_path, carpetas[3])
+
+
 def test_opciones(tmp_path, monkeypatch):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
