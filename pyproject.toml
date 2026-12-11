@@ -27,7 +27,7 @@ version = {attr = "zonda.__version__"}   # la versión vive en un solo lugar
 
 [tool.setuptools.package-data]
 zonda = [
-    "manual/*.md", "manual/manual.pdf", "manual/huella", "manual/img/*.png", "icono/*.svg",
+    "novedades.md", "manual/*.md", "manual/manual.pdf", "manual/huella", "manual/img/*.png", "icono/*.svg",
     "icono/material/LICENSE.txt", "icono/material/LEEME.md", "icono/material/dist/*.json", "icono/material/icons/*.svg",
 ]
 

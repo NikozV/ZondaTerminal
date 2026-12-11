@@ -17,6 +17,7 @@ from apoyo import REPO, Escenario  # noqa: E402
 import zonda  # noqa: E402
 from zonda import actualizar  # noqa: E402
 from zonda.config import PROYECTOS, leer_json  # noqa: E402
+from zonda.novedades import VISTAS  # noqa: E402
 from zonda.ui import actualizacion  # noqa: E402
 
 MARCA, DEVELOP = sys.argv[1], sys.argv[2]
@@ -53,6 +54,11 @@ def pasos(e):
     e.verificar([p.nombre for p in app.proyectos] == ["web", "api"], "trajo los dos", [p.nombre for p in app.proyectos])
     e.verificar(not any(p.tareas for p in app.proyectos), "sin sus tareas: esos worktrees son de la estable")
     e.verificar([p["nombre"] for p in leer_json(PROYECTOS, {}).get("proyectos", [])] == ["web", "api"], "los guardó")
+
+    e.seccion("Recién instalada: sin cartel de novedades")
+    e.esperar(lambda: VISTAS.exists(), "anota lo que trae")
+    e.verificar(app.ventana_novedades is None, "la primera vez no cuenta nada")
+    e.verificar(leer_json(VISTAS, {}).get("commit") == "0" * 40, "anota de qué commit salió", leer_json(VISTAS, {}))
 
     e.seccion("El agente empieza una conversación nueva")
     web = app.proyectos[0]

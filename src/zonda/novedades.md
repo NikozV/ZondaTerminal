@@ -1,0 +1,163 @@
+# Novedades de Zonda Terminal
+
+<!--
+Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
+
+- Cada cambio que se nota lleva acá su línea, escrita para quien usa Zonda: qué puede hacer ahora, qué se arregló.
+  Va en «## Sin publicar», que es lo que muestra la Beta.
+- Al publicar una versión, «## Sin publicar» pasa a ser «## X.Y.Z · AAAA-MM-DD» (una prueba falla si la versión
+  de __init__.py no tiene su sección).
+- Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
+-->
+
+## Sin publicar
+
+### Nuevo
+
+- **Sesiones**: grupos de proyectos con nombre (Trabajo, Personal…). Abajo a la izquierda está la sesión abierta, con
+  su círculo de color o una imagen: un clic y pasas a otra, creas una nueva o la editas.
+- Arriba, **cuánto llevas de tu plan de Claude**, como `/usage`: el porcentaje de la sesión de 5 horas y, con un clic,
+  la semana y Opus, con cuándo se reinicia cada uno. Si usas una clave de API, sigue la cifra de hoy en dólares.
+- Después de actualizar, este cartel con lo que cambió. Lo vuelves a ver cuando quieras en ☰ → Novedades.
+- **Zonda Terminal Beta**: una segunda Zonda con lo último en desarrollo, para probarlo antes de que se publique.
+  Convive con la estable sin tocarla.
+
+### Arreglos
+
+- Borrar una sesión que tiene proyectos ya no los pasa a otra sin preguntar: eliges si se quitan o se pasan a otra
+  sesión.
+
+## 0.14.4 · 2026-12-11
+
+### Nuevo
+
+- El instalador revisa lo que Zonda necesita del sistema (GTK, VTE, git…) y te ofrece instalar lo que falte.
+
+### Mejoras
+
+- Con el botón compacto del agente también se ve qué cuenta de Claude usa el proyecto.
+
+### Arreglos
+
+- El botón «Comando» lleva el ícono de correr, no un engranaje.
+
+## 0.14.3 · 2026-12-10
+
+### Arreglos
+
+- Si no se pueden ver los procesos de un panel, igual se cierra, y Zonda también.
+- Saber si el agente sigue corriendo ya no falla cuando no se pueden ver los procesos.
+- Buscar con Ctrl+Shift+F en un proyecto sin paneles ya no da error.
+
+## 0.14.2 · 2026-12-10
+
+### Arreglos
+
+- Los íconos del árbol de archivos faltaban en la versión instalada.
+
+## 0.14.1 · 2026-12-10
+
+### Mejoras
+
+- Los íconos del árbol de archivos vienen con Zonda: no dependen de lo que tengas instalado.
+
+## 0.14.0 · 2026-12-10
+
+### Nuevo
+
+- Cada proyecto puede usar su propia cuenta de Claude Code, por ejemplo la del trabajo y la personal.
+
+## 0.13.1 · 2026-12-10
+
+### Arreglos
+
+- Los avisos del escritorio ya no desaparecen: Zonda los manda por su propia conexión.
+- Al cerrar un panel, git no se olvida de tus claves.
+
+## 0.13.0 · 2026-12-10
+
+### Nuevo
+
+- Los archivos del explorador se abren dentro de Zonda.
+
+### Mejoras
+
+- Los avisos del escritorio se juntan bajo Zonda, uno por proyecto.
+
+### Arreglos
+
+- La búsqueda de un panel, cerrada, ya no ocupa lugar.
+
+## 0.12.0 · 2026-12-10
+
+### Nuevo
+
+- Arriba, lo que llevas hoy en Claude Code a precio de la API.
+- Un anillo junto a la lupa muestra cuánto contexto lleva usado el agente.
+
+## 0.11.0 · 2026-12-10
+
+### Nuevo
+
+- ☰ → Opciones: eliges qué se guarda, qué se vuelve a correr y qué se carga solo.
+
+### Arreglos
+
+- El acceso del menú y el arranque al iniciar sesión andan aunque la ruta tenga espacios.
+
+## 0.10.0 · 2026-12-10
+
+### Nuevo
+
+- Zonda avisa cuando hay una versión nueva y la instala con un clic.
+
+### Seguridad
+
+- Una nota no puede ejecutar código ni leer tus archivos.
+- Guardar un archivo no sigue un enlace simbólico ajeno.
+- Los pedidos de una sola vez al agente corren fuera del repo.
+
+## 0.9.0 · 2026-12-09
+
+### Nuevo
+
+- Cuatro temas retro: Solaris, Fósforo, Ámbar y Turbo.
+
+### Arreglos
+
+- El editor de notas tenía el fondo negro en Rústico claro.
+
+## 0.8.1 · 2026-12-09
+
+### Mejoras
+
+- El ícono en la portada del manual.
+
+## 0.8.0 · 2026-12-09
+
+### Nuevo
+
+- Comandos personalizados, como los de Terminator.
+
+### Mejoras
+
+- «Acerca de» muestra solo el nombre y la versión.
+
+## 0.7.0 · 2026-12-09
+
+### Nuevo
+
+- Orquesta pasa a llamarse **Zonda Terminal**, con su ícono.
+
+## 0.6.0 · 2026-12-09
+
+### Mejoras
+
+- El manual de uso se abre en PDF.
+
+## 0.5.0 · 2026-12-09
+
+### Nuevo
+
+- La primera versión publicada: tus proyectos con sus terminales y su agente (Claude Code, Codex o Gemini CLI), tareas
+  en worktrees, git, las notas de Obsidian, temas claros y oscuros, y el manual.
