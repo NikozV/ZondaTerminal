@@ -456,7 +456,8 @@ class Proyecto:
 
     def _boton_comando(self):
         boton = Gtk.MenuButton(label="Comando…", tooltip_text="Comando: un panel que ejecuta algo (ej: npm run dev)")
-        tematizar(boton, "system-run-symbolic")
+        # El triángulo de «correr»: system-run (ejecutar) en el tema de Ubuntu es un engranaje, y parecía «Ajustes»
+        tematizar(boton, "media-playback-start-symbolic")
         self.botones_barra.append(boton)
         pop = Gtk.Popover()
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=8)

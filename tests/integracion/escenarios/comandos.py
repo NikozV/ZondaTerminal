@@ -57,6 +57,9 @@ def pasos(e):
     e.verificar(etiquetas(submenu(cmds, "deploy")) == ["estado", "pull"], "el submenú deploy, en el orden de Terminator")
     e.verificar(comandos.ARCHIVO.exists(), "quedan guardados como tuyos (comandos.json)")
 
+    boton = next(b for b in p.botones_barra if b._tema[0] == "Comando…")
+    e.verificar(boton._tema[2] == "media-playback-start-symbolic", "el botón Comando lleva el ícono de correr", boton._tema)
+
     e.seccion("Ejecutar")
     next(i for i in cmds.get_children() if i.get_label() == "saludo").activate()
     e.esperar(lambda: texto(terminal).count("hola-desde-zonda") >= 2, "se escribe en la terminal, con Enter, y corre")
