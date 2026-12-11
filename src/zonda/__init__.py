@@ -47,5 +47,5 @@ NOMBRE = "Zonda Terminal Beta" if BETA else "Zonda Terminal"
 # solo traería al frente la ventana de la estable (GTK deja una sola app por id).
 ID_APP = "ar.zonda.Terminal.Beta" if BETA else "ar.zonda.Terminal"
 ICONO = AQUI / "icono" / ("zonda-beta.svg" if BETA else "zonda.svg")
-__version__ = "0.14.4"
+__version__ = "0.15.0"
 VERSION_VISIBLE = f"{__version__} · Beta {COMMIT[:7]}".strip() if BETA else __version__
