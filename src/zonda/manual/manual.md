@@ -415,4 +415,5 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 | Problema | Qué hacer |
 |---|---|
 | Las notas se ven sin formato | Falta WebKitGTK: `sudo apt install gir1.2-webkit2-4.1`. |
+| El código del visor se ve sin colores | Falta Pygments: `sudo apt install python3-pygments`. |
 | Git pide usuario o contraseña | Haz un pull o un push una vez en una terminal: queda guardado para las próximas. |
