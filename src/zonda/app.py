@@ -72,6 +72,7 @@ class Zonda(Gtk.Application):
             application_id=ID_APP, flags=Gio.ApplicationFlags.NON_UNIQUE if prueba else Gio.ApplicationFlags.FLAGS_NONE
         )
         self.win = None
+        self.ventana_novedades = None  # el cartel de novedades, si está abierto
         self.proyectos = []  # solo los de primer nivel; cada uno tiene sus .tareas
         self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
         self.sesion_actual = sesiones.PRIMERA
@@ -124,6 +125,9 @@ class Zonda(Gtk.Application):
         if self.win:
             self.win.present()
             return
+        from zonda.ui import novedades
+
+        habia_datos = novedades.habia_datos()  # antes de guardar nada: ¿vienes de una versión de antes del cartel?
         carpeta_privada(DIR)
         escribir_hooks()
         escribir_hooks_gemini()
@@ -189,6 +193,8 @@ class Zonda(Gtk.Application):
         self.actualizaciones.empezar()
         self.uso_plan.empezar()  # antes que la cifra de hoy: si hay un plan, la tapa
         self.costo.empezar()
+        # Si se actualizó, qué cambió: un momento después, con la ventana ya armada
+        GLib.timeout_add(700, self._contar_novedades, habia_datos)
         # Al apagar o cerrar sesión llega SIGTERM/SIGHUP: se guarda todo antes de salir.
         try:
             gi.require_version("GLibUnix", "2.0")
@@ -396,6 +402,8 @@ class Zonda(Gtk.Application):
         buscar_version.connect("activate", lambda *_: self.actualizaciones.buscar(a_mano=True))
         manual = Gtk.MenuItem(label="Manual de uso   (F1)")
         manual.connect("activate", lambda *_: self.abrir_manual())
+        ver_novedades = Gtk.MenuItem(label="Novedades")
+        ver_novedades.connect("activate", lambda *_: self.ver_novedades())
         acerca = Gtk.MenuItem(label=f"Acerca de {NOMBRE}")
         acerca.connect("activate", lambda *_: self.acerca_de())
         for item in (
@@ -411,6 +419,7 @@ class Zonda(Gtk.Application):
             carpeta,
             Gtk.SeparatorMenuItem(),
             manual,
+            ver_novedades,
             buscar_version,
             acerca,
         ):
@@ -1325,6 +1334,18 @@ class Zonda(Gtk.Application):
         from zonda.ui.acerca import VentanaAcerca
 
         return VentanaAcerca(self)
+
+    def _contar_novedades(self, habia_datos):
+        from zonda.ui import novedades
+
+        self.ventana_novedades = novedades.al_abrir(self, habia_datos)
+        return False
+
+    def ver_novedades(self):
+        from zonda.ui import novedades
+
+        self.ventana_novedades = novedades.todas(self)
+        return self.ventana_novedades
 
     def _mostrar_atajos(self):
         texto = (

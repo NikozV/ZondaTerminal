@@ -711,6 +711,18 @@ def escenas():
         foto("actualizacion.png", recorte=(0, 0, app.win.get_allocated_width(), 150))
         app.actualizaciones.barra.hide()
 
+        print("— novedades después de actualizar", flush=True)
+        from zonda import novedades
+        from zonda.config import escribir_json
+        from zonda.ui import novedades as ui_novedades
+
+        actual = novedades.tupla(__version__)
+        previas = [s.version for s in novedades.leer_fuente() if s.version and novedades.tupla(s.version) < actual]
+        escribir_json(novedades.VISTAS, {"version": previas[0]})  # como si la última vez Ana hubiera abierto la anterior
+        v = ui_novedades.al_abrir(app, False)
+        foto_ventana(v.d, "novedades.png")
+        v.d.destroy()
+
         print("— comandos personalizados", flush=True)
         v = app.editar_comandos()
         v.vista.get_selection().select_path("1")

@@ -311,3 +311,16 @@ def test_notas(tmp_path):
     carpeta.mkdir()
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}], notas={"vault": str(vault)})
     correr("notas.py", tmp_path, vault)
+
+
+def test_novedades(tmp_path):
+    """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
+    from zonda import __version__, novedades
+
+    actual = novedades.tupla(__version__)
+    previas = [s.version for s in novedades.leer_fuente() if s.version and novedades.tupla(s.version) < actual]
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    (tmp_path / "cfg" / "novedades.json").write_text(json.dumps({"version": previas[0]}))
+    correr("novedades.py", tmp_path, previas[0])

@@ -400,6 +400,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
+| `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | El registro de errores. |
@@ -423,6 +424,10 @@ Zonda se fija sola si hay una versión nueva: al rato de abrirla y después cada
 
 Si la ventana no está a la vista, además llega un aviso del escritorio. Para buscar en el momento: ☰ → **Buscar actualizaciones**.
 
+**Después de actualizar**, cuando Zonda se vuelve a abrir te muestra qué cambió desde la versión que tenías: lo nuevo, las mejoras y los arreglos, cada cosa en su grupo. Si te saltaste varias versiones, están todas. **Ver todas las versiones** muestra el historial entero, y lo vuelves a ver cuando quieras en ☰ → **Novedades**.
+
+![Las novedades después de actualizar](img/novedades.png)
+
 > [!info] Qué consulta
 > Solo le pregunta a GitHub qué versiones hay (los tags del repositorio de Zonda). No manda nada tuyo ni necesita una cuenta.
 
@@ -437,7 +442,7 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 - **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Terminal Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
 - **Tiene todo lo suyo aparte**: sus proyectos y su sesión en `~/.config/zonda-beta/`, sus tareas en `~/zonda-tareas-beta/`. Puedes tener las dos abiertas a la vez.
 - **La primera vez te ofrece traer tus proyectos** de la estable. Vienen sin sus tareas (esas carpetas son de la estable), y su agente empieza una conversación nueva: la de siempre puede estar abierta en la estable, y dos agentes en la misma conversación la mezclan.
-- **Se actualiza sola**: cada hora se fija si hay commits nuevos en `develop` y te avisa con la misma barra. **Ver qué cambió** muestra en GitHub los commits que no tienes.
+- **Se actualiza sola**: cada hora se fija si hay commits nuevos en `develop` y te avisa con la misma barra. **Ver qué cambió** muestra en GitHub los commits que no tienes. Al reiniciar, el cartel de novedades te cuenta lo que llegó de `develop` y todavía no viste.
 
 En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
 
