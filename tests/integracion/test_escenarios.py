@@ -247,6 +247,35 @@ def test_opciones(tmp_path, monkeypatch):
     correr("opciones.py", tmp_path)
 
 
+def test_uso_del_plan(tmp_path, monkeypatch):
+    """Dos cuentas de Claude de mentira, cada una con su login; Anthropic es un servidor en esta PC (ver uso.py)."""
+
+    def login(carpeta, token, plan):
+        carpeta.mkdir(parents=True)
+        vence = int((time.time() + 3600) * 1000)
+        oauth = {"accessToken": token, "refreshToken": "x", "expiresAt": vence, "subscriptionType": plan}
+        (carpeta / ".credentials.json").write_text(json.dumps({"claudeAiOauth": oauth}))
+        return carpeta
+
+    trabajo = login(tmp_path / "claude", "token-trabajo", "max")
+    personal = login(tmp_path / "claude-personal", "token-personal", "pro")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(trabajo))
+    carpetas = []
+    for nombre in ("trabajo", "personal"):
+        (tmp_path / nombre).mkdir()
+        carpetas.append(str(tmp_path / nombre))
+    configurar(
+        tmp_path,
+        [
+            {"nombre": "trabajo", "ruta": carpetas[0], "paneles": [""]},
+            {"nombre": "personal", "ruta": carpetas[1], "paneles": [""], "agente": "claude", "cuenta": "personal"},
+        ],
+    )
+    cuenta = {"id": "personal", "nombre": "Claude - Personal", "dir": str(personal)}
+    (tmp_path / "cfg" / "cuentas.json").write_text(json.dumps({"version": 1, "cuentas": [cuenta]}))
+    correr("uso.py", tmp_path)
+
+
 def test_explorador(tmp_path):
     r = RepoDePrueba(tmp_path / "repo")
     r.commit(

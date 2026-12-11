@@ -60,7 +60,7 @@ def pasos(e):
             "Guardar lo que muestra cada terminal",
             "Al abrir, volver a correr los comandos de los paneles",
             "Cargar las imágenes de internet en las notas",
-            "Mostrar arriba lo que llevas hoy en Claude Code (a precio de la API)",
+            "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)",
         },
         "están las opciones en ☰ → Opciones",
         list(items),
@@ -72,10 +72,10 @@ def pasos(e):
     e.verificar(not OPCIONES["guardar_pantallas"] and not archivo.exists(), "y borra lo que estaba guardado")
     panel.guardar_pantalla(forzar=True)
     e.verificar(not archivo.exists(), "ya no se guarda")
-    items["Mostrar arriba lo que llevas hoy en Claude Code (a precio de la API)"].set_active(False)
+    items["Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"].set_active(False)
     e.bombear(0.3)
     e.verificar(not costo.boton.get_visible(), "la cifra de hoy se oculta desde ☰ → Opciones")
-    items["Mostrar arriba lo que llevas hoy en Claude Code (a precio de la API)"].set_active(True)
+    items["Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"].set_active(True)
     e.esperar(lambda: costo.boton.get_visible(), "y vuelve", 10)
     app.guardar()
     guardadas = leer_json(SESION, {})["ventana"]["opciones"]
