@@ -115,3 +115,16 @@ def test_con_una_carpeta_de_pruebas_no_mira_las_cuentas(tmp_path, monkeypatch):
     monkeypatch.setattr(cuentas, "ARCHIVO", tmp_path / "cuentas.json")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "elegida"))
     assert costo.carpetas_claude() == [tmp_path / "elegida" / "projects"]
+
+
+def test_el_nombre_corto_para_el_boton_compacto():
+    lista = [
+        {"id": "personal", "nombre": "Claude - Personal", "dir": "/a"},
+        {"id": "trabajo", "nombre": "Trabajo", "dir": "/b"},
+        {"id": "empresa", "nombre": "Claude Code (Empresa)", "dir": "/c"},
+        {"id": "solo", "nombre": "Claude", "dir": "/d"},
+        {"id": "larga", "nombre": "Claude: Cliente Muy Importante", "dir": "/e"},
+    ]
+    cortos = [cuentas.corto(c["id"], lista) for c in lista]
+    assert cortos == ["Personal", "Trabajo", "Empresa", "solo", "Cliente Muy…"]
+    assert cuentas.corto(None, lista) is None and cuentas.corto("borrada", lista) is None

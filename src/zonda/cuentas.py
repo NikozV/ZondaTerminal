@@ -14,6 +14,7 @@ Sin ese archivo (o sin cuentas) todo sigue como siempre: Claude usa la carpeta d
 
 import logging
 import os
+import re
 from pathlib import Path
 
 from zonda import config
@@ -82,6 +83,16 @@ def nombre(ident, cuentas=None):
     """El nombre que pusiste para esa cuenta, o None."""
     cuenta = buscar(ident, cuentas)
     return cuenta["nombre"] if cuenta else None
+
+
+def corto(ident, cuentas=None):
+    """El nombre de la cuenta sin «Claude» adelante, para el botón cuando muestra solo el ícono: «Claude - Personal»
+    → «Personal». None si es la de siempre (o si ya no está en cuentas.json)."""
+    completo = nombre(ident, cuentas)
+    if not completo:
+        return None
+    resto = re.sub(r"^\s*claude(\s+code)?\b", "", completo, flags=re.IGNORECASE).strip(" -–—:·|/()") or ident
+    return resto if len(resto) <= 12 else resto[:11].rstrip() + "…"
 
 
 def carpetas(cuentas=None):
