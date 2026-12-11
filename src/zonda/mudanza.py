@@ -17,7 +17,7 @@ import os
 import shutil
 from pathlib import Path
 
-from zonda import config
+from zonda import BETA, config
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +56,8 @@ def mudar():
     """Muda los datos si hace falta. Devuelve "hecha", "nada" (no había nada que mudar) o "esperar" (Orquesta sigue
     abierta: no se tocó nada)."""
     if os.environ.get("ZONDA_DIR"):  # una carpeta elegida a mano (las pruebas, las capturas): no es tu instalación
+        return "nada"
+    if BETA:  # la mudanza es de la estable: la Beta no toca sus datos
         return "nada"
     hay_que_mudar = VIEJA.is_dir()
     hay_restos = (

@@ -34,7 +34,7 @@ def componentes():
 
     git = version_de(["git", "--version"])
     return [
-        (NOMBRE, zonda.__version__),
+        (NOMBRE, zonda.VERSION_VISIBLE),
         ("Python", platform.python_version()),
         ("GTK", v(Gtk)),
         ("VTE", v(Vte)),
@@ -55,7 +55,7 @@ class VentanaAcerca:
         icono.set_pixel_size(72)
         nombre = Gtk.Label()
         nombre.set_markup(f"<span size='xx-large' weight='bold'>{NOMBRE}</span>")
-        version = Gtk.Label(label=f"Versión {zonda.__version__}")
+        version = Gtk.Label(label=f"Versión {zonda.VERSION_VISIBLE}")
         version.get_style_context().add_class("info-git")
         descripcion = Gtk.Label(
             label="Tus proyectos, cada uno con sus terminales y su agente de código\n"

@@ -6,8 +6,10 @@ import re
 import sys
 from pathlib import Path
 
+from zonda import BETA, SUFIJO
+
 HOME = Path.home()
-DIR = Path(os.environ.get("ZONDA_DIR") or HOME / ".config" / "zonda")
+DIR = Path(os.environ.get("ZONDA_DIR") or HOME / ".config" / f"zonda{SUFIJO}")
 PROYECTOS = DIR / "proyectos.json"
 SESION = DIR / "sesion.json"
 EVENTOS = DIR / "eventos"
@@ -19,6 +21,8 @@ GEMINI_SETTINGS = DIR / "gemini-settings.json"
 def _tareas():
     if os.environ.get("ZONDA_TAREAS"):
         return Path(os.environ["ZONDA_TAREAS"])
+    if BETA:
+        return HOME / "zonda-tareas-beta"
     # Las tareas creadas cuando la app se llamaba Orquesta se quedan ahí: mover un worktree rompe sus enlaces con git.
     vieja, nueva = HOME / "orquesta-tareas", HOME / "zonda-tareas"
     if vieja.is_dir() and any(vieja.iterdir()) and not nueva.exists():
@@ -29,7 +33,7 @@ def _tareas():
 TAREAS = _tareas()
 # El ejecutable de Zonda (lo usan los hooks y el autoarranque). Lo fija zonda.cli al arrancar.
 SCRIPT = Path(sys.argv[0]).resolve()
-AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "autostart" / "zonda.desktop"
+AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "autostart" / f"zonda{SUFIJO}.desktop"
 
 NOMBRE_VALIDO = re.compile(r"^[\w.-]+$")
 LINEAS_GUARDADAS = 3000
@@ -65,6 +69,27 @@ def sugerir_preparacion(ruta):
         if (Path(ruta) / archivo).exists():
             return cmd
     return ""
+
+
+def carpeta_estable():
+    """Dónde guarda sus datos la Zonda estable: de ahí la Beta trae tus proyectos la primera vez. Con ZONDA_DIR (las
+    pruebas) no se mira la tuya: solo la que elija la prueba con ZONDA_ESTABLE_DIR."""
+    if os.environ.get("ZONDA_ESTABLE_DIR"):
+        return Path(os.environ["ZONDA_ESTABLE_DIR"])
+    return None if os.environ.get("ZONDA_DIR") else HOME / ".config" / "zonda"
+
+
+def proyectos_de_la_estable(carpeta=None):
+    """Los proyectos de la Zonda estable, para empezar la Beta con ellos. Sin sus tareas: esos worktrees son de la
+    estable, y borrar una tarea desde la Beta lo borraría también allá."""
+    carpeta = carpeta or carpeta_estable()
+    datos = leer_json(carpeta / "proyectos.json", {}) if carpeta else {}
+    lista = datos.get("proyectos") if isinstance(datos, dict) else None
+    proyectos = []
+    for p in lista if isinstance(lista, list) else []:
+        if isinstance(p, dict) and isinstance(p.get("nombre"), str) and isinstance(p.get("ruta"), str):
+            proyectos.append({k: v for k, v in p.items() if k not in ("tareas", "rama", "base", "worktree")})
+    return proyectos
 
 
 def carpeta_privada(carpeta):

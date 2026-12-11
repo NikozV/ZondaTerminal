@@ -173,6 +173,45 @@ def test_actualizaciones(tmp_path, monkeypatch):
     correr("actualizaciones.py", tmp_path, marca)
 
 
+def test_beta(tmp_path, monkeypatch):
+    # La Beta: una copia del paquete con la marca, como la deja instalar.sh --beta
+    src = tmp_path / "src"
+    shutil.copytree(REPO / "src" / "zonda", src / "zonda", ignore=shutil.ignore_patterns("__pycache__"))
+    (src / "zonda" / "CANAL").write_text(f"beta\n{'0' * 40}\n")
+    # La estable de mentira, con dos proyectos: uno con una tarea
+    web = RepoDePrueba(tmp_path / "web")
+    web.commit("inicio", **{"a.txt": "a\n"})
+    api = tmp_path / "api"
+    api.mkdir()
+    estable = tmp_path / "estable"
+    estable.mkdir()
+    tarea = {"nombre": "login", "ruta": str(tmp_path / "t"), "rama": "login", "base": "main", "worktree": str(tmp_path / "t")}
+    proyectos = [
+        {"nombre": "web", "ruta": str(web.ruta), "paneles": ["claude"], "tareas": [tarea]},
+        {"nombre": "api", "ruta": str(api), "paneles": [""]},
+    ]
+    (estable / "proyectos.json").write_text(json.dumps({"proyectos": proyectos}))
+    # El «GitHub» de la prueba, con develop
+    remoto = RepoDePrueba(tmp_path / "zonda-remoto")
+    remoto.escribir("src/zonda/__init__.py", '__version__ = "0.1.0"\n')
+    remoto.escribir("instalar.sh", 'echo "instalada $*" > "$MARCA"\n')
+    remoto.commit("inicio")
+    remoto.git("switch", "-q", "-c", "develop")
+    remoto.commit("feat: lo nuevo", **{"nuevo.txt": "x\n"})
+    marca = tmp_path / "instalada.txt"
+    (tmp_path / "cfg").mkdir()  # sin proyectos.json: es la primera vez que abres la Beta
+    (tmp_path / "cfg" / "sesion.json").write_text(json.dumps({"version": 1, "ventana": {"ancho": 1300, "alto": 820}}))
+    for clave, valor in {
+        "ZONDA_SRC": src,
+        "ZONDA_ESTABLE_DIR": estable,
+        "ZONDA_REPO_ACTUALIZACIONES": remoto.ruta,
+        "ZONDA_ACTUALIZACIONES_SEG": 1,
+        "MARCA": marca,
+    }.items():
+        monkeypatch.setenv(clave, str(valor))
+    correr("beta.py", tmp_path, marca, remoto.git("rev-parse", "develop"))
+
+
 def test_opciones(tmp_path, monkeypatch):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
