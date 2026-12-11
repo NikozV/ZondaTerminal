@@ -10,6 +10,13 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Arreglos
+
+- La hora en que se reinicia tu plan de Claude queda redondeada como en `/usage`: «a las 20:00», no «a las 19:59».
+  Lo que falta, también: «1 día y 8 h», no «1 día y 7 h» cuando faltan 7 h 59 min.
+
 ## 0.15.0 · 2026-12-11
 
 ### Nuevo

@@ -17,7 +17,7 @@ import os
 import time
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from zonda import __version__
@@ -122,6 +122,12 @@ def fecha(texto):
     return momento if momento.tzinfo else momento.replace(tzinfo=UTC)
 
 
+def al_minuto(momento):
+    """Redondeado al minuto: Anthropic dice que se reinicia a las 22:59:59.66, un instante antes de las 23:00, y
+    /usage lo muestra como «11pm». Cortar los segundos lo dejaría en «22:59»."""
+    return (momento + timedelta(seconds=30)).replace(second=0, microsecond=0) if momento else None
+
+
 def ventanas(datos, ahora=None):
     """Las ventanas de la respuesta que tienen dato: [{"clave", "titulo", "usado" (0-100), "reinicio" (datetime o
     None), "pasado" (0-1: cuánto pasó de la ventana, o None)}]."""
@@ -131,7 +137,7 @@ def ventanas(datos, ahora=None):
         v = datos.get(clave)
         if not isinstance(v, dict) or not isinstance(v.get("utilization"), (int, float)) or isinstance(v["utilization"], bool):
             continue
-        reinicio = fecha(v.get("resets_at"))
+        reinicio = al_minuto(fecha(v.get("resets_at")))
         pasado = None
         if reinicio:
             pasado = min(1.0, max(0.0, 1 - (reinicio - ahora).total_seconds() / duracion))
@@ -162,14 +168,15 @@ def porcentaje(usado):
 
 
 def falta(segundos):
-    """«faltan 4 h 23 min», «falta 1 día y 5 h», «faltan 3 días»."""
-    minutos = max(0, int(segundos // 60))
-    if minutos >= 2 * 24 * 60:
-        return f"faltan {round(minutos / (24 * 60))} días"  # 2 días y 23 h son «3 días», no «2»
-    dias, resto = divmod(minutos, 24 * 60)
-    horas, minutos = divmod(resto, 60)
-    if dias == 1:
-        return "falta 1 día" + (f" y {horas} h" if horas else "")
+    """«faltan 4 h 23 min», «falta 1 día y 5 h», «faltan 3 días». Redondeado, no cortado: 1 día y 7 h 59 min es
+    «1 día y 8 h», y 2 días y 23 h, «3 días»."""
+    minutos = max(0, int(segundos / 60 + 0.5))
+    if minutos >= 24 * 60:
+        horas = int(minutos / 60 + 0.5)
+        if horas >= 2 * 24:
+            return f"faltan {int(horas / 24 + 0.5)} días"
+        return "falta 1 día" + (f" y {horas - 24} h" if horas > 24 else "")
+    horas, minutos = divmod(minutos, 60)
     if horas:
         return f"faltan {horas} h {minutos} min" if minutos else f"faltan {horas} h"
     return f"faltan {minutos} min" if minutos != 1 else "falta 1 min"
