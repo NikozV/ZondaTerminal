@@ -63,7 +63,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 | ⎇ main | La rama actual. Clic para cambiar de rama. |
 | ✳ y su flecha | Abre un panel con el agente. La flecha elige si sale al lado o abajo, y qué agente usa este proyecto. |
 | Terminal y su flecha | Abre una terminal nueva, al lado o abajo (<kbd>Ctrl+Shift+T</kbd>). |
-| ⚙ Comando… | Un panel que ejecuta algo y queda corriendo, por ejemplo `npm run dev`. |
+| ▶ Comando… | Un panel que ejecuta algo y queda corriendo, por ejemplo `npm run dev`. |
 | + Nueva tarea | Una rama con su propia carpeta, su agente y su terminal (ver [Tareas](#tareas)). |
 | Carpeta | Abre la carpeta del proyecto. |
 | Apagar | Cierra el proyecto: detiene sus procesos. Al abrirlo de nuevo vuelve todo como estaba. |
