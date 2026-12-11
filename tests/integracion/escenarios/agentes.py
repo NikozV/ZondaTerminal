@@ -11,6 +11,7 @@ from zonda import config  # noqa: E402
 from zonda.ui import panel as modulo_panel  # noqa: E402
 from zonda.ui import proyecto as modulo_proyecto
 from zonda.ui.gtk import Gtk, Vte  # noqa: E402
+from zonda.ui.tema import vestir_boton  # noqa: E402
 
 REPO = sys.argv[1]
 transiciones = []
@@ -167,6 +168,11 @@ def pasos(e):
         "elegir la cuenta se ve y se guarda",
         guardado,
     )
+    # Con la barra angosta (o en el tema Brisa) el botón va solo con su símbolo: igual dice qué cuenta usa
+    p.boton_agente._compacto = True
+    vestir_boton(p.boton_agente)
+    visible = p.boton_agente.get_child().get_text()
+    e.verificar(visible == "✳ Personal", "con el botón compacto también se ve la cuenta", visible)
     cp = p.agregar_panel("claude", "h")
     e.esperar(lambda: cp.pid, "arranca el panel nuevo")
     # Su entorno, leído del proceso (no del Claude falso: un ~/.bashrc que antepone otra carpeta al PATH lo saltea)
@@ -188,6 +194,10 @@ def pasos(e):
     guardado = config.leer_json(config.PROYECTOS, {})["proyectos"][0]
     # El texto del botón cuando hay lugar: con la barra angosta solo se ve ✳ y get_label() se queda con el anterior
     e.verificar(p.boton_agente._tema[0] == "Claude" and "cuenta" not in guardado, "volver a la de siempre", guardado)
+    visible = p.boton_agente.get_child().get_text()
+    e.verificar(visible == "✳", "y el botón compacto vuelve a ser solo ✳", visible)
+    p.boton_agente._compacto = False
+    vestir_boton(p.boton_agente)
 
     e.seccion("Un agente que no está instalado")
     original = modulo_proyecto.ruta_agente

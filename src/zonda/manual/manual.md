@@ -132,6 +132,7 @@ Claude Code guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: 
 ```
 
 - **Dónde se eligen:** cada cuenta aparece con su nombre junto a los agentes, al agregar un proyecto y en la flecha junto a ✳. **Claude Code** a secas sigue siendo la de siempre.
+- **Cuál usa el proyecto:** el botón del agente dice el nombre de su cuenta. Si la barra va solo con íconos (el tema Brisa, o una ventana angosta), lleva su nombre corto: «✳ Personal».
 - **La primera vez** que abras una cuenta nueva, Claude te pide entrar: escribe `/login` en su panel.
 - **Cada panel recuerda su cuenta:** si cambias la del proyecto, los paneles que ya tenían una conversación la retoman con la suya; los nuevos usan la nueva.
 - **También la usan** el mensaje de commit y «Explícame este commit», y la cifra de lo que llevas hoy suma todas las cuentas.
