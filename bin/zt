@@ -78,9 +78,16 @@ def cmd_agregar(a):
     if any(p["nombre"] == a.nombre for p in proyectos):
         salir(f"Ya existe '{a.nombre}'. Quítalo primero con: zt quitar {a.nombre}")
     paneles = a.panel if a.panel else list(PANELES_POR_DEFECTO)
-    proyectos.append({"nombre": a.nombre, "ruta": str(ruta), "paneles": paneles})
+    proyecto = {"nombre": a.nombre, "ruta": str(ruta), "paneles": paneles}
+    sesion = re.sub(r"\s+", " ", a.sesion or "").strip()
+    if a.sesion is not None and not 0 < len(sesion) <= 30:
+        salir("El nombre de la sesión tiene que tener entre 1 y 30 letras.")
+    if sesion:  # sin sesión, Zonda lo pone en la que tengas abierta
+        proyecto["sesion"] = sesion
+    proyectos.append(proyecto)
     guardar(proyectos)
-    print(f"Guardado '{a.nombre}' → {bonita(ruta)}  [{' | '.join(map(describir_panel, paneles))}]")
+    en = f"  (sesión «{sesion}»)" if sesion else ""
+    print(f"Guardado '{a.nombre}' → {bonita(ruta)}  [{' | '.join(map(describir_panel, paneles))}]{en}")
 
 
 def cmd_quitar(a):
@@ -97,10 +104,12 @@ def cmd_lista(a):
         return
     ancho_n = max(len(p["nombre"]) for p in proyectos)
     ancho_r = max(len(bonita(p["ruta"])) for p in proyectos)
+    varias = len({p.get("sesion") for p in proyectos}) > 1  # con una sola sesión, no hace falta decirla
     for i, p in enumerate(proyectos, 1):
         falta = "" if Path(p["ruta"]).is_dir() else "  ⚠ la carpeta no existe"
         paneles = " | ".join(describir_panel(c) for c in p["paneles"])
-        print(f"{i:>2}. {p['nombre']:<{ancho_n}}  {bonita(p['ruta']):<{ancho_r}}  {paneles}{falta}")
+        sesion = f"  [{p.get('sesion') or 'la abierta'}]" if varias else ""
+        print(f"{i:>2}. {p['nombre']:<{ancho_n}}  {bonita(p['ruta']):<{ancho_r}}  {paneles}{sesion}{falta}")
 
 
 def cmd_editar(a):
@@ -249,6 +258,7 @@ def main():
         epilog="Ejemplos:\n"
                "  zt agregar api ~/code/api                 # pestaña con Claude Code\n"
                "  zt agregar web ~/code/web -p claude -p \"\"  # Claude + una terminal al lado\n"
+               "  zt agregar api ~/code/api -s Trabajo      # en la sesión «Trabajo» de Zonda\n"
                "  zt abrir                                  # abre todos en pestañas\n"
                "  zt abrir web                              # abre solo 'web'",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -261,6 +271,8 @@ def main():
     s.add_argument("ruta", nargs="?", default=".", help="carpeta del proyecto (por defecto, la actual)")
     s.add_argument("-p", "--panel", action="append", metavar="CMD",
                    help='comando de un panel; repetible. "" = terminal vacía. Por defecto: claude')
+    s.add_argument("-s", "--sesion", metavar="NOMBRE",
+                   help="en qué sesión de Zonda va (si no existe, se crea). Por defecto: la que tengas abierta")
     s.set_defaults(fn=cmd_agregar)
 
     s = sub.add_parser("quitar", aliases=["rm"], help="quitar un proyecto de la lista")
