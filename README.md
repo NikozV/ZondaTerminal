@@ -36,7 +36,8 @@ cordillera.
 - **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
   y de cada cuenta. Con una clave de API, en cambio, lo de hoy a precio de la API.
 - **El contexto de cada agente**, en un anillo junto a la lupa del panel, como en Claude desktop.
-- **Se actualiza**: avisa cuando hay una versión nueva en GitHub y la instala con un clic.
+- **Se actualiza**: avisa cuando hay una versión nueva en GitHub y la instala con un clic. Al volver a abrirse, te
+  cuenta qué cambió ([novedades](src/zonda/novedades.md)).
 - **Temas** Rústico y Brisa, y cuatro retro: Solaris (CDE), Fósforo, Ámbar y Turbo (DOS). Todos en claro y oscuro.
 
 El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF desde la app: ☰ → **Manual de uso**
@@ -103,6 +104,7 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones. |
+| `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
 | `scroll/` | Lo que había en pantalla en cada terminal (se puede apagar en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | Errores que no cortan la app pero conviene poder ver. |
@@ -125,6 +127,7 @@ src/zonda/
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
+  novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   hooks.py            lo que ejecutan los agentes en cada evento
   git.py              comandos de git y lectura de su estado (se puede usar desde hilos)
   conflictos.py       partir y unir las marcas de conflicto
