@@ -33,7 +33,8 @@ cordillera.
   renombrar y mover arreglando los enlaces, buscar.
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
-- **Lo de hoy en Claude Code**: arriba, cuánto sumarían hoy tus conversaciones a precio de la API, por modelo.
+- **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
+  y de cada cuenta. Con una clave de API, en cambio, lo de hoy a precio de la API.
 - **El contexto de cada agente**, en un anillo junto a la lupa del panel, como en Claude desktop.
 - **Se actualiza**: avisa cuando hay una versión nueva en GitHub y la instala con un clic.
 - **Temas** Rústico y Brisa, y cuatro retro: Solaris (CDE), Fósforo, Ámbar y Turbo (DOS). Todos en claro y oscuro.
@@ -100,7 +101,8 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 | `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
 | `comandos.json` | Tus comandos personalizados. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
-| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema. |
+| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
+| `sesiones/` | Las imágenes que elegiste para tus sesiones. |
 | `scroll/` | Lo que había en pantalla en cada terminal (se puede apagar en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | Errores que no cortan la app pero conviene poder ver. |
@@ -122,6 +124,7 @@ src/zonda/
   sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
+  uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
   hooks.py            lo que ejecutan los agentes en cada evento
   git.py              comandos de git y lectura de su estado (se puede usar desde hilos)
   conflictos.py       partir y unir las marcas de conflicto

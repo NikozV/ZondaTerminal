@@ -53,7 +53,13 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 **La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y git y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
-**Lo que llevas hoy en Claude Code.** Si usas Claude Code, arriba a la derecha aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API. Un clic muestra el detalle por modelo. Si usas un plan de Claude, no es lo que pagas, pero sirve para ver cuánto lo usaste. Sale de lo que Claude Code guarda en tu PC (no se consulta nada en internet) y se oculta en ☰ → **Opciones**.
+**Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
+
+![El uso del plan de Claude, con cada período](img/uso-plan.png)
+
+Zonda se lo pregunta a Anthropic cada 5 minutos con el login que Claude Code guarda para cada cuenta, como hace `/usage`. Ese login solo viaja a Anthropic: Zonda no lo guarda ni lo anota en ningún lado. Si venció, Zonda no lo renueva: espera a que lo haga Claude Code la próxima vez que lo uses.
+
+**Si usas una clave de API** (sin plan), en su lugar aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API, con el detalle por modelo. Sale de lo que Claude Code guarda en tu PC, sin consultar nada en internet. Las dos cosas se ocultan en ☰ → **Opciones**.
 
 ![Lo de hoy en Claude Code, con su detalle](img/costo-hoy.png)
 
@@ -351,7 +357,7 @@ En ☰ → **Opciones**:
 
 - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágala: también se borra lo que ya estaba guardado.
 - **Al abrir, volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si la apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
-- **Mostrar arriba lo que llevas hoy en Claude Code.** La cifra «Hoy US$ …» (ver [La ventana](#la-ventana)).
+- **Mostrar arriba el uso de tu plan de Claude.** La barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
 - **Cargar las imágenes de internet en las notas.** Como en Obsidian. Si la apagas, en lugar de cada imagen queda un enlace para verla: así el autor de una nota no se entera de que la abriste.
 
 ## Atajos de teclado
