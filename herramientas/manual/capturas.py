@@ -324,7 +324,40 @@ def armar_mundo(base):
             }
         )
     (conversacion / "demo.jsonl").write_text("".join(json.dumps(f) + "\n" for f in filas))
+    # Su login de Claude Code (de mentira: lo contesta el Anthropic de mentira de las escenas), para el uso del plan
+    vence = int((time.time() + 6 * 3600) * 1000)
+    oauth = {"accessToken": "token-de-ana", "refreshToken": "x", "expiresAt": vence, "subscriptionType": "max"}
+    (casa / ".claude" / ".credentials.json").write_text(json.dumps({"claudeAiOauth": oauth}))
     return casa, cfg, tareas
+
+
+def anthropic_de_mentira():
+    """Contesta el pedido de /usage con el uso de Ana, en esta PC. Devuelve su dirección."""
+    import threading
+    from datetime import datetime, timedelta
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    ahora = datetime.now(UTC)
+
+    def ventana(usado, horas):
+        return {"utilization": usado, "resets_at": (ahora + timedelta(hours=horas)).isoformat()}
+
+    respuesta = json.dumps(
+        {"five_hour": ventana(34.0, 2.7), "seven_day": ventana(61.0, 50), "seven_day_opus": ventana(18.0, 50)}
+    ).encode()
+
+    class Manejador(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(respuesta)
+
+        def log_message(self, *_):
+            pass
+
+    servidor = HTTPServer(("127.0.0.1", 0), Manejador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{servidor.server_port}/api/oauth/usage"
 
 
 # ------------------------------------------------------------------ las escenas (corren dentro de Broadway)
@@ -343,6 +376,7 @@ def escenas():
     from zonda.ui.gtk import Gdk, GLib, Gtk
 
     Gdk.Screen.get_default().set_resolution(96.0)  # Broadway no informa la resolución: sin esto WebKit dibuja diminuto
+    os.environ["ZONDA_URL_USO"] = anthropic_de_mentira()
     app = Zonda()
     respuestas, manejadores = [], []
 
@@ -640,7 +674,23 @@ def escenas():
         globo.popdown()
         bombear(0.5)
 
-        print("— lo de hoy en Claude Code", flush=True)
+        print("— el uso del plan de Claude", flush=True)
+        plan = app.uso_plan
+        esperar(lambda: plan.boton.get_visible() and plan.datos.get(None, {}).get("ventanas"), "el uso del plan")
+        plan.boton.set_active(True)
+        bombear(0.8)
+        pop = plan.boton.get_popover()
+        x, y = pop.translate_coordinates(app.win, 0, 0)
+        a = pop.get_allocation()
+        bx, _ = plan.boton.translate_coordinates(app.win, 0, 0)
+        izquierda = max(0, min(x, bx) - 20)
+        foto("uso-plan.png", recorte=(izquierda, 0, max(x + a.width, bx + 200) - izquierda + 20, y + a.height + 20))
+        plan.boton.set_active(False)
+
+        print("— lo de hoy en Claude Code (con una clave de API)", flush=True)
+        plan.con_plan = []  # como si Ana usara una clave de API: sin plan, vuelve «Hoy US$»
+        plan.opcion_cambiada()
+        app.costo.tapar(False)
         esperar(lambda: app.costo.boton.get_visible(), "la cifra de hoy")
         app.costo.boton.set_active(True)
         bombear(0.8)

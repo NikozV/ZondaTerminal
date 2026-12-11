@@ -60,6 +60,7 @@ from zonda.ui.tema import (
     recolorear_etiquetas,
     vestir_boton,
 )
+from zonda.ui.uso import UsoDelPlan
 
 log = logging.getLogger(__name__)
 
@@ -186,6 +187,7 @@ class Zonda(Gtk.Application):
         GLib.timeout_add(1000, self._cada_segundo)
         GLib.timeout_add_seconds(3, self._autoguardar)
         self.actualizaciones.empezar()
+        self.uso_plan.empezar()  # antes que la cifra de hoy: si hay un plan, la tapa
         self.costo.empezar()
         # Al apagar o cerrar sesión llega SIGTERM/SIGHUP: se guarda todo antes de salir.
         try:
@@ -256,8 +258,10 @@ class Zonda(Gtk.Application):
         self.boton_modo = Gtk.Button()
         self.boton_modo.connect("clicked", lambda *_: self.alternar_modo())
         self.cabecera.pack_end(self.boton_modo)
-        self.costo = CostoDeHoy(self)  # «Hoy US$ …»: lo que llevas hoy en Claude Code
+        self.costo = CostoDeHoy(self)  # «Hoy US$ …»: lo que llevas hoy en Claude Code (con una clave de API)
         self.cabecera.pack_end(self.costo.boton)
+        self.uso_plan = UsoDelPlan(self)  # o, con un plan de Claude, cuánto llevas de él
+        self.cabecera.pack_end(self.uso_plan.boton)
         win.set_titlebar(self.cabecera)
 
         self.division = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
@@ -381,7 +385,7 @@ class Zonda(Gtk.Application):
             ("guardar_pantallas", "Guardar lo que muestra cada terminal"),
             ("correr_comandos", "Al abrir, volver a correr los comandos de los paneles"),
             ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
-            ("costo_hoy", "Mostrar arriba lo que llevas hoy en Claude Code (a precio de la API)"),
+            ("costo_hoy", "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"),
         ):
             item = Gtk.CheckMenuItem(label=texto, active=OPCIONES[clave])
             item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
@@ -642,6 +646,7 @@ class Zonda(Gtk.Application):
             self.cabecera.set_subtitle(None)
             return
         p = fila.proyecto
+        self.uso_plan.mostrar_cuenta(p.cuenta if p.agente == "claude" else None)
         if self.notas.modo == "completo":
             self.notas.poner_modo("oculto")
         self.paginas.set_visible_child(p.pagina)
@@ -1485,6 +1490,7 @@ class Zonda(Gtk.Application):
         OPCIONES[clave] = valor
         if clave == "costo_hoy":
             self.costo.actualizar()
+            self.uso_plan.opcion_cambiada()
         if clave == "imagenes_remotas" and self.notas.rel and not self.notas.editando and self.notas.disco:
             self.notas.render(frac=self.notas.frac)  # la nota abierta, con o sin sus imágenes de internet
         self.sesion_cambiada()
