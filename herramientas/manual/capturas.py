@@ -633,9 +633,10 @@ def escenas():
         globo = app.barra_sesiones.abrir_menu()
         bombear(0.8)
         x, y = globo.translate_coordinates(app.win, 0, 0)
-        ancho, alto = app.win.get_allocated_width(), app.win.get_allocated_height()
-        izquierda, arriba = max(0, min(x, ancho - 560) - 20), max(0, y - 20)
-        foto("sesiones.png", recorte=(izquierda, arriba, ancho - izquierda, alto - arriba))
+        alto = app.win.get_allocated_height()
+        derecha = max(x + globo.get_allocated_width(), app.division.get_position()) + 60
+        arriba = max(0, y - 20)
+        foto("sesiones.png", recorte=(0, arriba, derecha, alto - arriba))
         globo.popdown()
         bombear(0.5)
 

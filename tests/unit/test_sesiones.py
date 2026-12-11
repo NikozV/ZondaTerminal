@@ -41,12 +41,46 @@ def test_nombres():
     ],
 )
 def test_lo_guardado_se_arregla_solo(guardado, de_proyectos, esperado):
-    assert sesiones.desde_guardado(guardado, de_proyectos) == esperado
+    assert sesiones.desde_guardado(guardado, de_proyectos)[:3] == esperado
 
 
 def test_a_guardar_y_volver():
-    guardado = json.loads(json.dumps(sesiones.a_guardar(["A", "B"], "B", {"A": "web"})))
-    assert sesiones.desde_guardado(guardado, ["A"]) == (["A", "B"], "B", {"A": "web"})
+    estilos = {"A": {"color": "#57ab5a"}, "B": {"color": "#e5534b", "imagen": "0" * 32 + ".png"}}
+    guardado = json.loads(json.dumps(sesiones.a_guardar(["A", "B"], "B", {"A": "web"}, estilos)))
+    assert sesiones.desde_guardado(guardado, ["A"]) == (["A", "B"], "B", {"A": "web"}, estilos)
+
+
+def test_los_estilos_raros_se_descartan():
+    guardado = {
+        "orden": ["A", "B", "C"],
+        "estilos": {
+            "A": {"color": "#ABCDEF", "imagen": "../../.ssh/id_rsa"},  # una ruta no: solo la copia de Zonda
+            "B": {"color": "rojo", "imagen": "f" * 32 + ".png"},
+            "C": "basura",
+            "Borrada": {"color": "#000000"},
+        },
+    }
+    assert sesiones.desde_guardado(guardado, [])[3] == {"A": {"color": "#abcdef"}, "B": {"imagen": "f" * 32 + ".png"}}
+
+
+def test_colores_e_inicial():
+    orden = ["Principal", "Trabajo", "Personal"]
+    assert sesiones.color_de("Principal", orden, {}) == sesiones.COLORES[0]  # sin elegir: según su lugar
+    assert sesiones.color_de("Personal", orden, {}) == sesiones.COLORES[2]
+    assert sesiones.color_de("Trabajo", orden, {"Trabajo": {"color": "#123456"}}) == "#123456"
+    assert sesiones.color_libre([]) == sesiones.COLORES[0]
+    assert sesiones.color_libre([sesiones.COLORES[0].upper(), sesiones.COLORES[1]]) == sesiones.COLORES[2]
+    assert sesiones.color_libre(sesiones.COLORES) in sesiones.COLORES  # todos usados: repite
+    assert sesiones.inicial("trabajo") == "T"
+    assert sesiones.inicial("«Clientes»") == "C"
+    assert sesiones.inicial("2026") == "2"
+    assert sesiones.inicial("«»") == "·"
+
+
+def test_el_resumen_de_la_tarjeta():
+    assert sesiones.resumen([("api", "listo")]) == "te espera"
+    assert sesiones.resumen([("api", "atencion")]) == "necesita tu permiso"
+    assert sesiones.resumen([("api", "listo"), ("web", "atencion")]) == "2 te esperan"
 
 
 def test_lo_que_te_espera_en_las_otras_sesiones():

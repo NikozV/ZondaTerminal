@@ -49,8 +49,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 - Clic para ir a un proyecto. <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> van directo al elemento N de la lista, y <kbd>Ctrl+RePág</kbd> / <kbd>Ctrl+AvPág</kbd> al anterior o al siguiente.
 - Arrastra un proyecto para cambiarlo de lugar, o usa <kbd>Ctrl+Shift+RePág</kbd> / <kbd>Ctrl+Shift+AvPág</kbd>.
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
-
-**La barra de abajo.** A la derecha, la sesión en la que estás (ver [Sesiones](#sesiones)).
+- **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
 **La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y git y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
@@ -74,14 +73,14 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 ## Sesiones
 
-Una sesión es un grupo de proyectos con nombre, por ejemplo **Trabajo** y **Personal**. La lista de la izquierda muestra solo los proyectos de la sesión en la que estás, y su nombre se ve abajo a la derecha.
+Una sesión es un grupo de proyectos con nombre, por ejemplo **Trabajo** y **Personal**. La lista de la izquierda muestra solo los proyectos de la sesión en la que estás. Al pie de la lista está la sesión: su círculo (con su inicial y su color, o una imagen), su nombre y cuántos proyectos tiene.
 
-![El menú de la sesión, abajo a la derecha](img/sesiones.png)
+![El globo de la sesión, al pie de la lista](img/sesiones.png)
 
-- **Cambiar de sesión**: clic en su nombre, abajo a la derecha, y elige otra. <kbd>Ctrl+Shift+S</kbd> pasa a la siguiente.
+- **Cambiar de sesión**: clic en la sesión, al pie de la lista, y elige otra. <kbd>Ctrl+Shift+S</kbd> pasa a la siguiente.
 - **Lo de las otras sesiones sigue corriendo**: sus agentes siguen trabajando y sus comandos siguen levantados. Cambiar de sesión no cierra nada.
-- **Si algo te espera en otra sesión** (un agente terminó o pide permiso), aparece abajo, a la izquierda del nombre: **Personal ● 1**. Un clic te lleva. Los avisos del escritorio también dicen en qué sesión está el proyecto.
-- **Crear, renombrar o borrar** una sesión: en el mismo menú. Al borrar una sesión, sus proyectos pasan a otra, sin cerrar nada.
+- **Si algo te espera en otra sesión** (un agente terminó o pide permiso), aparece una tarjeta arriba de la sesión: **Personal te espera**, en verde, o **necesita tu permiso**, en naranja. Un clic te lleva. Los avisos del escritorio también dicen en qué sesión está el proyecto.
+- **Crear, editar o borrar** una sesión: en el mismo globo. Al crearla o editarla eliges su nombre, su color y, si quieres, una imagen para el círculo (Zonda guarda una copia, recortada en redondo). Al borrar una sesión, sus proyectos pasan a otra, sin cerrar nada.
 - **Mover un proyecto** a otra sesión: clic derecho sobre él → **Mover a la sesión**. Sus tareas van con él.
 - **Agregar un proyecto** lo deja en la sesión en la que estás. Cada sesión recuerda qué proyecto tenías elegido.
 
@@ -394,6 +393,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `comandos.json` | Tus comandos personalizados. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
+| `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Opciones**). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | El registro de errores. |
