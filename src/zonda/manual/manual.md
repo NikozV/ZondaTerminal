@@ -80,7 +80,7 @@ Una sesión es un grupo de proyectos con nombre, por ejemplo **Trabajo** y **Per
 - **Cambiar de sesión**: clic en la sesión, al pie de la lista, y elige otra. <kbd>Ctrl+Shift+S</kbd> pasa a la siguiente.
 - **Lo de las otras sesiones sigue corriendo**: sus agentes siguen trabajando y sus comandos siguen levantados. Cambiar de sesión no cierra nada.
 - **Si algo te espera en otra sesión** (un agente terminó o pide permiso), aparece una tarjeta arriba de la sesión: **Personal te espera**, en verde, o **necesita tu permiso**, en naranja. Un clic te lleva. Los avisos del escritorio también dicen en qué sesión está el proyecto.
-- **Crear, editar o borrar** una sesión: en el mismo globo. Al crearla o editarla eliges su nombre, su color y, si quieres, una imagen para el círculo (Zonda guarda una copia, recortada en redondo). Al borrar una sesión, sus proyectos pasan a otra, sin cerrar nada.
+- **Crear, editar o borrar** una sesión: en el mismo globo. Al crearla o editarla eliges su nombre, su color y, si quieres, una imagen para el círculo (Zonda guarda una copia, recortada en redondo). Al borrar una sesión que tiene proyectos, te pregunta qué hacer con ellos: **quitarlos también** (se cierran sus terminales y sus agentes; las carpetas no se tocan) o **pasarlos** a otra sesión como están, sin cerrar nada.
 - **Mover un proyecto** a otra sesión: clic derecho sobre él → **Mover a la sesión**. Sus tareas van con él.
 - **Agregar un proyecto** lo deja en la sesión en la que estás. Cada sesión recuerda qué proyecto tenías elegido.
 

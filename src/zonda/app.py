@@ -944,17 +944,21 @@ class Zonda(Gtk.Application):
             "Quitar",
         ):
             return
-        for x in [*p.tareas, p]:
-            x.cerrar()
-            x.olvidar_archivos()
-            self._ocultar(x)
-        self.proyectos.remove(p)
+        self._sacar(p)
         self._guardar_proyectos()
         self._actualizar_vacio()
         if not self.seleccionado():
             self._elegir_en_sesion()
         self.barra_sesiones.actualizar()
         self.sesion_cambiada()
+
+    def _sacar(self, p):
+        """Saca el proyecto (con sus tareas) de la lista: cierra sus terminales; sus carpetas no se tocan."""
+        for x in [*p.tareas, p]:
+            x.cerrar()
+            x.olvidar_archivos()
+            self._ocultar(x)
+        self.proyectos.remove(p)
 
     def _texto_bienvenida(self):
         if self.proyectos:  # hay, pero en otras sesiones
@@ -1108,23 +1112,25 @@ class Zonda(Gtk.Application):
         self.lista.invalidate_filter()
         self._actualizar_vacio()
 
+    PASARLOS, QUITARLOS = 1, 2  # lo que contestas al borrar una sesión que tiene proyectos
+
     def borrar_sesion(self, nombre):
-        """Borra la sesión; sus proyectos (si tiene) pasan a otra. Nunca se queda sin ninguna."""
+        """Borra la sesión. Si tiene proyectos, pregunta qué hacer con ellos: quitarlos también de Zonda o pasarlos a
+        otra sesión. Nunca se queda sin ninguna."""
         if nombre not in self.sesiones or len(self.sesiones) < 2:
             return
-        destino = next(s for s in self.sesiones if s != nombre)
+        destino = self.sesion_actual if self.sesion_actual != nombre else next(s for s in self.sesiones if s != nombre)
         suyos = [p for p in self.proyectos if p.sesion == nombre]
-        if suyos and not self.confirmar(
-            f"¿Borrar la sesión «{nombre}»?",
-            f"Sus {plural(len(suyos), 'proyecto')} pasan a «{destino}», con sus terminales como están. No se cierra nada.",
-            "Borrar",
-            destructivo=False,
-        ):
+        que = self._que_hacer_con(nombre, suyos, destino) if suyos else None
+        if suyos and que not in (self.PASARLOS, self.QUITARLOS):
             return
-        for p in suyos:
-            p.sesion = destino
         if self.sesion_actual == nombre:
             self.cambiar_sesion(destino)
+        for p in suyos:
+            if que == self.QUITARLOS:
+                self._sacar(p)
+            else:
+                p.sesion = destino
         self.sesiones.remove(nombre)
         self.elegidos.pop(nombre, None)
         borrar_imagen((self.estilos.pop(nombre, None) or {}).get("imagen"))
@@ -1132,8 +1138,34 @@ class Zonda(Gtk.Application):
             self._guardar_proyectos()
         self.lista.invalidate_filter()
         self._actualizar_vacio()
+        if not self.seleccionado():
+            self._elegir_en_sesion()
         self.barra_sesiones.actualizar()
         self.sesion_cambiada()
+
+    def _que_hacer_con(self, nombre, suyos, destino):
+        """Al borrar una sesión con proyectos: quitarlos también, pasarlos a otra o no borrar nada."""
+        d = Gtk.MessageDialog(
+            transient_for=self.win,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"¿Borrar la sesión «{nombre}»?",
+        )
+        cuales = ", ".join(p.nombre for p in suyos[:4]) + ("…" if len(suyos) > 4 else "")
+        d.format_secondary_text(
+            f"Tiene {plural(len(suyos), 'proyecto')}: {cuales}.\n\n"
+            f"Puedes quitarlos de {NOMBRE} junto con la sesión (se cierran sus terminales y sus agentes; las carpetas no "
+            f"se tocan) o pasarlos a «{destino}» como están, sin cerrar nada."
+        )
+        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+        d.add_button(f"Pasarlos a «{destino}»", self.PASARLOS)
+        quitar = d.add_button("Quitarlos también", self.QUITARLOS)
+        quitar.get_style_context().add_class("destructive-action")
+        d.set_default_response(Gtk.ResponseType.CANCEL)
+        respuesta = d.run()
+        d.destroy()
+        return respuesta
 
     def _sincronizar_proyectos(self):
         """Si agregaste o quitaste proyectos con `orq` mientras la app estaba abierta."""
