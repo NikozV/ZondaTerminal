@@ -7,8 +7,9 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("Vte", "2.91")
 gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("PangoCairo", "1.0")
 import cairo  # noqa: E402, F401
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango, Vte  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango, PangoCairo, Vte  # noqa: E402
 
 try:  # WebKitGTK para ver las notas con formato (si no está, las notas se abren para editar)
     gi.require_version("WebKit2", "4.1")
@@ -20,4 +21,4 @@ except (ValueError, ImportError):
     except (ValueError, ImportError):
         WebKit2 = None
 
-__all__ = ["Gdk", "GdkPixbuf", "Gio", "GLib", "GObject", "Gtk", "Pango", "Vte", "WebKit2", "cairo"]
+__all__ = ["Gdk", "GdkPixbuf", "Gio", "GLib", "GObject", "Gtk", "Pango", "PangoCairo", "Vte", "WebKit2", "cairo"]

@@ -49,7 +49,7 @@ from zonda.ui.iconos import precargar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
-from zonda.ui.sesiones import BarraSesiones
+from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
 from zonda.ui.tema import (
     BOTONES_TEMA,
     CSS,
@@ -75,6 +75,7 @@ class Zonda(Gtk.Application):
         self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
         self.sesion_actual = sesiones.PRIMERA
         self.elegidos = {}  # sesión → el proyecto que tenías elegido ahí
+        self.estilos = {}  # sesión → su color y su imagen (sesiones.py)
         self.saliendo = False
         self.panel_activo = None
         self.ultimo_guardado = None
@@ -145,7 +146,7 @@ class Zonda(Gtk.Application):
         if BETA and not PROYECTOS.exists():
             self._traer_de_la_estable()
         en_disco = leer_json(PROYECTOS, {}).get("proyectos", [])
-        self.sesiones, self.sesion_actual, self.elegidos = sesiones.desde_guardado(
+        self.sesiones, self.sesion_actual, self.elegidos, self.estilos = sesiones.desde_guardado(
             sesion.get("sesiones"), [d.get("sesion") for d in en_disco if isinstance(d, dict)]
         )
         for datos in en_disco:
@@ -261,8 +262,6 @@ class Zonda(Gtk.Application):
 
         self.division = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         lateral = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        lateral.get_style_context().add_class("barra-lateral")
-        lateral.set_size_request(190, -1)  # que no se aplaste a puros "…" cuando falta lugar
         self.lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
         self.lista.set_sort_func(self._ordenar)
         self.lista.set_filter_func(self._filtrar)  # solo los proyectos de la sesión abierta
@@ -286,6 +285,13 @@ class Zonda(Gtk.Application):
         contenido_lateral.pack_start(self.lista, False, False, 0)
         contenido_lateral.pack_start(self.boton_agregar, False, False, 0)
         lateral.add(contenido_lateral)
+        # Al pie de la lista, quieta aunque la lista se desplace: la sesión abierta y lo que te espera en las otras
+        self.barra_sesiones = BarraSesiones(self)
+        costado = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        costado.get_style_context().add_class("barra-lateral")
+        costado.set_size_request(190, -1)  # que no se aplaste a puros "…" cuando falta lugar
+        costado.pack_start(lateral, True, True, 0)
+        costado.pack_start(self.barra_sesiones.caja, False, False, 0)
         self.paginas = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120, hhomogeneous=False)
         bienvenida = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
         texto = self.texto_bienvenida = Gtk.Label(justify=Gtk.Justification.CENTER)
@@ -297,7 +303,7 @@ class Zonda(Gtk.Application):
         bienvenida.pack_start(texto, False, False, 0)
         bienvenida.pack_start(boton, False, False, 0)
         self.paginas.add_named(bienvenida, "__bienvenida__")
-        self.division.pack1(lateral, False, False)
+        self.division.pack1(costado, False, False)
         # Entre la lista de proyectos y las terminales: el explorador, que se muestra u oculta
         self.explorador = Explorador(self)
         self.cuerpo = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
@@ -319,9 +325,6 @@ class Zonda(Gtk.Application):
         todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         todo.pack_start(self.actualizaciones.barra, False, False, 0)
         todo.pack_start(self.division, True, True, 0)
-        # Abajo, la sesión abierta y lo que te espera en las otras
-        self.barra_sesiones = BarraSesiones(self)
-        todo.pack_start(self.barra_sesiones.caja, False, False, 0)
         win.add(todo)
         self.explorador_al_inicio = bool(datos.get("visible"))
 
@@ -1040,38 +1043,50 @@ class Zonda(Gtk.Application):
         self.barra_sesiones.actualizar()
         self.sesion_cambiada()
 
-    def dialogo_sesion(self, renombrar=None, mover=None):
-        """Crear una sesión (y pasar a ella, o mover ahí el proyecto `mover`) o renombrar la que se dice."""
-        titulo, accion = (f"Renombrar «{renombrar}»", "Renombrar") if renombrar else ("Nueva sesión", "Crear")
+    def dialogo_sesion(self, editar=None, mover=None):
+        """Crear una sesión (y pasar a ella, o mover ahí el proyecto `mover`) o cambiarle a una el nombre, el color o
+        la imagen."""
+        titulo, accion = (f"Editar «{editar}»", "Guardar") if editar else ("Nueva sesión", "Crear")
         d, grid, error = self._dialogo(titulo, accion)
-        nombre = Gtk.Entry(activates_default=True, placeholder_text="Trabajo, Personal…", text=renombrar or "")
-        self._filas(grid, [("Nombre", nombre)], error)
+        antes = dict(self.estilos.get(editar) or {}) if editar else {}
+        if editar:
+            color = sesiones.color_de(editar, self.sesiones, self.estilos)
+        else:
+            color = sesiones.color_libre(sesiones.color_de(s, self.sesiones, self.estilos) for s in self.sesiones)
+        nombre = Gtk.Entry(activates_default=True, placeholder_text="Trabajo, Personal…", text=editar or "")
+        d.apariencia = apariencia = ElegirApariencia(d, editar or "", color, cargar_imagen(antes.get("imagen")), error)
+        nombre.connect("changed", lambda e: apariencia.poner_nombre(sesiones.normalizar(e.get_text())))
+        self._filas(grid, [("Nombre", nombre), ("Color", apariencia.colores), ("Imagen", apariencia.caja_imagen)], error)
         d.show_all()
         nuevo = None
         while d.run() == Gtk.ResponseType.OK:
-            problema = sesiones.error_nombre(nombre.get_text(), self.sesiones, actual=renombrar)
+            problema = sesiones.error_nombre(nombre.get_text(), self.sesiones, actual=editar)
             if problema:
                 error.set_text(problema)
                 continue
             nuevo = sesiones.normalizar(nombre.get_text())
             break
         d.destroy()
-        if not nuevo or nuevo == renombrar:
+        if not nuevo:
             return False
-        if renombrar:
-            self.sesiones[self.sesiones.index(renombrar)] = nuevo
-            for p in self.proyectos:
-                if p.sesion == renombrar:
-                    p.sesion = nuevo
-            if renombrar in self.elegidos:
-                self.elegidos[nuevo] = self.elegidos.pop(renombrar)
-            if self.sesion_actual == renombrar:
-                self.sesion_actual = nuevo
-            self._guardar_proyectos()
-            self.lista.invalidate_filter()
-            self._actualizar_vacio()
+        estilo = {"color": apariencia.color}
+        if not apariencia.cambio_imagen:
+            estilo.update({"imagen": antes["imagen"]} if antes.get("imagen") else {})
+        elif apariencia.imagen is not None:
+            try:
+                estilo["imagen"] = guardar_imagen(apariencia.imagen)
+            except (OSError, GLib.Error):
+                log.exception("no se pudo guardar la imagen de la sesión «%s»", nuevo)
+        if antes.get("imagen") and estilo.get("imagen") != antes["imagen"]:
+            borrar_imagen(antes["imagen"])
+        if editar:
+            self.estilos.pop(editar, None)
+            self.estilos[nuevo] = estilo
+            if nuevo != editar:
+                self._renombrar_sesion(editar, nuevo)
         else:
             self.sesiones.append(nuevo)
+            self.estilos[nuevo] = estilo
             if mover:
                 self.mover_a_sesion(mover, nuevo)
             else:
@@ -1079,6 +1094,19 @@ class Zonda(Gtk.Application):
         self.barra_sesiones.actualizar()
         self.sesion_cambiada()
         return True
+
+    def _renombrar_sesion(self, viejo, nuevo):
+        self.sesiones[self.sesiones.index(viejo)] = nuevo
+        for p in self.proyectos:
+            if p.sesion == viejo:
+                p.sesion = nuevo
+        if viejo in self.elegidos:
+            self.elegidos[nuevo] = self.elegidos.pop(viejo)
+        if self.sesion_actual == viejo:
+            self.sesion_actual = nuevo
+        self._guardar_proyectos()
+        self.lista.invalidate_filter()
+        self._actualizar_vacio()
 
     def borrar_sesion(self, nombre):
         """Borra la sesión; sus proyectos (si tiene) pasan a otra. Nunca se queda sin ninguna."""
@@ -1099,6 +1127,7 @@ class Zonda(Gtk.Application):
             self.cambiar_sesion(destino)
         self.sesiones.remove(nombre)
         self.elegidos.pop(nombre, None)
+        borrar_imagen((self.estilos.pop(nombre, None) or {}).get("imagen"))
         if suyos:
             self._guardar_proyectos()
         self.lista.invalidate_filter()
@@ -1494,7 +1523,7 @@ class Zonda(Gtk.Application):
             "version": 1,
             "ventana": ventana,
             "seleccionado": sel.clave if sel else None,
-            "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos),
+            "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos, self.estilos),
             "proyectos": {p.clave: p.a_sesion() for p in self.todos()},
         }
 
