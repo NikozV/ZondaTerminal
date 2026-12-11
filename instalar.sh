@@ -10,6 +10,37 @@ ORIGEN="$(cd "$(dirname "$0")" && pwd)"
 DESTINO="$HOME/.local/share/zonda"
 ID="ar.zonda.Terminal"
 
+# Antes de instalar, lo que Zonda necesita del sistema (src/zonda/dependencias.py). Si falta algo y estás en una
+# terminal, te ofrece instalarlo con apt (te pregunta antes). Si no hay terminal (el actualizador de la app corre
+# este script por su cuenta), solo avisa. Sin lo obligatorio no se instala: quedaría una Zonda que no arranca.
+PYTHON=/usr/bin/python3  # el mismo con el que arranca Zonda (bin/zonda)
+if [[ ! -x "$PYTHON" ]]; then
+    echo "Zonda necesita Python 3 en $PYTHON. En Ubuntu o Debian: sudo apt install python3" >&2
+    exit 1
+fi
+dependencias() { "$PYTHON" -I "$ORIGEN/src/zonda/dependencias.py" "$@"; }
+paquetes="$(dependencias --apt)"
+if [[ -n "$paquetes" ]]; then
+    dependencias || true  # el detalle de lo que falta
+    if [[ -t 0 && -t 1 ]] && command -v apt-get >/dev/null; then
+        read -r -p "¿Los instalo ahora? Se usa: sudo apt install $paquetes [S/n] " respuesta || respuesta=n
+        if [[ -z "$respuesta" || "$respuesta" == [sSyY]* ]]; then
+            # shellcheck disable=SC2086  # separados a propósito: son nombres de paquetes de dependencias.py
+            sudo apt-get install -y $paquetes || echo "No se pudieron instalar." >&2
+        else
+            echo "Cuando quieras: sudo apt install $paquetes"
+        fi
+    elif command -v apt-get >/dev/null; then
+        echo "Para instalarlos: sudo apt install $paquetes"
+    else
+        echo "Instálalos con el gestor de paquetes de tu distribución (los nombres son los de Debian y Ubuntu)."
+    fi
+    if ! dependencias >/dev/null; then
+        echo "Zonda no se instaló: le falta lo obligatorio de arriba." >&2
+        exit 1
+    fi
+fi
+
 rm -rf "$DESTINO/zonda.nuevo"
 mkdir -p "$DESTINO"
 cp -r "$ORIGEN/src/zonda" "$DESTINO/zonda.nuevo"

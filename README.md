@@ -47,14 +47,14 @@ El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF des
   En Ubuntu o Debian:
 
   ```bash
-  sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1 python3-pygments
+  sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1 python3-pygments python3-configobj
   ```
+
+  No hace falta que lo recuerdes: `instalar.sh` revisa qué falta y te ofrece instalarlo (ver abajo).
 
 - Cualquier escritorio: GNOME (Ubuntu), KDE Plasma (Kubuntu), XFCE (Xubuntu)… Zonda es una app GTK, pero no
   necesita un escritorio GTK: en KDE se ve con su tema GTK (Breeze). Los temas de Zonda se ven igual en todos.
   Está probada en Ubuntu con GNOME.
-- Para los avisos del escritorio, `notify-send` (paquete `libnotify-bin`, que en Kubuntu a veces no viene). Sin él
-  Zonda anda igual, solo que sin esos avisos.
 - Opcional: [Claude Code](https://claude.com/claude-code), [Codex CLI](https://developers.openai.com/codex/cli) o
   [Gemini CLI](https://geminicli.com). Si eliges uno que no está instalado, Zonda te dice cómo instalarlo.
 
@@ -65,8 +65,13 @@ El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF des
 ```
 
 Copia el paquete a `~/.local/share/zonda` y los comandos `zonda` (la app) y `zt` (manejar proyectos desde la
-terminal) a `~/.local/bin`, más el ícono y el acceso en el menú de aplicaciones. No necesita `sudo`. Para actualizar,
-vuelve a correrlo y reinicia la app.
+terminal) a `~/.local/bin`, más el ícono y el acceso en el menú de aplicaciones. Para actualizar, vuelve a correrlo y
+reinicia la app (o deja que Zonda se actualice sola: ☰ → **Buscar actualizaciones**).
+
+Antes de instalar revisa lo que Zonda necesita del sistema. Si falta algo, te dice qué es y para qué sirve, y te
+ofrece instalarlo con `sudo apt install` (te pregunta antes; es lo único que usa `sudo`). Sin lo obligatorio (GTK,
+VTE, PyGObject, git) no instala, porque Zonda no arrancaría; lo recomendado (WebKitGTK, Pygments, configobj) solo
+te lo avisa.
 
 Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda Terminal: la primera vez se pasan solos tus proyectos,
 sesiones y conversaciones de `~/.config/orquesta` a `~/.config/zonda`, y se borra la instalación vieja. Si Orquesta
@@ -98,6 +103,7 @@ src/zonda/
   mudanza.py          la mudanza desde Orquesta, el nombre anterior
   config.py           rutas y JSON
   sistema.py          el entorno de tus terminales, procesos de cada panel, avisos del escritorio
+  dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
   hooks.py            lo que ejecutan los agentes en cada evento
