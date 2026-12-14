@@ -1,4 +1,4 @@
-"""El explorador: árbol de archivos con los colores de git, íconos, carpetas, y la pestaña Git."""
+"""El explorador: árbol de archivos con los colores de git, íconos y carpetas."""
 
 import os
 import sys
@@ -28,7 +28,6 @@ def pasos(e):
     p, ex = app.proyectos[0], app.explorador
     app.lista.select_row(p.fila)
     app.boton_explorador.set_active(True)
-    ex.paginas.set_visible_child_name("archivos")
     ex.actualizar()
     e.esperar(lambda: len(ex.modelo) > 0, "se llena el árbol")
 
@@ -87,14 +86,6 @@ def pasos(e):
         f.write("cambio\n")
     ex.refrescar_estados()
     e.esperar(lambda: "M" in filas(ex.modelo)["b.txt"][5], "b.txt pasa a M sin recargar el árbol")
-
-    e.seccion("Pestaña Git")
-    ex.paginas.set_visible_child_name("git")
-    ex.actualizar()
-    e.esperar(lambda: ex.commits_por_linea, "se dibuja el historial")
-    ramas = [f.rama for f in ex.lista_ramas.get_children() if hasattr(f, "rama")]
-    e.verificar({"main", "feature/y"} <= set(ramas), "lista las ramas", ramas)
-    e.verificar("cambios sin commitear" in ex.lbl_rama.get_text(), "cuenta lo que falta commitear", ex.lbl_rama.get_text())
 
 
 sys.exit(Escenario().correr(pasos))

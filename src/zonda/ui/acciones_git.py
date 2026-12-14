@@ -121,7 +121,7 @@ class AccionesGit:
             "Guardar aparte",
             [("Nombre", nombre), (None, nuevos), (None, solo)],
             "Saca tus cambios sin commitear y los guarda en una lista; la carpeta queda como el "
-            "último commit. Los recuperas cuando quieras desde el explorador → Git → "
+            "último commit. Los recuperas cuando quieras en Cambios, en la columna de la derecha: "
             "<b>Guardados aparte</b>.",
         )
         if d.run() != Gtk.ResponseType.OK:

@@ -322,8 +322,13 @@ class Zonda(Gtk.Application):
         self.cuerpo.pack2(self.paginas, True, False)
         datos = ventana.get("explorador", {})
         self.explorador.ancho_guardado = datos.get("ancho", 280)
-        if datos.get("pagina") in ("archivos", "git"):
-            self.explorador.pagina_guardada = datos["pagina"]  # se aplica al mostrarlo (GTK no deja antes)
+        # La columna de git en Cambios (ramas e historial): si se ve y su ancho, igual en todos los proyectos
+        datos = ventana.get("git") if isinstance(ventana.get("git"), dict) else {}
+        ancho = datos.get("ancho")
+        self.git_cambios = {
+            "visible": datos.get("visible", True) is not False,
+            "ancho": ancho if isinstance(ancho, int) and 220 <= ancho <= 1200 else 340,
+        }
         # Las notas van en lugar de las terminales (o al costado)
         self.notas = Notas(self)
         self.principal = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
@@ -1456,13 +1461,18 @@ class Zonda(Gtk.Application):
             p.revisor.actualizar()
         if self.explorador.visible and self.explorador.p is p:
             self.explorador.actualizar()
+        if p.revisor:
+            p.revisor.panel_git.actualizar()
         for panel in p.paneles:
             panel.actualizar_cabecera()
 
     def refrescar_git(self, p):
-        """Después de un commit, push o pull: actualiza el explorador, los contadores y el resumen de la tarea."""
+        """Después de un commit, push o pull: actualiza el explorador, el historial, los contadores y el resumen de la
+        tarea."""
         if self.explorador.visible and self.explorador.p is p:
             self.explorador.actualizar()
+        if p.revisor:
+            p.revisor.panel_git.actualizar()
         if p.padre:
             p.actualizar_git()
         if p.revisor and p.vistas.get_visible_child_name() == "cambios":
@@ -1567,11 +1577,8 @@ class Zonda(Gtk.Application):
             "modo": MODO["actual"],
             "agente": AGENTE["defecto"],
             "maximizada": self.win.is_maximized(),
-            "explorador": {
-                "visible": self.explorador.visible,
-                "pagina": self.explorador.paginas.get_visible_child_name(),
-                "ancho": self.explorador.ancho(),
-            },
+            "explorador": {"visible": self.explorador.visible, "ancho": self.explorador.ancho()},
+            "git": dict(self.git_cambios),
             "notas": self.notas.a_sesion(),
             "opciones": dict(OPCIONES),
         }

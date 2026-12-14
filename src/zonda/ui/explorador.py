@@ -1,4 +1,5 @@
-"""El explorador: archivos y git del proyecto elegido."""
+"""El explorador: los archivos del proyecto elegido, con los colores de git. Las ramas y el historial están en
+Cambios (ui/panel_git.py)."""
 
 import os
 import shlex
@@ -6,40 +7,37 @@ import threading
 from pathlib import Path
 
 from zonda.agentes import nombre_agente
-from zonda.colores import CARRILES, COLORES_GIT, tono
-from zonda.git import estados_git, git_ok, guardados_git, salida_de
-from zonda.textos import bonita, plural
+from zonda.colores import COLORES_GIT, tono
+from zonda.git import estados_git
+from zonda.textos import bonita
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango
 from zonda.ui.iconos import icono_material
-from zonda.ui.tema import etiqueta_color
 
 
 class Explorador:
     MAX_ENTRADAS = 2000
-    COMMITS = 300
 
     def __init__(self, app):
         self.app = app
         self.p = None
         self.visible = False
         self.ancho_guardado = 280
-        self.pagina_guardada = None
         self.estados = {}  # ruta relativa al repo → letra de git (M, A, D, R, ?, U)
         self.ignorados = set()
         self.carpetas_con_cambios = set()
         self.expandidas = {}  # por proyecto: carpetas abiertas en el árbol
-        self.commits_por_linea = {}  # línea del historial → hash
         self._crear_widgets()
 
     def _crear_widgets(self):
         self.caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.caja.set_size_request(200, -1)
         cabecera = Gtk.Box(spacing=6, margin=6)
-        self.paginas = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=100)
+        titulo = Gtk.Label(xalign=0, margin_start=4)
+        titulo.set_markup("<b>Archivos</b>")
         refrescar = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
         refrescar.set_tooltip_text("Actualizar")
         refrescar.connect("clicked", lambda *_: self.actualizar())
-        cabecera.pack_start(Gtk.StackSwitcher(stack=self.paginas), True, True, 0)
+        cabecera.pack_start(titulo, True, True, 0)
         cabecera.pack_end(refrescar, False, False, 0)
         self.lbl_raiz = Gtk.Label(xalign=0, margin_start=10, margin_end=10, margin_bottom=4)
         self.lbl_raiz.set_ellipsize(Pango.EllipsizeMode.START)
@@ -71,78 +69,10 @@ class Explorador:
         self.arbol.connect("button-press-event", self._click_arbol)
         archivos = Gtk.ScrolledWindow()
         archivos.add(self.arbol)
-        self.paginas.add_titled(archivos, "archivos", "Archivos")
-
-        # Git: rama actual, ramas y el historial como grafo
-        git_caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.lbl_rama = Gtk.Label(xalign=0, margin=8, wrap=True)
-        self.lista_ramas = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.lista_ramas.connect("row-activated", self._menu_rama)
-        ramas = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, max_content_height=220, propagate_natural_height=True)
-        ramas.add(self.lista_ramas)
-        self.expansor_ramas = Gtk.Expander(label="Ramas", expanded=True, margin_start=6, margin_end=6)
-        self.expansor_ramas.add(ramas)
-        historial = Gtk.Label(xalign=0, margin_start=8, margin_top=8, margin_bottom=4)
-        historial.set_markup("<b>Historial</b>  <small>(clic: ver el commit · clic derecho: más)</small>")
-        self.grafo = Gtk.TextView(
-            editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.NONE, left_margin=6, top_margin=4
-        )
-        self.grafo.connect("button-press-event", self._click_grafo)
-        buf = self.grafo.get_buffer()
-        for i, c in enumerate(CARRILES):
-            etiqueta_color(buf, f"carril{i}", foreground=c, weight=Pango.Weight.BOLD)
-        etiqueta_color(buf, "ref", background="#2d3b55", foreground="#cdd6f4")
-        etiqueta_color(buf, "ref-actual", background="#539bf5", foreground="#0d1117", weight=Pango.Weight.BOLD)
-        etiqueta_color(buf, "ref-remota", background="#3b2d55", foreground="#d6c8f4")
-        etiqueta_color(buf, "ref-tag", background="#4a3d12", foreground="#f9e2af")
-        etiqueta_color(buf, "tenue", foreground="#7f849c")
-        etiqueta_color(buf, "elegido", paragraph_background="#26304a")
-        grafo = Gtk.ScrolledWindow()
-        grafo.add(self.grafo)
-        git_caja.pack_start(self.lbl_rama, False, False, 0)
-        self.fila_sync = Gtk.Box(spacing=4, margin_start=8, margin_end=8, margin_bottom=6)
-        self.botones_sync = {}
-        for cual, texto, tip in (
-            ("pull", "↓ Pull", "Traer los cambios nuevos de la rama remota"),
-            ("push", "↑ Push", "Subir tus commits a la rama remota"),
-            ("fetch", "Fetch", "Consultar si hay cambios nuevos en el remoto"),
-        ):
-            b = Gtk.Button(label=texto, tooltip_text=tip)
-            b.connect("clicked", lambda _b, c=cual: self._sincronizar(c))
-            self.botones_sync[cual] = b
-            self.fila_sync.pack_start(b, False, False, 0)
-        git_caja.pack_start(self.fila_sync, False, False, 0)
-        git_caja.pack_start(self.expansor_ramas, False, False, 0)
-        # Guardados aparte (git stash)
-        self.lista_guardados = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.lista_guardados.connect(
-            "row-activated", lambda _l, fila: fila.guardado and self.p.acciones.menu_guardado(fila.guardado, fila)
-        )
-        guardar = Gtk.Button(
-            label="Guardar aparte los cambios…",
-            halign=Gtk.Align.START,
-            margin_bottom=4,
-            tooltip_text="Saca tus cambios sin commitear y los guarda en esta lista (git stash)",
-        )
-        guardar.connect("clicked", lambda *_: self.p and self.p.acciones.guardar_aparte())
-        caja_guardados = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        caja_guardados.pack_start(guardar, False, False, 0)
-        lista = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, max_content_height=160, propagate_natural_height=True)
-        lista.add(self.lista_guardados)
-        caja_guardados.pack_start(lista, False, False, 0)
-        self.expansor_guardados = Gtk.Expander(
-            label="Guardados aparte", expanded=True, margin_start=6, margin_end=6, margin_top=4
-        )
-        self.expansor_guardados.add(caja_guardados)
-        git_caja.pack_start(self.expansor_guardados, False, False, 0)
-        git_caja.pack_start(historial, False, False, 0)
-        git_caja.pack_start(grafo, True, True, 0)
-        self.paginas.add_titled(git_caja, "git", "Git")
-        self.paginas.connect("notify::visible-child-name", lambda *_: (self.actualizar(), self.app.sesion_cambiada()))
 
         self.caja.pack_start(cabecera, False, False, 0)
         self.caja.pack_start(self.lbl_raiz, False, False, 0)
-        self.caja.pack_start(self.paginas, True, True, 0)
+        self.caja.pack_start(archivos, True, True, 0)
         self.caja.set_no_show_all(True)
 
     # --- mostrar / ocultar ---
@@ -153,9 +83,6 @@ class Explorador:
             self.caja.set_no_show_all(False)
             self.caja.show_all()
             self.app.cuerpo.set_position(self.ancho_guardado)
-            if self.pagina_guardada:
-                self.paginas.set_visible_child_name(self.pagina_guardada)
-                self.pagina_guardada = None
             self.visible = True
             self.actualizar()
         else:
@@ -184,10 +111,7 @@ class Explorador:
         if not self.visible or not self.p:
             return
         self.lbl_raiz.set_text(bonita(self.p.ruta))
-        if self.paginas.get_visible_child_name() == "git":
-            self._cargar_git()
-        else:
-            self._cargar_arbol()
+        self._cargar_arbol()
 
     # --- estado de git de cada archivo (como los colores de VS Code) ---
     def _leer_estados(self):
@@ -292,7 +216,7 @@ class Explorador:
 
     def refrescar_estados(self):
         """Cada tanto: vuelve a pintar los colores de git sin cerrar las carpetas abiertas."""
-        if not self.visible or not self.p or self.paginas.get_visible_child_name() != "archivos":
+        if not self.visible or not self.p:
             return
         raiz, p = self.raiz_git(), self.p
         if not raiz or getattr(self, "_estados_en_curso", False):
@@ -391,252 +315,3 @@ class Explorador:
         p.mostrar_vista("terminales")
         panel.term.paste_text(shlex.quote(ruta if rel.startswith("..") else rel) + " ")
         GLib.idle_add(panel.enfocar)
-
-    # --- git ---
-    def _cargar_git(self):
-        """Lee git en un hilo (en repos grandes son cientos de ms) y pinta cuando llega; la ventana no se traba."""
-        raiz = self.raiz_git()
-        if not raiz or getattr(self, "_git_de", None) is not self.p:
-            for fila in self.lista_ramas.get_children():
-                fila.destroy()
-            self.grafo.get_buffer().set_text("")
-            self.commits_por_linea = {}
-        self._git_de = self.p
-        if not raiz:
-            self.lbl_rama.set_markup("<i>Este proyecto no es un repositorio git.</i>")
-            self.expansor_ramas.hide()
-            self.expansor_guardados.hide()
-            self.fila_sync.hide()
-            return
-        self._gen_git = getattr(self, "_gen_git", 0) + 1
-        gen, p = self._gen_git, self.p
-
-        def leer():
-            datos = self._datos_git(p, raiz)
-            GLib.idle_add(lambda: gen == self._gen_git and self.p is p and self._pintar_git(datos) and False)
-
-        threading.Thread(target=leer, daemon=True).start()
-
-    def _datos_git(self, p, raiz):
-        """Todo lo que muestra la pestaña Git (sin tocar la interfaz: corre en un hilo)."""
-        formato = "%(refname:short)\t%(committerdate:relative)"
-        return {
-            "e": p.estado_remoto() or {},
-            "actual": git_ok(raiz, "rev-parse", "--abbrev-ref", "HEAD") or "?",
-            "sync": git_ok(raiz, "rev-list", "--left-right", "--count", "@{upstream}...HEAD"),
-            "cambios": len((salida_de(["git", "-C", raiz, "status", "--porcelain"]) or "").splitlines()),
-            "remotos": set((git_ok(raiz, "remote") or "").split()),
-            "locales": [
-                linea.split("\t")
-                for linea in (
-                    git_ok(raiz, "for-each-ref", "--sort=-committerdate", f"--format={formato}", "refs/heads") or ""
-                ).splitlines()
-            ],
-            "remotas": [
-                linea.split("\t")
-                for linea in (
-                    git_ok(raiz, "for-each-ref", "--sort=-committerdate", f"--format={formato}", "refs/remotes") or ""
-                ).splitlines()
-            ],
-            "guardados": guardados_git(raiz),
-            # sin refs/stash: lo guardado aparte tiene su lista; en el grafo solo agregaba commits internos de git
-            "grafo": salida_de(
-                [
-                    "git",
-                    "-C",
-                    raiz,
-                    "log",
-                    "--graph",
-                    "--exclude=refs/stash",
-                    "--all",
-                    "--date-order",
-                    "-n",
-                    str(self.COMMITS),
-                    "--color=never",
-                    "--format=%x1f%h%x1f%D%x1f%s%x1f%ar",
-                ]
-            ),
-        }
-
-    def _pintar_git(self, d):
-        for fila in self.lista_ramas.get_children():
-            fila.destroy()
-        buf = self.grafo.get_buffer()
-        buf.set_text("")
-        self.commits_por_linea = {}
-        self.expansor_ramas.show()
-        self.fila_sync.show()
-        e = d["e"]
-        self.botones_sync["pull"].set_label(f"↓ Pull {e['atras']}" if e.get("atras") else "↓ Pull")
-        self.botones_sync["pull"].set_sensitive(bool(e.get("upstream")))
-        self.botones_sync["push"].set_label(
-            ("↑ Push " + str(e["adelante"]) if e.get("adelante") else "↑ Push") if e.get("upstream") else "↑ Publicar"
-        )
-        self.botones_sync["push"].set_sensitive(bool(e.get("remotos")) and bool(e.get("rama")))
-        self.botones_sync["fetch"].set_sensitive(bool(e.get("remotos")))
-        actual = d["actual"]
-        texto = f"<b>⎇ {GLib.markup_escape_text(actual)}</b>"
-        sync = d["sync"]
-        if sync and len(sync.split()) == 2:
-            atras, adelante = sync.split()
-            texto += f"   <span foreground='{tono('#7f849c')}'>↓{atras} ↑{adelante}</span>"
-        cambios = d["cambios"]
-        if cambios:
-            texto += f"   <span foreground='{tono('#e2c08d')}'>{plural(cambios, 'cambio')} sin commitear</span>"
-        self.lbl_rama.set_markup(texto)
-
-        remotos, locales = d["remotos"], d["locales"]
-        remotas = [r for r in d["remotas"] if not r[0].endswith("/HEAD") and r[0] not in remotos]
-        for nombre, cuando in [(r[0], r[1] if len(r) > 1 else "") for r in locales]:
-            self.lista_ramas.add(self._fila_rama(nombre, cuando, nombre == actual, False))
-        for nombre, cuando in [(r[0], r[1] if len(r) > 1 else "") for r in remotas[:50]]:
-            self.lista_ramas.add(self._fila_rama(nombre, cuando, False, True))
-        self.lista_ramas.show_all()
-        for fila in self.lista_guardados.get_children():
-            fila.destroy()
-        guardados = d["guardados"]
-        for g in guardados:
-            fila = Gtk.ListBoxRow()
-            fila.guardado = g
-            caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=6, margin_end=6, margin_top=3, margin_bottom=3)
-            nombre = Gtk.Label(label=g["nombre"], xalign=0, ellipsize=Pango.EllipsizeMode.END)
-            donde = Gtk.Label(label=f"en {g['rama']} · {g['cuando']}" if g["rama"] else g["cuando"], xalign=0)
-            donde.get_style_context().add_class("info-git")
-            caja.pack_start(nombre, False, False, 0)
-            caja.pack_start(donde, False, False, 0)
-            fila.add(caja)
-            fila.set_tooltip_text("Clic: ver, recuperar, aplicar, crear una rama o borrar")
-            self.lista_guardados.add(fila)
-        if not guardados:
-            vacio = Gtk.ListBoxRow(activatable=False)
-            vacio.guardado = None
-            lbl = Gtk.Label(label="Nada guardado aparte.", xalign=0, margin_start=6)
-            lbl.get_style_context().add_class("info-git")
-            vacio.add(lbl)
-            self.lista_guardados.add(vacio)
-        self.lista_guardados.show_all()
-        self.expansor_guardados.set_label(f"Guardados aparte ({len(guardados)})" if guardados else "Guardados aparte")
-        self.expansor_guardados.show()
-        self.expansor_ramas.set_label(f"Ramas ({len(locales)} locales" + (f", {len(remotas)} remotas)" if remotas else ")"))
-
-        salida = d["grafo"]
-        for n, linea in enumerate(salida.splitlines()):
-            partes = linea.split("\x1f")
-            for i, ch in enumerate(partes[0]):
-                if ch in "*|/\\_":
-                    buf.insert_with_tags_by_name(
-                        buf.get_end_iter(), {"*": "●", "|": "│"}.get(ch, ch), f"carril{(i // 2) % len(CARRILES)}"
-                    )
-                else:
-                    buf.insert(buf.get_end_iter(), ch)
-            if len(partes) >= 5:
-                corto, refs, asunto, cuando = partes[1:5]
-                self.commits_por_linea[n] = corto
-                for ref in filter(None, refs.split(", ")):
-                    if ref.startswith("HEAD -> "):
-                        tag, ref = "ref-actual", ref[8:]
-                    elif ref == "HEAD":
-                        tag = "ref-actual"
-                    elif ref.startswith("tag: "):
-                        tag, ref = "ref-tag", ref[5:]
-                    elif ref.split("/")[0] in remotos:
-                        tag = "ref-remota"
-                    else:
-                        tag = "ref"
-                    buf.insert_with_tags_by_name(buf.get_end_iter(), f" {ref} ", tag)
-                    buf.insert(buf.get_end_iter(), " ")
-                buf.insert(buf.get_end_iter(), asunto + "  ")
-                buf.insert_with_tags_by_name(buf.get_end_iter(), f"{cuando} · {corto}", "tenue")
-            buf.insert(buf.get_end_iter(), "\n")
-        if not salida.strip():
-            buf.insert_with_tags_by_name(buf.get_end_iter(), "Todavía no hay commits.", "tenue")
-        return False
-
-    def _sincronizar(self, cual):
-        p = self.p
-        if not p:
-            return
-        for b in self.botones_sync.values():
-            b.set_sensitive(False)
-
-        def fin(ok):
-            self.actualizar()
-            self.app.refrescar_git(p)
-
-        {"pull": p.git_pull, "push": p.git_push, "fetch": p.git_fetch}[cual](fin)
-
-    def _fila_rama(self, nombre, cuando, actual, remota):
-        fila = Gtk.ListBoxRow()
-        fila.rama, fila.remota, fila.actual = nombre, remota, actual
-        caja = Gtk.Box(spacing=6, margin_start=6, margin_end=6, margin_top=2, margin_bottom=2)
-        etiqueta = Gtk.Label(xalign=0)
-        etiqueta.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-        esc = GLib.markup_escape_text(nombre)
-        if actual:
-            etiqueta.set_markup(f"<span foreground='{tono('#539bf5')}'><b>● {esc}</b></span>")
-        else:
-            etiqueta.set_markup(f"<span alpha='70%'>{esc}</span>" if remota else f"  {esc}")
-        tiempo = Gtk.Label(label=cuando)
-        tiempo.get_style_context().add_class("info-git")
-        caja.pack_start(etiqueta, True, True, 0)
-        caja.pack_end(tiempo, False, False, 0)
-        fila.add(caja)
-        fila.set_tooltip_text(f"{nombre}\nClic: opciones")
-        return fila
-
-    def _menu_rama(self, lista, fila):
-        p = self.p
-        opciones = []
-        if not p.padre and not fila.actual:
-            opciones.append((f"Cambiar «{p.nombre}» a esta rama…", lambda *_: self._cambiar_rama(fila.rama, fila.remota)))
-        if not p.padre and p.git_top and not fila.remota:
-            opciones.append(("Nueva tarea desde esta rama…", lambda *_: self.app.dialogo_nueva_tarea(p, fila.rama)))
-        if not fila.actual:
-            actual = p.acciones.actual()
-            opciones.append((f"Fusionar en «{actual}»…", lambda *_: p.acciones.fusionar_rama(fila.rama)))
-            opciones.append((f"Ver qué commits tiene que «{actual}» no", lambda *_: p.acciones.comparar(fila.rama)))
-        opciones.append(("Ver el último commit", lambda *_: p.mostrar_commit(fila.rama)))
-        opciones.append((f"✨ Explícame esta rama ({nombre_agente(p.agente)})", lambda *_: p.acciones.explicar(rama=fila.rama)))
-        opciones.append(("Copiar el nombre", lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(fila.rama, -1)))
-        if not fila.remota:
-            opciones.append(("Renombrar…", lambda *_: p.acciones.renombrar_rama(fila.rama)))
-            if not fila.actual:
-                opciones.append(("Borrar…", lambda *_: p.acciones.borrar_rama(fila.rama)))
-        menu = Gtk.Menu()
-        for texto, fn in opciones:
-            item = Gtk.MenuItem(label=texto)
-            item.connect("activate", fn)
-            menu.append(item)
-        menu.show_all()
-        menu.attach_to_widget(fila, None)
-        menu.popup_at_widget(fila, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
-        self.menu = menu
-
-    def _cambiar_rama(self, rama, remota):
-        self.p.cambiar_rama(rama, remota=remota)  # misma lógica que el selector de ramas
-
-    def _click_grafo(self, vista, ev):
-        """Clic en un commit: su detalle. Clic derecho: rama acá, cherry-pick, revert, tag, reset…"""
-        if ev.type != Gdk.EventType.BUTTON_PRESS or ev.button not in (1, 3):
-            return ev.type == Gdk.EventType._2BUTTON_PRESS
-        x, y = vista.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(ev.x), int(ev.y))
-        resultado = vista.get_iter_at_location(x, y)
-        it = resultado[1] if isinstance(resultado, tuple) else resultado
-        linea = it.get_line()
-        corto = self.commits_por_linea.get(linea)
-        if not corto or not self.p:
-            return False
-        self.marcar_commit(linea)
-        if ev.button == 1:
-            self.p.mostrar_commit(corto)
-        else:
-            self.p.acciones.menu_commit(corto, evento=ev, widget=vista)
-        return True
-
-    def marcar_commit(self, linea):
-        buf = self.grafo.get_buffer()
-        buf.remove_tag_by_name("elegido", buf.get_start_iter(), buf.get_end_iter())
-        inicio = buf.get_iter_at_line(linea)
-        fin = inicio.copy()
-        fin.forward_to_line_end()
-        buf.apply_tag_by_name("elegido", inicio, fin)
