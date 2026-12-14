@@ -27,6 +27,7 @@ from zonda.revision import mensaje_revision, referencia
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
 from zonda.ui.iconos import imagen_archivo
+from zonda.ui.panel_git import PanelGit
 from zonda.ui.selector_ramas import SelectorRamas
 from zonda.ui.tema import etiqueta_color
 
@@ -42,6 +43,8 @@ class Revisor:
         self.archivo = None  # ruta del archivo que se está viendo
         self.lineas = []  # por cada línea del diff: (archivo, nro_viejo, nro_nuevo, signo, texto) o None
         self.op, self.conflictos = None, set()  # merge/cherry-pick/… a medias y los archivos que chocan
+        self.firma_refs = None  # las ramas, tags y HEAD: si cambian, se rearma el historial
+        self._ancho_puesto = None  # para qué ancho de la vista ya se puso el de la columna de git
         self._crear_widgets()
         self.nombrar_agente()
 
@@ -113,7 +116,12 @@ class Revisor:
         abrir = Gtk.Button.new_from_icon_name("document-open-symbolic", Gtk.IconSize.BUTTON)
         abrir.set_tooltip_text("Abrir el archivo")
         abrir.connect("clicked", lambda *_: self._abrir_archivo())
+        self.btn_historial = Gtk.ToggleButton(
+            label="Historial", tooltip_text="Mostrar u ocultar la columna de las ramas, lo guardado aparte y el historial"
+        )
+        self.btn_historial.connect("toggled", self._alternar_git)
         barra.pack_start(self.lbl_archivo, True, True, 0)
+        barra.pack_end(self.btn_historial, False, False, 0)
         barra.pack_end(abrir, False, False, 0)
         barra.pack_end(comentar, False, False, 0)
         barra.pack_end(self.caja_resolver, False, False, 0)
@@ -194,10 +202,58 @@ class Revisor:
         for b in (self.btn_terminar, self.btn_abortar, self.btn_conflicto_agente):
             self.aviso_conflicto.pack_end(b, False, False, 0)
         self.aviso_conflicto.set_no_show_all(True)
+        # A la derecha, la columna de git: ramas, guardados aparte e historial
+        self.panel_git = PanelGit(self.p)
+        self.division_git = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        self.division_git.pack1(self.paned, True, False)
+        self.division_git.pack2(self.panel_git.caja, False, False)
+        self.division_git.connect("size-allocate", self._ubicar_git)
+        self.division_git.connect("button-release-event", self._ancho_git_soltado)
+
         self.caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.caja.pack_start(self.aviso_conflicto, False, False, 0)
-        self.caja.pack_start(self.paned, True, True, 0)
+        self.caja.pack_start(self.division_git, True, True, 0)
         self.caja.show_all()
+        self.panel_git.caja.set_no_show_all(True)
+        self.btn_historial.set_active(self.app.git_cambios["visible"])
+        self.panel_git.caja.set_visible(self.app.git_cambios["visible"])
+
+    # --- la columna de git ---
+    def _alternar_git(self, boton):
+        visible = boton.get_active()
+        if visible != self.app.git_cambios["visible"]:
+            self.app.git_cambios["visible"] = visible  # vale para todos los proyectos
+            self.app.sesion_cambiada()
+        self.panel_git.caja.set_visible(visible)
+        if visible:
+            self._ancho_puesto = None
+            self.panel_git.actualizar()
+
+    def _aplicar_git(self):
+        """Como dice la app: si en otro proyecto ocultaste o mostraste la columna, acá también."""
+        if self.btn_historial.get_active() != self.app.git_cambios["visible"]:
+            self.btn_historial.set_active(self.app.git_cambios["visible"])  # → _alternar_git
+        elif self.app.git_cambios["visible"]:
+            self.panel_git.actualizar()
+
+    def _ubicar_git(self, paned, alloc):
+        """El ancho guardado de la columna, cuando la vista toma su tamaño (y cada vez que cambia)."""
+        if alloc.width < 500 or not self.panel_git.caja.get_visible() or self._ancho_puesto == alloc.width:
+            return
+        self._ancho_puesto = alloc.width
+        paned.set_position(max(300, alloc.width - self.app.git_cambios["ancho"]))
+
+    def _ancho_git_soltado(self, paned, _ev):
+        """Si arrastras el borde, ese ancho queda para la próxima (y para los otros proyectos). Solo al soltarlo: si la
+        ventana se achica y la columna no entra, el ancho que elegiste no se pierde."""
+        if not self.panel_git.caja.get_visible():
+            return False
+        ancho = paned.get_allocated_width() - paned.get_position()
+        if 220 <= ancho <= 1200 and ancho != self.app.git_cambios["ancho"]:
+            self.app.git_cambios["ancho"] = ancho
+            self._ancho_puesto = paned.get_allocated_width()
+            self.app.sesion_cambiada()
+        return False
 
     # --- commit, push y pull ---
     def _crear_commit(self):
@@ -530,6 +586,7 @@ class Revisor:
         self.refrescar_marcas()
         self.actualizar_sync()
         self.refrescar_comentarios()
+        self._aplicar_git()
 
     def refresco_suave(self):
         """Cada pocos segundos: si algo cambió en git (Claude editó, hiciste un commit en la terminal), rearma la lista."""
@@ -547,14 +604,23 @@ class Revisor:
                 salida_de(["git", "-C", raiz, "ls-files", "--others", "--exclude-standard", "-z"]),
                 tuple(sorted(estado_index(raiz).items())),
             )
-            GLib.idle_add(aplicar, tuple(f.strip() if isinstance(f, str) else f for f in firma), p.estado_remoto())
+            # Un commit, una rama o un tag nuevos (desde la terminal, o el agente) también cambian el historial
+            refs = (salida_de(["git", "-C", raiz, "for-each-ref", "--format=%(objectname) %(refname)"]) or "") + (
+                git_ok(raiz, "rev-parse", "HEAD") or ""
+            )
+            firma = tuple(f.strip() if isinstance(f, str) else f for f in firma)
+            GLib.idle_add(aplicar, firma, p.estado_remoto(), refs)
 
-        def aplicar(firma, remoto):
+        def aplicar(firma, remoto, refs):
             self._suave_en_curso = False
+            refs_cambiaron = self.firma_refs is not None and refs != self.firma_refs
+            self.firma_refs = refs
             if firma != tuple(f.strip() if isinstance(f, str) else f for f in getattr(self, "firma", ())):
                 self.actualizar()
             else:
                 self.actualizar_sync(remoto)
+                if refs_cambiaron and self.app.git_cambios["visible"]:
+                    self.panel_git.actualizar()
             return False
 
         threading.Thread(target=leer, daemon=True).start()

@@ -24,9 +24,10 @@ cordillera.
   aparecen como agentes aparte («Claude - Trabajo», «Claude - Personal»). Se configuran en `cuentas.json`.
 - **Cambios.** El diff del proyecto con comentarios por línea que se le mandan al agente; commit (con mensaje escrito
   por el agente si quieres), push, pull y fetch.
-- **Git a la GitKraken.** Historial como grafo, detalle de cada commit, cherry-pick, revert, tags, reset, ramas
-  (crear, fusionar, comparar, renombrar, borrar), guardar aparte (stash) y resolver conflictos parte por parte, o
-  pedírselo al agente. «Explícame este commit / esta rama» con el agente.
+- **Git a la GitKraken.** En Cambios, a la derecha, las ramas y el historial como grafo, cada rama en su color.
+  Detalle de cada commit, cherry-pick, revert, tags, reset, ramas (crear, fusionar, comparar, renombrar, borrar),
+  guardar aparte (stash) y resolver conflictos parte por parte, o pedírselo al agente. «Explícame este commit / esta
+  rama» con el agente.
 - **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (vienen con Zonda),
   y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
@@ -130,6 +131,7 @@ src/zonda/
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   hooks.py            lo que ejecutan los agentes en cada evento
   git.py              comandos de git y lectura de su estado (se puede usar desde hilos)
+  grafo.py            los carriles del historial: dónde va cada commit y qué líneas lo cruzan
   conflictos.py       partir y unir las marcas de conflicto
   colores.py          paletas y modo claro
   divisiones.py       el árbol de paneles (al lado / abajo)
@@ -137,7 +139,8 @@ src/zonda/
   registro.py         el log
   notas/              el vault, Markdown y Dataview (sin interfaz)
   ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
-                      explorador, notas (Vault), detalle de commit, acciones de git
+                      explorador, panel_git (ramas e historial en Cambios), notas (Vault),
+                      detalle de commit, acciones de git
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
   manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf

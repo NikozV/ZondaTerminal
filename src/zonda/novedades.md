@@ -12,6 +12,14 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ## Sin publicar
 
+### Mejoras
+
+- Las ramas, lo guardado aparte y el historial pasaron del explorador a **Cambios**, en una columna a la derecha.
+  **Historial**, arriba del diff, la oculta o la muestra. El explorador queda solo con los archivos.
+- El historial se dibuja con líneas continuas: cada rama en su color, bajando por su carril hasta el commit del que
+  salió, y un anillo donde estás.
+- El botón de **Cambios** tiene un ícono de ramas, en lugar del lápiz que parecía de notas.
+
 ### Arreglos
 
 - La hora en que se reinicia tu plan de Claude queda redondeada como en `/usage`: «a las 20:00», no «a las 19:59».

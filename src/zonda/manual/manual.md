@@ -51,7 +51,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
 - **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
-**La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y git y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
+**La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
 
@@ -210,7 +210,7 @@ La tarea aparece debajo de su proyecto, con lo que cambió respecto de su rama b
 
 ## Cambios y commit
 
-**Cambios** (<kbd>Ctrl+Shift+D</kbd>) muestra el diff del proyecto: a la izquierda, los archivos cambiados; a la derecha, el detalle de cada uno.
+**Cambios** (<kbd>Ctrl+Shift+D</kbd>, o el botón de las ramas al lado de las terminales) muestra el diff del proyecto: a la izquierda, los archivos cambiados; en el medio, el detalle de cada uno; a la derecha, las ramas y el historial (ver [Ramas, commits y guardados aparte](#ramas-commits-y-guardados-aparte)).
 
 ![Cambios](img/cambios.png)
 
@@ -226,7 +226,7 @@ La tarea aparece debajo de su proyecto, con lo que cambió respecto de su rama b
 
 ## El explorador
 
-El botón de arriba a la izquierda (o <kbd>Ctrl+Shift+L</kbd>) muestra el explorador del proyecto, con dos pestañas: **Archivos** y **Git**.
+El botón de arriba a la izquierda (o <kbd>Ctrl+Shift+L</kbd>) muestra los archivos del proyecto. Lo de git (las ramas, el historial) está en **Cambios**.
 
 ![Archivos](img/explorador-archivos.png)
 
@@ -245,11 +245,11 @@ Las carpetas con cambios adentro llevan un punto. Los íconos son los de Materia
 
 **El visor.** El código se ve con colores y números de línea, en la letra de tus terminales. Los Markdown (un README, la documentación) se ven con formato, como las notas; el botón de la hoja muestra el texto tal cual. Las imágenes se ven tal cual. Si el agente cambia el archivo, el visor se actualiza solo. En ⋮ puedes **mencionárselo al agente** (escribe `@archivo` en su panel), copiar la ruta o abrirlo con su programa; **×** lo cierra. Un archivo binario o muy grande se ofrece abrir con su programa.
 
-**Git.** Tu rama y cuántos cambios tienes, **Pull**, **Publicar** y **Fetch**, tus ramas, lo que guardaste aparte y el historial como grafo.
-
-![Git](img/explorador-git.png)
-
 ## Ramas, commits y guardados aparte
+
+En **Cambios**, a la derecha, están tus ramas, lo que guardaste aparte y el historial como grafo. Cada rama va en su color y baja por su carril hasta el commit del que salió; el anillo marca dónde estás. **Historial**, arriba del diff, oculta o muestra la columna, y su ancho se cambia arrastrando el borde: queda igual en todos los proyectos.
+
+![Las ramas y el historial, en Cambios](img/historial.png)
 
 **Ramas.** Clic en una rama:
 

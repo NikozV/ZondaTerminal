@@ -39,8 +39,9 @@ class CostoDeHoy:
         self.actualizar()
 
     def actualizar(self):
-        """Lee lo nuevo en un hilo (la primera vez del día recorre las conversaciones de hoy)."""
-        if not OPCIONES["costo_hoy"] or self.tapado:
+        """Lee lo nuevo en un hilo (la primera vez del día recorre las conversaciones de hoy). También la llama
+        tapar(): sin habilitado() (las pruebas) no se lee nada, ni siquiera entonces."""
+        if not habilitado() or not OPCIONES["costo_hoy"] or self.tapado:
             self.boton.hide()
             return
         if self.leyendo:
