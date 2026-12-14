@@ -45,7 +45,7 @@ from zonda.ui.actualizacion import Actualizaciones
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte
-from zonda.ui.iconos import precargar_iconos
+from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
@@ -131,6 +131,7 @@ class Zonda(Gtk.Application):
         carpeta_privada(DIR)
         escribir_hooks()
         escribir_hooks_gemini()
+        registrar_iconos()
         precargar_iconos()
         threading.Thread(target=entorno_interactivo, daemon=True).start()
         MODO["actual"] = "claro" if leer_json(SESION, {}).get("ventana", {}).get("modo") == "claro" else "oscuro"

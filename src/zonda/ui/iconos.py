@@ -5,6 +5,7 @@ import os
 import threading
 from pathlib import Path
 
+from zonda import AQUI
 from zonda.colores import MODO, RAMPAS, TEMA, rampa
 from zonda.notas.texto import EXT_IMAGEN
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk
@@ -126,6 +127,12 @@ def entintar(imagen, puntos, claro):
 def escala_pantalla():
     pantalla = Gdk.Display.get_default()
     return pantalla.get_monitor(0).get_scale_factor() if pantalla and pantalla.get_n_monitors() else 1
+
+
+def registrar_iconos():
+    """Los íconos simbólicos propios de Zonda (icono/simbolicos/*-symbolic.svg), para usarlos por su nombre como los
+    del tema: GTK los pinta del color de la letra, como a los demás."""
+    Gtk.IconTheme.get_default().append_search_path(str(AQUI / "icono" / "simbolicos"))
 
 
 def precargar_iconos():

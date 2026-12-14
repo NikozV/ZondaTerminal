@@ -525,7 +525,7 @@ class Proyecto:
     def _iconos_pestanas(self):
         """Terminales / Cambios con íconos (en Brisa, o si la barra no entra) o con su nombre."""
         iconos = TEMA["actual"] == "brisa" or getattr(self, "barra_compacta", False)
-        for nombre, icono in (("terminales", "utilities-terminal-symbolic"), ("cambios", "document-edit-symbolic")):
+        for nombre, icono in (("terminales", "utilities-terminal-symbolic"), ("cambios", "zonda-git-symbolic")):
             hijo = self.vistas.get_child_by_name(nombre)
             if hijo:
                 # Sin ícono se muestra el título; GTK pide un GValue vacío, no None
