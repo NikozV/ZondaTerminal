@@ -67,6 +67,8 @@ def pasos(e):
     e.bombear(0.5)
     ramas = [f.rama for f in pg.lista_ramas.get_children() if hasattr(f, "rama")]
     e.verificar({"main", "feature/x", "solita", "choque"} <= set(ramas), "lista las ramas", ramas)
+    titulo = pg.expansor_ramas.get_label()
+    e.verificar(titulo == "Ramas (5 locales, 1 remota)", "cuenta las ramas en singular y en plural", titulo)
     e.verificar(max(r.ancho() for r in pg.renglones) >= 2, "el grafo tiene varios carriles")
     e.verificar(any("HEAD -> main" in r.refs for r in pg.renglones), "marca dónde estás")
     texto = pg.modelo[0][1]

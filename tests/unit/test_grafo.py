@@ -67,3 +67,18 @@ def test_un_carril_libre_se_vuelve_a_usar():
     )
     assert [x.carril for x in r] == [0, 1, 0, 1, 0]  # f usa el carril que dejó g
     assert r[1].color != r[3].color  # pero es otra rama: otro color
+
+
+def test_las_etiquetas_no_repiten_la_rama_principal_del_remoto():
+    from zonda.ui.panel_git import markup_refs
+
+    texto = markup_refs(["HEAD -> main", "origin/main", "origin/HEAD", "feature/HEAD", "tag: v1"], {"origin"})
+    assert "origin/HEAD" not in texto  # ya está «origin/main» al lado: solo quitaría lugar al mensaje
+    assert all(f" {r} " in texto for r in ("main", "origin/main", "feature/HEAD", "v1"))
+
+
+def test_plural():
+    from zonda.textos import plural
+
+    assert [plural(1, "local", "locales"), plural(28, "local", "locales")] == ["1 local", "28 locales"]
+    assert [plural(1, "remota"), plural(2, "remota")] == ["1 remota", "2 remotas"]

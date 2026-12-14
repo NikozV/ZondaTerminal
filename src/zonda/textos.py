@@ -10,5 +10,6 @@ def bonita(ruta):
     return "~" + ruta[len(h) :] if ruta == h or ruta.startswith(h + "/") else ruta
 
 
-def plural(n, palabra):
-    return f"{n} {palabra}" + ("" if n == 1 else "s")
+def plural(n, palabra, varias=None):
+    """«1 rama», «3 ramas»; con varias, el plural que no se arma con una s («1 local», «2 locales»)."""
+    return f"{n} {palabra if n == 1 else varias or palabra + 's'}"

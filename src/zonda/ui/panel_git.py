@@ -12,6 +12,7 @@ from zonda import grafo
 from zonda.agentes import nombre_agente
 from zonda.colores import CARRILES, tono
 from zonda.git import git_ok, guardados_git, salida_de
+from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, GObject, Gtk, Pango
 
 CARRIL = 14  # ancho de cada carril, en píxeles
@@ -95,6 +96,9 @@ def markup_refs(refs, remotos):
     """Las etiquetas de un commit (ramas, tags) como pastillas de color, en el markup de Pango."""
     salida = []
     for ref in refs:
+        remoto, _, rama = ref.rpartition("/")
+        if rama == "HEAD" and remoto in remotos:  # «origin/HEAD» solo repite la rama principal del remoto
+            continue
         if ref.startswith("HEAD -> "):
             fondo, letra, ref = "#539bf5", "#0d1117", ref[8:]
         elif ref == "HEAD":
@@ -242,7 +246,8 @@ class PanelGit:
         for nombre, cuando in [(r[0], r[1] if len(r) > 1 else "") for r in remotas[:50]]:
             self.lista_ramas.add(self._fila_rama(nombre, cuando, False, True))
         self.lista_ramas.show_all()
-        self.expansor_ramas.set_label(f"Ramas ({len(locales)} locales" + (f", {len(remotas)} remotas)" if remotas else ")"))
+        cuantas = plural(len(locales), "local", "locales") + (f", {plural(len(remotas), 'remota')}" if remotas else "")
+        self.expansor_ramas.set_label(f"Ramas ({cuantas})")
 
     def _pintar_guardados(self, guardados):
         for fila in self.lista_guardados.get_children():
