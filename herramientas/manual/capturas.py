@@ -274,7 +274,7 @@ def armar_mundo(base):
                     "ancho": 1440,
                     "alto": 860,
                     "barra": 230,
-                    "explorador": {"visible": True, "pagina": "archivos", "ancho": 290},
+                    "explorador": {"visible": True, "ancho": 290},
                     "notas": {"vault": str(casa / "notas")},
                 },
                 "proyectos": {
@@ -544,6 +544,7 @@ def escenas():
         bombear(1)
 
         print("— cambios", flush=True)
+        app.boton_explorador.set_active(False)  # Cambios con sus tres columnas: el explorador ocuparía su lugar
         web.mostrar_vista("cambios")
         esperar(lambda: web.revisor, "se abre Cambios")
         rv = web.revisor
@@ -562,7 +563,14 @@ def escenas():
         rv.refrescar_comentarios()
         rv.marcar_comentadas()
         rv.mensaje.get_buffer().set_text("feat(carrito): cupones de descuento")
+        esperar(lambda: rv.panel_git.renglones, "se dibuja el historial")
         foto("cambios.png")
+        x, y, w, h = rect(rv.panel_git.caja)
+        vista = rv.panel_git.vista  # hasta el último commit, sin el espacio vacío de abajo
+        area = vista.get_background_area(Gtk.TreePath(len(rv.panel_git.modelo) - 1), None)
+        _, fondo = vista.convert_bin_window_to_widget_coords(area.x, area.y + area.height)
+        _, abajo = vista.translate_coordinates(app.win, 0, fondo)
+        foto("historial.png", (x, y, w, min(h, abajo - y + 14)))
 
         print("— conflicto", flush=True)
         web.comentarios.clear()
@@ -589,8 +597,8 @@ def escenas():
         web.mostrar_vista("terminales")
 
         print("— explorador", flush=True)
+        app.boton_explorador.set_active(True)
         ex = app.explorador
-        ex.paginas.set_visible_child_name("archivos")
         ex.actualizar()
         bombear(1)
         abrir_carpetas(ex, "src", "components")
@@ -600,12 +608,6 @@ def escenas():
         foto("visor.png")
         web.visor.cerrar()
         bombear(0.5)
-        ex.paginas.set_visible_child_name("git")
-        ex.actualizar()
-        esperar(lambda: ex.commits_por_linea, "se dibuja el historial")
-        bombear(1)
-        x, y, w, h = rect(ex.caja)
-        foto("explorador-git.png", (x, y, w, min(h, 640)))
 
         print("— un commit y «Explícame»", flush=True)
         web.mostrar_commit("feature/login-google")
