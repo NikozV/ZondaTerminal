@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from apoyo import REPO as REPO_ZONDA  # noqa: E402
 from apoyo import Escenario  # noqa: E402
 
 from zonda import git as g  # noqa: E402
@@ -17,6 +18,17 @@ MERGE_HEAD = os.path.join(REPO, ".git", "MERGE_HEAD")
 
 def sh(*cmd):
     return subprocess.run(["git", "-C", REPO, *cmd], capture_output=True, text=True).stdout.strip()
+
+
+def foto(app, nombre):
+    """Una captura de la ventana en tests/salida, para mirarla."""
+    import cairo
+
+    while Gtk.events_pending():
+        Gtk.main_iteration()
+    sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, app.win.get_allocated_width(), app.win.get_allocated_height())
+    app.win.draw(cairo.Context(sup))
+    sup.write_to_png(str(REPO_ZONDA / "tests" / "salida" / nombre))
 
 
 def leer(rel):
@@ -34,9 +46,46 @@ def pasos(e):
     p, ex = app.proyectos[0], app.explorador
     acc = p.acciones
     app.lista.select_row(p.fila)
-    app.boton_explorador.set_active(True)
-    ex.paginas.set_visible_child_name("git")
-    e.esperar(lambda: ex.commits_por_linea, "se dibuja el historial")
+    e.bombear(1)
+    e.verificar(not app.costo.boton.get_visible() and not app.costo.uso.modelos, "no lee tus conversaciones de Claude de verdad")
+
+    e.seccion("Las ramas y el historial, a la derecha de Cambios")
+    e.verificar(not hasattr(ex, "paginas"), "el explorador ya no tiene pestaña Git: solo los archivos")
+    icono = Gtk.IconTheme.get_default().lookup_icon("zonda-git-symbolic", 16, 0)
+    e.verificar(icono and icono.is_symbolic(), "el botón de Cambios tiene el ícono de ramas (del color de la letra)")
+    p.mostrar_vista("cambios")
+    e.esperar(lambda: p.revisor and p.revisor.panel_git.renglones, "se dibuja el historial")
+    rv, pg = p.revisor, p.revisor.panel_git
+    e.bombear(0.5)
+    e.verificar(pg.caja.get_visible() and rv.btn_historial.get_active(), "la columna se ve, con su botón «Historial»")
+    ancho = pg.caja.get_allocated_width()
+    e.verificar(abs(ancho - 340) <= 12 and app.git_cambios["ancho"] == 340, "con su ancho", (ancho, app.git_cambios))
+    app.boton_explorador.set_active(True)  # sin lugar para los 340: la columna se achica, pero no se olvida su ancho
+    e.bombear(0.5)
+    e.verificar(app.git_cambios["ancho"] == 340, "achicarse por falta de lugar no cambia el ancho guardado")
+    app.boton_explorador.set_active(False)
+    e.bombear(0.5)
+    ramas = [f.rama for f in pg.lista_ramas.get_children() if hasattr(f, "rama")]
+    e.verificar({"main", "feature/x", "solita", "choque"} <= set(ramas), "lista las ramas", ramas)
+    titulo = pg.expansor_ramas.get_label()
+    e.verificar(titulo == "Ramas (5 locales, 1 remota)", "cuenta las ramas en singular y en plural", titulo)
+    e.verificar(max(r.ancho() for r in pg.renglones) >= 2, "el grafo tiene varios carriles")
+    e.verificar(any("HEAD -> main" in r.refs for r in pg.renglones), "marca dónde estás")
+    texto = pg.modelo[0][1]
+    e.verificar("background=" in texto, "las ramas van como etiquetas de color", texto)
+    foto(app, "git-en-cambios.png")
+    i = next(n for n, r in enumerate(pg.renglones) if r.asunto == "feat: x dos")
+    pg.vista.row_activated(Gtk.TreePath(i), pg.vista.get_column(0))
+    e.bombear(0.3)
+    e.verificar(p.vistas.get_visible_child_name() == "commit", "clic en un commit: su detalle")
+    p.mostrar_vista("cambios")
+    e.bombear(0.2)
+    rv.btn_historial.set_active(False)
+    e.bombear(0.2)
+    e.verificar(not pg.caja.get_visible() and not app.git_cambios["visible"], "«Historial» la oculta")
+    rv.btn_historial.set_active(True)
+    e.bombear(0.2)
+    e.verificar(pg.caja.get_visible() and app.git_cambios["visible"], "y la vuelve a mostrar")
 
     e.seccion("Detalle de un commit")
     p.mostrar_commit(sh("rev-parse", "--short", "feature/x"))
@@ -128,8 +177,8 @@ def pasos(e):
     e.verificar(
         "On main: a medias" in sh("stash", "list") and sh("status", "--porcelain") == "", "guarda y deja la carpeta limpia"
     )
-    ex.actualizar()
-    e.esperar(lambda: ex.expansor_guardados.get_label() == "Guardados aparte (1)", "el explorador lo lista")
+    pg.actualizar()
+    e.esperar(lambda: pg.expansor_guardados.get_label() == "Guardados aparte (1)", "Cambios lo lista")
     acc.recuperar(g.guardados_git(REPO)[0], quitar=True)
     e.esperar_git()
     e.verificar(

@@ -64,7 +64,7 @@ def test_las_ventanas_de_la_respuesta():
     v = uso.ventanas(datos, AHORA)
     assert [x["titulo"] for x in v] == ["Sesión actual", "Esta semana"]
     sesion, semana = v
-    assert sesion["usado"] == 57.0 and sesion["reinicio"] == datetime(2026, 12, 11, 15, 37, 0, 123000, tzinfo=UTC)
+    assert sesion["usado"] == 57.0 and sesion["reinicio"] == datetime(2026, 12, 11, 15, 37, tzinfo=UTC)  # al minuto
     assert sesion["pasado"] == pytest.approx(1 - 37 / 300, abs=1e-4)  # faltan 37 min de 5 h
     assert semana["pasado"] == pytest.approx(4 / 7)
     assert uso.ventanas({"five_hour": {"utilization": 140, "resets_at": None}}, AHORA)[0] == {
@@ -94,6 +94,21 @@ def test_cuando_se_reinicia(hora_de_mendoza):
     assert uso.falta(2 * 86400 + 3600) == "faltan 2 días"
     assert uso.falta(60) == "falta 1 min"
     assert uso.falta(-5) == "faltan 0 min"
+    assert uso.falta(86400 + 7 * 3600 + 59 * 60) == "falta 1 día y 8 h"  # redondeado, no cortado
+    assert uso.falta(4 * 3600 + 22 * 60 + 40) == "faltan 4 h 23 min"
+
+
+def test_como_lo_dice_usage(hora_de_mendoza):
+    """Anthropic manda el instante anterior al reinicio: «8pm» en /usage, no «19:59»."""
+    ahora = datetime(2026, 12, 11, 19, 1, tzinfo=UTC)  # las 16:01 en Mendoza
+    datos = {
+        "five_hour": {"utilization": 8, "resets_at": "2026-12-11T22:59:59.661+00:00"},
+        "seven_day": {"utilization": 30, "resets_at": "2026-12-13T02:59:59.661+00:00"},
+    }
+    sesion, semana = uso.ventanas(datos, ahora)
+    assert sesion["reinicio"] == datetime(2026, 12, 11, 23, 0, tzinfo=UTC)
+    assert uso.reinicio(sesion["reinicio"], ahora) == "Se reinicia hoy a las 20:00 · faltan 3 h 59 min"
+    assert uso.reinicio(semana["reinicio"], ahora) == "Se reinicia el dom 13 a las 00:00 · falta 1 día y 8 h"
     assert uso.porcentaje(56.6) == "57 %"
 
 

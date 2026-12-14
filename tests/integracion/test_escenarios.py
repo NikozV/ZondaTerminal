@@ -127,7 +127,7 @@ def test_git(tmp_path):
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],
-        explorador={"visible": True, "pagina": "git", "ancho": 320},
+        explorador={"visible": True, "ancho": 320},
     )
     correr("git.py", tmp_path, r.ruta)
 
@@ -299,7 +299,7 @@ def test_explorador(tmp_path):
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],
-        explorador={"visible": True, "pagina": "archivos", "ancho": 320},
+        explorador={"visible": True, "ancho": 320},
     )
     correr("explorador.py", tmp_path, r.ruta)
 
