@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <g transform="translate(40.6 40.6) scale(0.84)">
+    <title>Zonda Terminal</title>
+    <rect x="2" y="2" width="252" height="252" rx="32" fill="#1b1b22" stroke="#33333f" stroke-width="4"/>
+    <path d="M51.2 81.1 98.1 128 51.2 174.9" fill="none" stroke="#a78bfa" stroke-width="19.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M123.7 89.6H179.2q21.3 0 21.3-19.2q0-17.1-17.1-17.1q-12.8 0-12.8 12.8M123.7 128H213.3M123.7 166.4H170.7q21.3 0 21.3 19.2q0 17.1-17.1 17.1q-12.8 0-12.8-12.8" fill="none" stroke="#dcdde3" stroke-width="12.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(73 80) rotate(-22)">
+    <path d="M-53 -6C-52 -42 -28 -73 6 -74C42 -75 72 -58 84 -24L66 -18C62 -32 56 -38 47 -40C52 -30 54 -18 53 -6Z" fill="#e5383b"/>
+    <path d="M47 -40C40 -51 29 -56 15 -55C32 -47 42 -30 44 -6H53C54 -18 52 -30 47 -40Z" fill="#b3202a"/>
+    <rect x="-66" y="-17" width="132" height="34" rx="17" fill="#f7f7fb" stroke="#1b1b22" stroke-width="4"/>
+    <circle cx="77" cy="-19" r="17" fill="#f7f7fb" stroke="#1b1b22" stroke-width="4"/>
+  </g>
+</svg>

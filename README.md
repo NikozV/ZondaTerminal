@@ -129,6 +129,7 @@ src/zonda/
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
+  fiestas.py          el ícono con gorrito, del 8 de diciembre al 6 de enero
   hooks.py            lo que ejecutan los agentes en cada evento
   git.py              comandos de git y lectura de su estado (se puede usar desde hilos)
   grafo.py            los carriles del historial: dónde va cada commit y qué líneas lo cruzan
@@ -229,7 +230,8 @@ Ramas:
 - Lo que llega a `develop` lo recibe primero la **Beta** (`instalar.sh --beta`). Se publica en `main` cuando ya se
   probó ahí.
 
-El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`.
+El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`, y los de las fiestas (con gorrito),
+desde esos dos con `herramientas/icono_navidad.py`.
 
 ## Licencia
 
