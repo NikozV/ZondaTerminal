@@ -47,7 +47,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 **La lista de proyectos** (izquierda). Cada proyecto tiene sus iniciales en un cuadro de color, su carpeta y, debajo, su estado (ver [Los avisos](#los-avisos)). Las tareas de un proyecto aparecen debajo de él, con ↳.
 
 - Clic para ir a un proyecto. <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> van directo al elemento N de la lista, y <kbd>Ctrl+RePág</kbd> / <kbd>Ctrl+AvPág</kbd> al anterior o al siguiente.
-- Arrastra un proyecto para cambiarlo de lugar, o usa <kbd>Ctrl+Shift+RePág</kbd> / <kbd>Ctrl+Shift+AvPág</kbd>.
+- Arrastra un proyecto para cambiarlo de lugar: una línea marca dónde va a caer, y en una lista larga, al llegar a un borde, se desplaza sola. Una tarea se mueve igual, dentro de su proyecto. Con el teclado: <kbd>Ctrl+Shift+RePág</kbd> / <kbd>Ctrl+Shift+AvPág</kbd>.
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
 - **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 

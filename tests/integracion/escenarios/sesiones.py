@@ -11,7 +11,7 @@ from apoyo import REPO, Escenario  # noqa: E402
 
 from zonda import sesiones  # noqa: E402
 from zonda.config import PROYECTOS, escribir_json, leer_json  # noqa: E402
-from zonda.ui.gtk import GdkPixbuf, Gtk  # noqa: E402
+from zonda.ui.gtk import Gdk, GdkPixbuf, Gtk  # noqa: E402
 
 EXTRA = sys.argv[1]  # una carpeta para el proyecto que «agrega zt» con la app abierta
 
@@ -78,15 +78,14 @@ def pasos(e):
     app.lista.select_row(api.fila)
     e.esperar(lambda: api.abierto and api.paneles and api.paneles[0].pid, "api abre su terminal")
     pid = api.paneles[0].pid
-    item = api._menu_sesiones()  # que viva mientras se mira: al destruirse el item, se va su submenú
-    menu = item.get_submenu()
-    opciones = [i.get_label() for i in menu.get_children() if not isinstance(i, Gtk.SeparatorMenuItem)]
-    e.verificar(
-        opciones == ["Trabajo", "Nueva sesión…"],
-        "clic derecho → Mover a la sesión",
-        opciones,
-    )
-    app.mover_a_sesion(api, "Trabajo")
+    e.clic(api.fila, boton=3)
+    e.verificar(api.menu_fila and api.menu_fila.get_visible(), "el clic derecho sobre el proyecto abre su menú")
+    item = next(i for i in api.menu_fila.get_children() if i.get_label() == "Mover a la sesión")
+    destinos = [i for i in item.get_submenu().get_children() if not isinstance(i, Gtk.SeparatorMenuItem)]
+    opciones = [i.get_label() for i in destinos]
+    e.verificar(opciones == ["Trabajo", "Nueva sesión…"], "con «Mover a la sesión» y adónde", opciones)
+    destinos[0].activate()
+    api.menu_fila.popdown()
     e.bombear(0.2)
     e.verificar(nombres_visibles() == ["web", "docs"], "sale de la lista", nombres_visibles())
     e.verificar(app.seleccionado() and app.seleccionado().sesion == "Principal", "queda elegido uno de esta sesión")
@@ -99,6 +98,39 @@ def pasos(e):
     app.mover(web, 1)
     e.verificar(nombres_visibles() == ["docs", "web"], "baja saltando al de otra sesión", nombres_visibles())
     app.mover(web, -1)
+
+    e.seccion("Arrastrar para cambiar el orden")
+    docs = next(p for p in app.proyectos if p.nombre == "docs")
+    orden = app.orden
+
+    def altura(p, parte):
+        a = p.fila.get_allocation()
+        return a.y + a.height * parte
+
+    # La pantalla invisible no sabe arrastrar hasta el final (GTK se queja con unos Gdk-CRITICAL): se prueba que el
+    # arrastre empieza con el mouse y, aparte, dónde cae
+    empezados = []
+    app.lista.connect("drag-begin", lambda *_: empezados.append(orden.arrastrado))
+    e.mouse(Gdk.EventType.BUTTON_PRESS, web.fila)
+    e.verificar(orden.presionado is web, "el botón apretado sobre un proyecto llega a la lista", orden.presionado)
+    for i in range(1, 6):
+        e.mouse(Gdk.EventType.MOTION_NOTIFY, web.fila, dy=i * 8)
+    e.verificar(empezados == [web], "y al mover el mouse empieza a arrastrarse", empezados)
+    e.verificar(web.fila.get_style_context().has_class("arrastrando"), "su fila se atenúa")
+    orden._marcar(altura(docs, 0.8))
+    e.verificar(docs.fila.get_style_context().has_class("soltar-despues"), "una línea marca dónde va a caer")
+    orden._al_terminar()
+    e.mouse(Gdk.EventType.BUTTON_RELEASE, web.fila)
+    clases = [c for p in (web, docs) for c in p.fila.get_style_context().list_classes()]
+    e.verificar(not {"arrastrando", "soltar-antes", "soltar-despues"} & set(clases), "al terminar no queda nada marcado", clases)
+    e.verificar(orden.soltar(web, altura(docs, 0.8)) and nombres_visibles() == ["docs", "web"], "soltar abajo: va después")
+    e.bombear(0.2)
+    e.verificar([d["nombre"] for d in leer_json(PROYECTOS, {})["proyectos"]].index("docs") == 1, "y el orden se guarda")
+    e.verificar(not orden.soltar(web, altura(web, 0.8)), "soltarlo donde estaba no cambia nada")
+    e.verificar(not orden.soltar(web, altura(docs, 0.8)), "ni soltarlo justo después del que ya tiene arriba")
+    e.verificar(orden.soltar(docs, 5000) and nombres_visibles() == ["web", "docs"], "debajo de todo: va al final")
+    app.proyectos.sort(key=lambda p: ["web", "api", "docs"].index(p.nombre))  # como estaban, para lo que sigue
+    app.orden_cambiado()
 
     e.seccion("Lo de las otras sesiones avisa al pie de la lista")
     e.verificar(not barra.otras.get_children(), "sin nada pendiente, no hay avisos")
