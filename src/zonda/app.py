@@ -11,7 +11,7 @@ from pathlib import Path
 
 import gi
 
-from zonda import BETA, ICONO, ID_APP, NOMBRE, cuentas, enlaces, sesiones
+from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -230,9 +230,16 @@ class Zonda(Gtk.Application):
         escribir_json(PROYECTOS, {"proyectos": proyectos})  # aunque esté vacía: así no vuelve a preguntar
         log.info("la Beta empieza con %d proyectos de la estable", len(proyectos))
 
+    def _icono_de_hoy(self):
+        """El ícono de la ventana y sus diálogos, y el del menú: en las fiestas, con gorrito (fiestas.py)."""
+        Gtk.Window.set_default_icon_from_file(str(fiestas.icono()))
+        threading.Thread(target=fiestas.poner_en_el_menu, daemon=True).start()
+        return True
+
     def _crear_ventana(self, ventana):
         win = self.win = Gtk.ApplicationWindow(application=self, title=NOMBRE)
-        Gtk.Window.set_default_icon_from_file(str(ICONO))  # la ventana y sus diálogos
+        self._icono_de_hoy()
+        GLib.timeout_add_seconds(3600, self._icono_de_hoy)  # si queda abierta varios días, cambia igual
         win.set_default_size(ventana.get("ancho", 1300), ventana.get("alto", 800))
         if ventana.get("maximizada"):
             win.maximize()

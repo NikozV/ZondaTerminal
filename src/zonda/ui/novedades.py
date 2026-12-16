@@ -8,7 +8,7 @@ import html
 import logging
 import os
 
-from zonda import BETA, COMMIT, ICONO, NOMBRE, VERSION_VISIBLE, __version__, novedades
+from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, fiestas, novedades
 from zonda.colores import tono
 from zonda.config import PROYECTOS, SESION, escribir_json, leer_json
 from zonda.ui.gtk import GdkPixbuf, Gtk
@@ -67,7 +67,7 @@ class VentanaNovedades:
         caja = d.get_content_area()
 
         cabeza = Gtk.Box(spacing=16, margin=20, margin_bottom=14)
-        icono = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(str(ICONO), 56, 56))
+        icono = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(str(fiestas.icono()), 56, 56))
         textos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
         self.titulo = Gtk.Label(xalign=0, wrap=True)
         self.detalle = Gtk.Label(xalign=0, wrap=True)

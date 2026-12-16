@@ -4,7 +4,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from apoyo import Escenario  # noqa: E402
+import cairo  # noqa: E402
+from apoyo import REPO, Escenario  # noqa: E402
 
 import zonda  # noqa: E402
 from zonda import colores, config  # noqa: E402
@@ -15,6 +16,13 @@ from zonda.ui.retro import css_retro, variables  # noqa: E402
 
 def hexa(rgba):
     return "#" + "".join(f"{round(x * 255):02x}" for x in (rgba.red, rgba.green, rgba.blue))
+
+
+def foto(ventana, nombre):
+    """Una captura en tests/salida, para mirarla."""
+    sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, ventana.get_allocated_width(), ventana.get_allocated_height())
+    ventana.draw(cairo.Context(sup))
+    sup.write_to_png(str(REPO / "tests" / "salida" / nombre))
 
 
 def pasos(e):
@@ -131,6 +139,23 @@ def pasos(e):
     e.verificar(f"Zonda Terminal: {zonda.__version__}" in acerca.texto(), "«Acerca de» dice la versión", zonda.__version__)
     acerca._respuesta(acerca.d, 2)
     e.verificar(abiertos == [PDF, PDF], "su botón «Manual de uso» también abre el PDF")
+
+    e.seccion("El gorrito de las fiestas")
+
+    def icono_ventana():
+        return Gtk.Window.get_default_icon_list()[0].get_pixels()
+
+    siempre = icono_ventana()
+    os.environ["ZONDA_HOY"] = "2026-12-24"
+    app._icono_de_hoy()
+    e.verificar(icono_ventana() != siempre, "en las fiestas, la ventana lleva el ícono con gorrito")
+    acerca = app.acerca_de()
+    e.bombear(0.5)
+    foto(acerca.d, "acerca-navidad.png")
+    acerca.d.response(Gtk.ResponseType.CLOSE)
+    os.environ["ZONDA_HOY"] = "2027-01-07"
+    app._icono_de_hoy()
+    e.verificar(icono_ventana() == siempre, "y después de Reyes vuelve el de siempre")
 
 
 sys.exit(Escenario().correr(pasos))
