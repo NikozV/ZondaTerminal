@@ -141,7 +141,7 @@ src/zonda/
   notas/              el vault, Markdown y Dataview (sin interfaz)
   ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
                       explorador, panel_git (ramas e historial en Cambios), notas (Vault),
-                      detalle de commit, acciones de git
+                      detalle de commit, acciones de git, orden (el mouse en la lista de proyectos)
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
   manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf

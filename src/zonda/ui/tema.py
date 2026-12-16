@@ -24,6 +24,11 @@ CSS = b"""
 .fila-proyecto { padding: 8px 10px; }
 .fila-tarea { padding: 5px 10px 5px 26px; }
 .fila-proyecto .ruta { font-size: smaller; opacity: 0.55; }
+.fila-proyecto.arrastrando { opacity: 0.4; }
+.fila-proyecto.soltar-antes { box-shadow: inset 0 3px 0 0 @theme_selected_bg_color; }
+.fila-proyecto.soltar-despues { box-shadow: inset 0 -3px 0 0 @theme_selected_bg_color; }
+.fila-proyecto.soltar-antes:selected { box-shadow: inset 0 3px 0 0 @theme_selected_fg_color; }
+.fila-proyecto.soltar-despues:selected { box-shadow: inset 0 -3px 0 0 @theme_selected_fg_color; }
 .agregar-proyecto { margin: 4px 6px; padding: 6px 10px; opacity: 0.7; }
 .agregar-proyecto:hover { opacity: 1; }
 .barra-sesiones { padding: 6px; border-top: 1px solid alpha(@theme_fg_color, 0.08); }
@@ -150,6 +155,8 @@ window.brisa list row:hover { background: alpha(#ffffff, 0.045); }
 window.brisa list row:selected { background: alpha(#a78bfa, 0.2); color: #e7e5f0; }
 window.brisa list row:selected .nombre { color: #e2d7ff; }
 window.brisa .fila-proyecto .ruta { opacity: 0.5; }
+window.brisa .fila-proyecto.soltar-antes { box-shadow: inset 0 3px 0 0 #a78bfa; }
+window.brisa .fila-proyecto.soltar-despues { box-shadow: inset 0 -3px 0 0 #a78bfa; }
 window.brisa paned > separator { background: #121218; background-image: none; border: none; min-width: 6px; min-height: 6px; }
 window.brisa .panel { border: 1px solid #262631; border-radius: 0; margin: 2px; padding: 0 3px 6px 3px; background: #15151c; }
 window.brisa .panel.activo { border-color: alpha(#a78bfa, 0.75); }

@@ -10,6 +10,19 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Mejoras
+
+- Al arrastrar un proyecto, una línea marca dónde va a caer y la lista se desplaza sola cuando llegas a un borde. Si lo
+  sueltas debajo del último, queda al final.
+
+### Arreglos
+
+- El **clic derecho** sobre un proyecto no hacía nada: ahora abre su menú, con **Mover a la sesión**, el color, subir,
+  bajar, abrir, cerrar y quitar.
+- **Arrastrar** un proyecto o una tarea para cambiarlo de lugar tampoco respondía: ya anda.
+
 ## 0.17.0 · 2026-12-16
 
 ### Nuevo

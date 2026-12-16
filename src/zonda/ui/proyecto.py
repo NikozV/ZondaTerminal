@@ -15,11 +15,11 @@ from zonda.git import ErrorGit, git, git_ok
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
 from zonda.ui.acciones_git import AccionesGit
-from zonda.ui.gtk import Gdk, Gio, GLib, GObject, Gtk, Pango, cairo
+from zonda.ui.gtk import Gdk, Gio, GLib, GObject, Gtk, Pango
 from zonda.ui.panel import Panel
 from zonda.ui.revisor import Revisor
 from zonda.ui.selector_ramas import SelectorRamas
-from zonda.ui.tema import OBJETIVO_ARRASTRE, iniciales, pintar, tematizar, vestir_boton
+from zonda.ui.tema import iniciales, pintar, tematizar, vestir_boton
 from zonda.ui.vista_commit import VistaCommit
 
 log = logging.getLogger(__name__)
@@ -252,11 +252,6 @@ class Proyecto:
         self.caja_fila.pack_start(caja, True, True, 0)
         self.fila.add(self.caja_fila)
         self.menu_fila = None
-        self.fila.connect("button-press-event", self._click_fila)
-        # Se puede arrastrar para cambiar el orden
-        self.fila.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, [OBJETIVO_ARRASTRE], Gdk.DragAction.MOVE)
-        self.fila.connect("drag-begin", self._al_empezar_arrastre)
-        self.fila.connect("drag-data-get", lambda _f, _c, datos, _i, _t: datos.set(datos.get_target(), 8, self.clave.encode()))
 
         # Página
         self.botones_barra = []  # los que pasan a ícono si la barra no entra
@@ -624,9 +619,8 @@ class Proyecto:
             self.poner_color(f"#{int(c.red * 255):02x}{int(c.green * 255):02x}{int(c.blue * 255):02x}")
         d.destroy()
 
-    def _click_fila(self, fila, ev):
-        if ev.button != 3:
-            return False
+    def mostrar_menu(self, ev):
+        """El menú del clic derecho sobre su fila (lo llama la lista: ver ui/orden.py)."""
         menu = Gtk.Menu()
         hermanos = self.app.hermanos(self)
         posicion = hermanos.index(self) if self in hermanos else 0
@@ -654,10 +648,9 @@ class Proyecto:
         if not self.padre:
             menu.insert(self._menu_sesiones(), 3)
         menu.show_all()
-        menu.attach_to_widget(fila, None)
+        menu.attach_to_widget(self.fila, None)
         menu.popup_at_pointer(ev)
         self.menu_fila = menu
-        return True
 
     def _menu_sesiones(self):
         """«Mover a la sesión ▸»: las otras sesiones y una nueva. Sus tareas van con él."""
@@ -675,18 +668,6 @@ class Proyecto:
         sub.append(nueva)
         item.set_submenu(sub)
         return item
-
-    def _al_empezar_arrastre(self, fila, contexto):
-        """Mientras arrastras, se ve la fila debajo del puntero."""
-        try:
-            a = fila.get_allocation()
-            superficie = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, a.width), max(1, a.height))
-            fila.draw(cairo.Context(superficie))
-            _, x, y, _ = fila.get_window().get_device_position(contexto.get_device())
-            superficie.set_device_offset(-max(0, min(a.width, x - a.x)), -max(0, min(a.height, y - a.y)))
-            Gtk.drag_set_icon_surface(contexto, superficie)
-        except Exception:  # sin dibujo propio: GTK usa el ícono de arrastre por defecto
-            log.debug("no pude dibujar la fila arrastrada", exc_info=True)
 
     # --- abrir / cerrar ---
     def abrir(self, paneles=None):
