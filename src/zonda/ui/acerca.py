@@ -9,7 +9,7 @@ import subprocess
 import threading
 
 import zonda
-from zonda import ICONO, NOMBRE
+from zonda import NOMBRE, fiestas
 from zonda.agentes import AGENTES, ruta_agente
 from zonda.config import DIR
 from zonda.textos import bonita
@@ -51,7 +51,7 @@ class VentanaAcerca:
         caja = d.get_content_area()
         caja.set_spacing(6)
         caja.set_border_width(18)
-        icono = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(str(ICONO), 96, 96))
+        icono = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(str(fiestas.icono()), 96, 96))
         icono.set_pixel_size(72)
         nombre = Gtk.Label()
         nombre.set_markup(f"<span size='xx-large' weight='bold'>{NOMBRE}</span>")

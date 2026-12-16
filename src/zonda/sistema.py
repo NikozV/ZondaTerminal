@@ -6,7 +6,7 @@ import subprocess
 
 from gi.repository import Gio, GLib
 
-from zonda import ICONO, ID_APP, NOMBRE, config
+from zonda import ID_APP, NOMBRE, config, fiestas
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
 MARCA_PATH = "__ZONDA_PATH__"  # antes del PATH, para encontrarlo entre lo que imprima tu .bashrc
@@ -42,7 +42,7 @@ def mensaje_aviso(titulo, texto, reemplaza=0):
     queda suelto, con un engranaje)."""
     return GLib.Variant(
         "(susssasa{sv}i)",
-        (NOMBRE, reemplaza, str(ICONO), titulo, texto, [], {"desktop-entry": GLib.Variant("s", ID_APP)}, -1),
+        (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], {"desktop-entry": GLib.Variant("s", ID_APP)}, -1),
     )
 
 

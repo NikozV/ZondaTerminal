@@ -10,6 +10,13 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## 0.17.0 · 2026-12-16
+
+### Nuevo
+
+- 🎅 Por las fiestas, el ícono de Zonda lleva un gorrito. Se pone solo el 8 de diciembre y el 7 de enero vuelve el de
+  siempre.
+
 ## 0.16.0 · 2026-12-14
 
 ### Mejoras
