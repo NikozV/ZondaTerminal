@@ -72,6 +72,10 @@ list row:hover { background: $fila_hover; }
 list row:selected, list row:selected:hover, list row:selected:focus { background: $sel; color: $sel_texto; }
 list row:selected label { color: $sel_texto; text-shadow: none; }
 .fila-proyecto .ruta { opacity: 0.65; }
+.fila-proyecto.soltar-antes { box-shadow: inset 0 3px 0 0 $acento; }
+.fila-proyecto.soltar-despues { box-shadow: inset 0 -3px 0 0 $acento; }
+.fila-proyecto.soltar-antes:selected { box-shadow: inset 0 3px 0 0 $sel_texto; }
+.fila-proyecto.soltar-despues:selected { box-shadow: inset 0 -3px 0 0 $sel_texto; }
 .agregar-proyecto { color: $lista_texto; }
 treeview.view { background: $lista; color: $lista_texto; }
 treeview.view:hover { background: $fila_hover; }

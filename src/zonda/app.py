@@ -47,6 +47,7 @@ from zonda.ui.explorador import Explorador
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte
 from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
+from zonda.ui.orden import OrdenConMouse
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
 from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
@@ -54,7 +55,6 @@ from zonda.ui.tema import (
     BOTONES_TEMA,
     CSS,
     CSS_BRISA,
-    OBJETIVO_ARRASTRE,
     fuente_monoespaciada,
     poner_variante_gtk,
     recolorear_etiquetas,
@@ -286,11 +286,6 @@ class Zonda(Gtk.Application):
         self.lista.connect("row-selected", self._al_seleccionar)
         # Clic en un proyecto mientras las notas ocupan toda la ventana: vuelve a sus terminales
         self.lista.connect("row-activated", lambda *_: self.notas.modo == "completo" and self.notas.poner_modo("oculto"))
-        # Soltar una fila arrastrada: cambia el orden
-        self.lista.drag_dest_set(Gtk.DestDefaults.MOTION | Gtk.DestDefaults.DROP, [OBJETIVO_ARRASTRE], Gdk.DragAction.MOVE)
-        self.lista.connect("drag-motion", self._al_arrastrar_encima)
-        self.lista.connect("drag-leave", lambda lista, *_: lista.drag_unhighlight_row())
-        self.lista.connect("drag-data-received", self._al_soltar)
         # «Agregar proyecto» va justo debajo del último proyecto (dentro de lo que se desplaza)
         self.boton_agregar = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text="Agregar un proyecto (Ctrl+Shift+N)")
         caja = Gtk.Box(spacing=8)
@@ -303,6 +298,7 @@ class Zonda(Gtk.Application):
         contenido_lateral.pack_start(self.lista, False, False, 0)
         contenido_lateral.pack_start(self.boton_agregar, False, False, 0)
         lateral.add(contenido_lateral)
+        self.orden = OrdenConMouse(self, contenido_lateral, lateral)  # clic derecho y arrastrar para cambiar el orden
         # Al pie de la lista, quieta aunque la lista se desplace: la sesión abierta y lo que te espera en las otras
         self.barra_sesiones = BarraSesiones(self)
         costado = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -536,50 +532,8 @@ class Zonda(Gtk.Application):
         self.sesion_cambiada()
 
     # --- orden de la lista ---
-    def _al_arrastrar_encima(self, lista, contexto, x, y, tiempo):
-        fila = lista.get_row_at_y(y)
-        if fila:
-            lista.drag_highlight_row(fila)
-        else:
-            lista.drag_unhighlight_row()
-        return False
-
-    def _al_soltar(self, lista, contexto, x, y, datos, info, tiempo):
-        lista.drag_unhighlight_row()
-        crudo = datos.get_data() if datos else None
-        if crudo:
-            self.soltar(bytes(crudo).decode("utf-8", "replace"), y)
-
-    def soltar(self, clave, y):
-        """Mueve el proyecto (o tarea) arrastrado al lugar donde lo soltaste."""
-        origen = next((p for p in self.todos() if p.clave == clave), None)
-        fila = self.lista.get_row_at_y(int(y))
-        if not origen or not fila or fila.proyecto is origen:
-            return False
-        destino = fila.proyecto
-        a = fila.get_allocation()
-        arriba = y < a.y + a.height / 2  # mitad de arriba: va antes; mitad de abajo: va después
-        if origen.padre:
-            # Una tarea solo se reordena dentro de su proyecto (vive en su repositorio)
-            hermanos = origen.padre.tareas
-            if destino is origen.padre:
-                indice = 0
-            elif destino.padre is origen.padre:
-                indice = hermanos.index(destino) + (0 if arriba else 1)
-            else:
-                return False
-            self._mover_en(hermanos, origen, indice)
-        else:
-            grupo = destino.padre or destino  # soltar sobre una tarea cuenta como su proyecto
-            if grupo is origen:
-                return False
-            indice = self.proyectos.index(grupo) + (0 if arriba and destino is grupo else 1)
-            self._mover_en(self.proyectos, origen, indice)
-        self._orden_cambiado()
-        return True
-
     @staticmethod
-    def _mover_en(lista, elemento, indice):
+    def mover_en(lista, elemento, indice):
         actual = lista.index(elemento)
         lista.pop(actual)
         if indice > actual:
@@ -601,13 +555,13 @@ class Zonda(Gtk.Application):
         lista = p.padre.tareas if p.padre else self.proyectos
         a, b = lista.index(p), lista.index(hermanos[i + delta])  # entre ellos puede haber de otras sesiones
         lista[a], lista[b] = lista[b], lista[a]
-        self._orden_cambiado()
+        self.orden_cambiado()
 
     def ordenar_alfabeticamente(self):
         self.proyectos.sort(key=lambda p: p.nombre.lower())
-        self._orden_cambiado()
+        self.orden_cambiado()
 
-    def _orden_cambiado(self):
+    def orden_cambiado(self):
         self.lista.invalidate_sort()
         self._guardar_proyectos()
         self.sesion_cambiada()

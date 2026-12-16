@@ -21,7 +21,7 @@ from zonda import config  # noqa: E402
 config.SCRIPT = REPO / "bin" / "zonda"  # los hooks llaman al lanzador del repo
 
 from zonda.app import Zonda  # noqa: E402
-from zonda.ui.gtk import GLib, Gtk  # noqa: E402
+from zonda.ui.gtk import Gdk, GLib, Gtk  # noqa: E402
 
 
 class Escenario:
@@ -104,6 +104,33 @@ class Escenario:
             for h in reversed(hijos) if isinstance(w, Gtk.Grid) else hijos:  # Gtk.Grid los da al revés
                 out += Escenario.widgets(h, tipo)
         return out
+
+    # --- mouse ---
+    def mouse(self, tipo, widget, boton=1, dx=0, dy=0):
+        """Un evento del mouse en el medio del widget (corrido dx, dy), repartido por GTK como uno de verdad: le llega
+        al dueño de la ventana que está debajo del puntero, que puede no ser el widget. Así se prueba que el clic llega,
+        y no solo lo que hace."""
+        ventana, a = widget.get_window(), widget.get_allocation()
+        x, y = (0, 0) if widget.get_has_window() else (a.x, a.y)
+        x, y = x + a.width / 2 + dx, y + a.height / 2 + dy
+        ev = Gdk.Event.new(tipo)
+        parte = ev.motion if tipo == Gdk.EventType.MOTION_NOTIFY else ev.button
+        parte.window, parte.send_event, parte.time = ventana, False, Gtk.get_current_event_time()
+        parte.x, parte.y = x, y
+        _, rx, ry = ventana.get_origin()
+        parte.x_root, parte.y_root = rx + x, ry + y
+        if tipo == Gdk.EventType.MOTION_NOTIFY:
+            parte.state = Gdk.ModifierType.BUTTON1_MASK
+        else:
+            parte.button = boton
+        ev.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+        Gtk.main_do_event(ev)
+        self.bombear(0.05)
+
+    def clic(self, widget, boton=1):
+        self.mouse(Gdk.EventType.BUTTON_PRESS, widget, boton)
+        self.mouse(Gdk.EventType.BUTTON_RELEASE, widget, boton)
+        self.bombear(0.2)
 
     # --- correr ---
     def correr(self, pasos):
