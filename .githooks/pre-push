@@ -10,6 +10,10 @@
 # Para saltarlo una vez (solo si sabes por qué):  git push --no-verify
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Desde un worktree, git corre este hook con GIT_DIR apuntando al repo: las pruebas lo heredarían, y los commits y
+# ramas de sus repos de mentira irían a parar al de verdad.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 
 cero=0000000000000000000000000000000000000000
 rangos=()
