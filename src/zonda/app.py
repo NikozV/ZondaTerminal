@@ -410,11 +410,16 @@ class Zonda(Gtk.Application):
             ("correr_comandos", "Al abrir, volver a correr los comandos de los paneles"),
             ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
             ("costo_hoy", "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"),
+            ("sonido_recordatorios", "Sonido en los recordatorios"),
+            ("zumbido_recordatorios", "Zumbido en los recordatorios (la ventana tiembla)"),
         ):
             item = Gtk.CheckMenuItem(label=texto, active=OPCIONES[clave])
             item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
             sub.append(item)
             self.items_opcion[clave] = item
+        probar = Gtk.MenuItem(label="Probar un recordatorio")
+        probar.connect("activate", lambda *_: self.adhesivas.probar())
+        sub.append(probar)
         opciones.set_submenu(sub)
         buscar_version = Gtk.MenuItem(label="Buscar actualizaciones")
         buscar_version.connect("activate", lambda *_: self.actualizaciones.buscar(a_mano=True))

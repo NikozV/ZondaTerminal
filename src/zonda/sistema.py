@@ -2,7 +2,9 @@
 
 import functools
 import os
+import shutil
 import subprocess
+from pathlib import Path
 
 from gi.repository import Gio, GLib
 
@@ -36,17 +38,20 @@ _ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritor
 _SERVICIO_AVISOS = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 
 
-def mensaje_aviso(titulo, texto, reemplaza=0):
+SONIDO_RECORDATORIO = Path(__file__).resolve().parent / "sonidos" / "recordatorio.wav"  # lo arma herramientas/sonido.py
+
+
+def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None):
     """Los parámetros de Notify (la especificación de avisos de freedesktop: GNOME, KDE, XFCE…). Con desktop-entry,
     el escritorio sabe que el aviso es de Zonda: le pone su ícono y los junta bajo su nombre (sin eso, cada aviso
     queda suelto, con un engranaje)."""
-    return GLib.Variant(
-        "(susssasa{sv}i)",
-        (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], {"desktop-entry": GLib.Variant("s", ID_APP)}, -1),
-    )
+    pistas = {"desktop-entry": GLib.Variant("s", ID_APP)}
+    if sonido:
+        pistas["sound-file"] = GLib.Variant("s", str(sonido))
+    return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], pistas, -1))
 
 
-def avisar(titulo, texto, grupo=None):
+def avisar(titulo, texto, grupo=None, sonido=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
     encuentras uno por proyecto, no una pila.
 
@@ -54,22 +59,28 @@ def avisar(titulo, texto, grupo=None):
     va el programa que los mandó, y notify-send se va enseguida (el aviso desaparecía apenas salía). Así duran
     mientras Zonda esté abierta.
 
+    Con `sonido` (un archivo), lo toca el escritorio junto con el aviso: así respeta «No molestar». Si el tuyo no sabe,
+    lo toca Zonda.
+
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
     if os.environ.get("ZONDA_DIR"):
         destino = os.environ.get("ZONDA_AVISOS")
         if destino:
             with open(destino, "a", encoding="utf-8") as f:
-                f.write(f"{titulo} | {texto}\n")
+                f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
         return
     try:
         bus = _bus_de_sesion()
     except GLib.Error:  # sin sesión de escritorio
         return
+    if sonido and not _toca_sonidos():
+        tocar(sonido)
+        sonido = None
     bus.call(
         *_SERVICIO_AVISOS,
         "Notify",
-        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0)),
+        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0), sonido),
         GLib.VariantType("(u)"),
         Gio.DBusCallFlags.NONE,
         10_000,
@@ -84,6 +95,26 @@ def _bus_de_sesion():
     """La conexión al bus de sesión, guardada mientras Zonda esté abierta. Si nadie la guarda, se cierra apenas llega
     la respuesta, y para GNOME es lo mismo que con notify-send: se fue quien mandó el aviso, y lo borra."""
     return Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+@functools.cache
+def _toca_sonidos():
+    """Si el servicio de avisos de este escritorio toca el sonido que le mandan (GNOME, sí; otros, no)."""
+    try:
+        (sabe,) = _bus_de_sesion().call_sync(
+            *_SERVICIO_AVISOS, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE, 1000, None
+        )
+    except GLib.Error:
+        return False
+    return "sound" in sabe
+
+
+def tocar(sonido):
+    """Toca un archivo de sonido con lo que haya instalado (PipeWire, PulseAudio o ALSA), sin esperar a que termine."""
+    programa = next(filter(None, map(shutil.which, ("pw-play", "paplay", "aplay"))), None)
+    if programa:
+        Gio.Subprocess.new([programa, str(sonido)], Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
+    return programa
 
 
 def _anotar_aviso(bus, resultado, grupo):

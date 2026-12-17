@@ -10,6 +10,7 @@ from apoyo import Escenario  # noqa: E402
 from zonda.config import OPCIONES, SCROLL, SESION, leer_json  # noqa: E402
 from zonda.ui.gtk import Gdk, Gtk, Vte  # noqa: E402
 from zonda.ui.panel import PENDIENTE  # noqa: E402
+from zonda.ui.zumbido import zumbando  # noqa: E402
 
 
 def texto(panel):
@@ -61,6 +62,9 @@ def pasos(e):
             "Al abrir, volver a correr los comandos de los paneles",
             "Cargar las imágenes de internet en las notas",
             "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)",
+            "Sonido en los recordatorios",
+            "Zumbido en los recordatorios (la ventana tiembla)",
+            "Probar un recordatorio",
         },
         "están las opciones en ☰ → Opciones",
         list(items),
@@ -77,10 +81,38 @@ def pasos(e):
     e.verificar(not costo.boton.get_visible(), "la cifra de hoy se oculta desde ☰ → Opciones")
     items["Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"].set_active(True)
     e.esperar(lambda: costo.boton.get_visible(), "y vuelve", 10)
+
+    e.seccion("El sonido y el zumbido de los recordatorios")
+
+    def probar():
+        items["Probar un recordatorio"].activate()
+        tiembla = zumbando(app.win)
+        e.esperar(lambda: not zumbando(app.win), "la ventana queda quieta", 5)
+        with open(os.environ["ZONDA_AVISOS"], encoding="utf-8") as f:
+            return f.read().splitlines()[-1].endswith("| recordatorio.wav"), tiembla
+
+    paneles = [(x.term.get_column_count(), x.term.get_row_count()) for x in p.paneles]
+    e.verificar(probar() == (True, True), "de fábrica suena y zumba")
+    e.verificar(paneles == [(x.term.get_column_count(), x.term.get_row_count()) for x in p.paneles], "sin tocar las terminales")
+    items["Sonido en los recordatorios"].set_active(False)
+    e.verificar(probar() == (False, True), "sin el sonido, solo zumba")
+    items["Zumbido en los recordatorios (la ventana tiembla)"].set_active(False)
+    e.verificar(probar() == (False, False), "sin ninguno, solo el aviso")
+    items["Sonido en los recordatorios"].set_active(True)
+    e.verificar(probar() == (True, False), "y sin el zumbido, solo suena")
+
     app.guardar()
     guardadas = leer_json(SESION, {})["ventana"]["opciones"]
     e.verificar(
-        guardadas == {"guardar_pantallas": False, "correr_comandos": False, "imagenes_remotas": True, "costo_hoy": True},
+        guardadas
+        == {
+            "guardar_pantallas": False,
+            "correr_comandos": False,
+            "imagenes_remotas": True,
+            "costo_hoy": True,
+            "sonido_recordatorios": True,
+            "zumbido_recordatorios": False,
+        },
         "las opciones quedan en la sesión",
         guardadas,
     )

@@ -6,9 +6,11 @@ from datetime import datetime, timedelta
 
 from zonda import adhesivas
 from zonda.colores import RAMPAS, TEMA, tono_css
-from zonda.sistema import avisar
+from zonda.config import OPCIONES
+from zonda.sistema import SONIDO_RECORDATORIO, avisar
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
+from zonda.ui.zumbido import zumbar
 
 log = logging.getLogger(__name__)
 
@@ -427,10 +429,19 @@ class ColumnaAdhesivas:
             for papel in self.papeles.values():
                 papel.refrescar_hora(ahora)
 
-    @staticmethod
-    def _avisar(notas):
-        if len(notas) > 3:  # volviste después de unos días: uno solo, no una pila
-            return avisar("Recordatorios", f"Tienes {plural(len(notas), 'recordatorio')} que ya llegaron", grupo="adhesivas")
+    def _avisar(self, notas):
+        """En el escritorio, con su sonido y su zumbido (☰ → Opciones): uno solo, aunque lleguen varios juntos."""
+        sonido = SONIDO_RECORDATORIO if OPCIONES["sonido_recordatorios"] else None
+        if OPCIONES["zumbido_recordatorios"]:
+            zumbar(self.app.win)
+        if len(notas) > 3:  # volviste después de unos días: un aviso, no una pila
+            texto = f"Tienes {plural(len(notas), 'recordatorio')} que ya llegaron"
+            return avisar("Recordatorios", texto, grupo="adhesivas", sonido=sonido)
         for n in notas:
             titulo = f"Recordatorio · {n.proyecto}" if n.proyecto else "Recordatorio"
-            avisar(titulo, n.texto.strip() or "Una nota sin texto", grupo=f"adhesiva:{n.id}")
+            avisar(titulo, n.texto.strip() or "Una nota sin texto", grupo=f"adhesiva:{n.id}", sonido=sonido)
+            sonido = None
+
+    def probar(self):
+        """☰ → Opciones → Probar un recordatorio: uno de mentira, con el sonido y el zumbido como los tengas."""
+        self._avisar([adhesivas.Nota(texto="Así te avisa una nota adhesiva", id="prueba")])
