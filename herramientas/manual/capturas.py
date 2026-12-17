@@ -429,6 +429,9 @@ def escenas():
 
     def foto(nombre, recorte=None, con=()):
         """La ventana principal; `con` son menús (ventanas aparte) que se pintan encima en su lugar."""
+        # La pantalla invisible no siempre deja activa la ventana, y lo que está a la vista quedaría como «no visto»
+        if app.seleccionado():
+            app.seleccionado().visto()
         bombear(0.8)
         sup = superficie(app.win)
         wx, wy = origen(app.win)

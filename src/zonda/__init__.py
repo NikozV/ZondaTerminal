@@ -1,5 +1,5 @@
-"""Zonda Terminal: tus proyectos, cada uno con sus terminales y su agente de código (Claude Code,
-Codex o Gemini CLI), en una sola ventana. Antes se llamaba Orquesta.
+"""Zonda: tus proyectos, cada uno con sus terminales y su agente de código (Claude Code,
+Codex o Gemini CLI), en una sola ventana. Antes se llamó Orquesta y Zonda Terminal.
 
 La sesión se guarda sola. Al volver a abrir (aunque hayas apagado la PC), cada proyecto
 vuelve con sus paneles, cada agente retoma su conversación y cada terminal vuelve a su
@@ -17,7 +17,7 @@ Datos en ~/.config/zonda/ (o $ZONDA_DIR):
 Las carpetas de las tareas van en ~/zonda-tareas/<proyecto>/<tarea> (o $ZONDA_TAREAS).
 
 La Zonda Beta (`instalar.sh --beta`) es esta misma app con lo último de develop, para probarlo antes de publicarlo:
-se llama «Zonda Terminal Beta», tiene el ícono con la etiqueta BETA y todo lo suyo aparte (~/.config/zonda-beta,
+se llama «Zonda Beta», tiene el ícono con la etiqueta BETA y todo lo suyo aparte (~/.config/zonda-beta,
 ~/zonda-tareas-beta, el comando zonda-beta), así convive con la estable sin tocarla.
 """
 
@@ -42,7 +42,7 @@ def leer_canal(marca):
 CANAL, COMMIT = leer_canal(AQUI / "CANAL")  # COMMIT: de qué commit de develop salió la Beta instalada
 BETA = CANAL == "beta"
 SUFIJO = "-beta" if BETA else ""  # el de sus carpetas y su comando: ~/.config/zonda-beta, zonda-beta
-NOMBRE = "Zonda Terminal Beta" if BETA else "Zonda Terminal"
+NOMBRE = "Zonda Beta" if BETA else "Zonda"
 # El de GTK, el del acceso en el menú de aplicaciones y el del ícono. Distinto en la Beta: con el mismo, abrirla
 # solo traería al frente la ventana de la estable (GTK deja una sola app por id).
 ID_APP = "ar.zonda.Terminal.Beta" if BETA else "ar.zonda.Terminal"

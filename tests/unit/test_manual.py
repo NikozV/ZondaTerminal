@@ -73,6 +73,6 @@ def test_los_parrafos_van_en_una_sola_linea():
 
 def test_acerca_de_empieza_por_la_version_de_la_app():
     filas = componentes()
-    assert filas[0] == ("Zonda Terminal", zonda.__version__)
-    assert [nombre for nombre, _ in filas] == ["Zonda Terminal", "Python", "GTK", "VTE", "WebKitGTK", "git"]
+    assert filas[0] == ("Zonda", zonda.__version__)
+    assert [nombre for nombre, _ in filas] == ["Zonda", "Python", "GTK", "VTE", "WebKitGTK", "git"]
     assert all(version for _, version in filas)

@@ -1,10 +1,10 @@
-<img src="../icono/zonda.svg" width="96" alt="El ícono de Zonda Terminal">
+<img src="../icono/zonda.svg" width="96" alt="El ícono de Zonda">
 
-# Manual de Zonda Terminal
+# Manual de Zonda
 
-Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
+Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
 
-![La ventana de Zonda Terminal](img/ventana.png)
+![La ventana de Zonda](img/ventana.png)
 *A la izquierda, tus proyectos; al medio, los archivos; a la derecha, el agente y una terminal.*
 
 **En este manual**
@@ -41,7 +41,7 @@ Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus termina
 Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que guardar: la sesión se guarda sola. Al volver a abrir Zonda, cada proyecto vuelve con sus paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
 
 > [!info] Abrir Zonda al encender la PC
-> En el menú ☰ marca **Abrir Zonda Terminal al iniciar sesión**.
+> En el menú ☰ marca **Abrir Zonda al iniciar sesión**.
 
 ## La ventana
 
@@ -439,8 +439,8 @@ Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>`.
 
 Desde una terminal, el comando `zt` maneja los mismos proyectos que la ventana. `zt agregar` deja el proyecto en la sesión que tengas abierta, o en la que digas con `--sesion Trabajo`.
 
-> [!info] Antes se llamaba Orquesta
-> Si usabas Orquesta, la primera vez que abres Zonda Terminal se pasan solos tus proyectos, sesiones y conversaciones (desde `~/.config/orquesta`). Si Orquesta sigue abierta, Zonda te pide que la cierres primero.
+> [!info] Antes se llamaba Orquesta, y después Zonda Terminal
+> Es la misma app, con los mismos datos. Si usabas Orquesta, la primera vez que abres Zonda se pasan solos tus proyectos, sesiones y conversaciones (desde `~/.config/orquesta`). Si Orquesta sigue abierta, Zonda te pide que la cierres primero.
 
 ## Actualizaciones
 
@@ -463,13 +463,13 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 
 ### La Beta
 
-**Zonda Terminal Beta** es la que recibe primero lo nuevo, antes de que salga como versión: lo último de `develop`, la rama donde se trabaja. Se instala al lado de la tuya sin tocarla, desde una copia del repositorio de Zonda en esa rama:
+**Zonda Beta** es la que recibe primero lo nuevo, antes de que salga como versión: lo último de `develop`, la rama donde se trabaja. Se instala al lado de la tuya sin tocarla, desde una copia del repositorio de Zonda en esa rama:
 
 ```bash
 ./instalar.sh --beta
 ```
 
-- **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Terminal Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
+- **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
 - **Tiene todo lo suyo aparte**: sus proyectos y su sesión en `~/.config/zonda-beta/`, sus tareas en `~/zonda-tareas-beta/`. Puedes tener las dos abiertas a la vez.
 - **La primera vez te ofrece traer tus proyectos** de la estable. Vienen sin sus tareas (esas carpetas son de la estable), y su agente empieza una conversación nueva: la de siempre puede estar abierta en la estable, y dos agentes en la misma conversación la mezclan.
 - **Se actualiza sola**: cada hora se fija si hay commits nuevos en `develop` y te avisa con la misma barra. **Ver qué cambió** muestra en GitHub los commits que no tienes. Al reiniciar, el cartel de novedades te cuenta lo que llegó de `develop` y todavía no viste.
@@ -478,9 +478,9 @@ En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
 
 ## Acerca de y problemas
 
-☰ → **Acerca de Zonda Terminal** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
+☰ → **Acerca de Zonda** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
 
-![Acerca de Zonda Terminal](img/acerca.png)
+![Acerca de Zonda](img/acerca.png)
 
 **Si algo no anda:**
 

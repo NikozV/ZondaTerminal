@@ -59,7 +59,7 @@ def pasos(e):
     tienes = novedades.las_que_tienes(fuente, __version__, False)
     e.verificar([s.version for s in v.secciones] == [s.version for s in tienes], "muestra todas", len(v.secciones))
     e.verificar(None not in [s.version for s in v.secciones], "sin lo de develop: la estable no lo tiene")
-    e.verificar(textos(e, v)[0] == "Novedades de Zonda Terminal", "cambia el título", textos(e, v)[0])
+    e.verificar(textos(e, v)[0] == "Novedades de Zonda", "cambia el título", textos(e, v)[0])
     e.verificar(not v.b_todas.get_visible(), "ya no ofrece verlas")
     v.d.response(Gtk.ResponseType.CLOSE)
     e.bombear(0.3)

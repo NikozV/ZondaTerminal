@@ -71,7 +71,7 @@ def test_borra_la_instalacion_vieja_solo_si_es_de_orquesta(casa):
     mudanza.mudar()
     assert not (bin_ / "orquesta").exists() and not mudanza.PAQUETE_VIEJO.exists()
     assert (bin_ / "orq").exists(), "no es nuestro: no se toca"
-    assert not mudanza.AUTOSTART_VIEJO.exists() and "Zonda Terminal" in config.AUTOSTART.read_text()
+    assert not mudanza.AUTOSTART_VIEJO.exists() and "Zonda" in config.AUTOSTART.read_text()
 
 
 def test_reconoce_a_orquesta_abierta_pero_no_a_sus_hooks(tmp_path):

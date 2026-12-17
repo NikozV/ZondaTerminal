@@ -55,7 +55,7 @@ def trazado(texto, alto_mayuscula, centro_x, base_y, espaciado):
 def icono_beta(original):
     """El SVG de zonda.svg con el dibujo un poco más arriba y la etiqueta BETA abajo a la derecha."""
     fondo, dibujo = re.match(r"(.*?<rect [^>]*/>\n)(.*)</svg>", original, re.S).groups()
-    fondo = fondo.replace("<title>Zonda Terminal</title>", "<title>Zonda Terminal Beta</title>")
+    fondo = fondo.replace("<title>Zonda</title>", "<title>Zonda Beta</title>")
     letras = trazado("BETA", 29, X + ANCHO / 2, Y + ALTO / 2 + 14.5, 9)
     return (
         fondo.replace(

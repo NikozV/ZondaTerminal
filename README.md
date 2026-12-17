@@ -1,6 +1,6 @@
-# Zonda Terminal
+# Zonda
 
-<img src="src/zonda/icono/zonda.svg" width="96" alt="El ícono de Zonda Terminal">
+<img src="src/zonda/icono/zonda.svg" width="96" alt="El ícono de Zonda">
 
 [![Controles](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml/badge.svg?branch=develop)](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml)
 
@@ -8,8 +8,8 @@ Tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, 
 ventana. La sesión se guarda sola: al volver a abrir, aunque hayas apagado la PC, cada proyecto vuelve con sus
 paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
 
-Es una app de escritorio para Linux (GTK 3), hecha en Python. Antes se llamaba Orquesta; el zonda es el viento de la
-cordillera.
+Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
+el viento de la cordillera.
 
 ## Qué hace
 
@@ -44,7 +44,7 @@ cordillera.
 - **Temas** Rústico y Brisa, y cuatro retro: Solaris (CDE), Fósforo, Ámbar y Turbo (DOS). Todos en claro y oscuro.
 
 El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF desde la app: ☰ → **Manual de uso**
-(o <kbd>F1</kbd>). **Acerca de Zonda Terminal**, en el mismo menú, muestra la versión.
+(o <kbd>F1</kbd>). **Acerca de Zonda**, en el mismo menú, muestra la versión.
 
 ## Requisitos
 
@@ -86,13 +86,13 @@ te lo avisa.
 ./instalar.sh --beta     # desde develop
 ```
 
-Instala **Zonda Terminal Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
+Instala **Zonda Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
 etiqueta BETA, el comando `zonda-beta` y todo lo suyo aparte (`~/.local/share/zonda-beta`, `~/.config/zonda-beta`,
 `~/zonda-tareas-beta`). Las dos pueden estar abiertas a la vez. La primera vez te ofrece traer tus proyectos de la
 estable (sin sus tareas; su agente empieza una conversación nueva para no mezclarse con la de la estable). Después
 se actualiza sola: cuando hay commits nuevos en `develop`, te avisa como la estable con una versión nueva.
 
-Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda Terminal: la primera vez se pasan solos tus proyectos,
+Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda: la primera vez se pasan solos tus proyectos,
 sesiones y conversaciones de `~/.config/orquesta` a `~/.config/zonda`, y se borra la instalación vieja. Si Orquesta
 sigue abierta, Zonda te pide que la cierres primero y no toca nada.
 

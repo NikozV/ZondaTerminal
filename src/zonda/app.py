@@ -218,7 +218,7 @@ class Zonda(Gtk.Application):
             d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE)
             d.set_property("text", f"¿Traer tus proyectos a {NOMBRE}?")
             d.format_secondary_text(
-                f"Tienes {plural(len(proyectos), 'proyecto')} en Zonda Terminal. Se copian a la Beta, y la estable sigue "
+                f"Tienes {plural(len(proyectos), 'proyecto')} en Zonda. Se copian a la Beta, y la estable sigue "
                 "como está. Vienen sin sus tareas, y su agente empieza una conversación nueva: la de siempre puede "
                 "estar abierta en la estable, y dos agentes en la misma conversación la mezclan."
             )

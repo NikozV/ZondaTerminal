@@ -25,8 +25,8 @@ def main(argv=None):
     if mudanza_hecha == "esperar":
         return explicar(
             "Primero cierra Orquesta",
-            "Zonda Terminal es la nueva versión de Orquesta. Ciérrala (tus proyectos quedan guardados) y vuelve a abrir "
-            "Zonda Terminal: ahí se pasan tus proyectos, sesiones y conversaciones.",
+            "Zonda es la nueva versión de Orquesta. Ciérrala (tus proyectos quedan guardados) y vuelve a abrir "
+            "Zonda: ahí se pasan tus proyectos, sesiones y conversaciones.",
         )
     from zonda.app import Zonda
 
@@ -39,7 +39,7 @@ def explicar(titulo, texto):
 
     d = Gtk.MessageDialog(message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.CLOSE, text=titulo)
     d.format_secondary_text(texto)
-    d.set_title("Zonda Terminal")
+    d.set_title("Zonda")
     d.run()
     d.destroy()
     return 1

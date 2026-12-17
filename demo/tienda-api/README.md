@@ -1,1 +1,1 @@
-# tienda-api (demo de Zonda Terminal)
+# tienda-api (demo de Zonda)

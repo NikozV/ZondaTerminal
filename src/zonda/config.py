@@ -1,4 +1,4 @@
-"""Rutas de los datos de Zonda Terminal, lectura y escritura de JSON y textos chicos."""
+"""Rutas de los datos de Zonda, lectura y escritura de JSON y textos chicos."""
 
 import json
 import os

@@ -1,6 +1,6 @@
 """La mudanza desde Orquesta, el nombre anterior de la app.
 
-La primera vez que abres Zonda Terminal, tus proyectos, sesiones, conversaciones de los agentes y lo que había en
+La primera vez que abres Zonda, tus proyectos, sesiones, conversaciones de los agentes y lo que había en
 cada terminal pasan de ~/.config/orquesta a ~/.config/zonda (se mueve la carpeta entera: no queda copia vieja que se
 desincronice). Después se borra la instalación vieja (el paquete, los comandos `orquesta` y `orq` y su acceso en el
 menú), y si Orquesta se abría al iniciar sesión, ahora lo hace Zonda.

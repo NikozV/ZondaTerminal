@@ -1,4 +1,4 @@
-# Novedades de Zonda Terminal
+# Novedades de Zonda
 
 <!--
 Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
@@ -18,6 +18,11 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   las del proyecto que estás viendo y las generales, en cinco colores. Se escriben ahí mismo y se guardan solas.
 - **Recordatorios.** Con la campanita, la nota te avisa en un rato, mañana a las 9:00 o el día y la hora que elijas. Si
   Zonda estaba cerrada, te avisa al abrirla.
+
+### Mejoras
+
+- La app ahora se llama **Zonda**, a secas: hace rato que es más que una terminal. Tus datos, los comandos y las
+  actualizaciones siguen igual.
 
 ### Arreglos
 

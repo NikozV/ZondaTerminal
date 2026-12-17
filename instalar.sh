@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Instala Zonda Terminal (la app) y zt (el comando) en tu usuario. No necesita sudo.
+# Instala Zonda (la app) y zt (el comando) en tu usuario. No necesita sudo.
 #   el paquete   → ~/.local/share/zonda/zonda
 #   los comandos → ~/.local/bin/zonda y ~/.local/bin/zt
 #   el ícono y el acceso en el menú de aplicaciones
-# Si tenías Orquesta (el nombre anterior), no se toca mientras esté abierta: la primera vez que abras Zonda Terminal
+# Si tenías Orquesta (el nombre anterior), no se toca mientras esté abierta: la primera vez que abras Zonda
 # se pasan tus proyectos y sesiones, y se borra la instalación vieja.
 #
 # Con --beta instala la Zonda Beta (lo que hay en esta carpeta, normalmente develop), al lado de la estable y sin
@@ -17,9 +17,9 @@ case "${1:-}" in
     *) echo "Uso: $0 [--beta]" >&2; exit 2 ;;
 esac
 if [[ -n "$BETA" ]]; then
-    SUFIJO="-beta"; ID="ar.zonda.Terminal.Beta"; NOMBRE="Zonda Terminal Beta"; ICONO="zonda-beta.svg"
+    SUFIJO="-beta"; ID="ar.zonda.Terminal.Beta"; NOMBRE="Zonda Beta"; ICONO="zonda-beta.svg"
 else
-    SUFIJO=""; ID="ar.zonda.Terminal"; NOMBRE="Zonda Terminal"; ICONO="zonda.svg"
+    SUFIJO=""; ID="ar.zonda.Terminal"; NOMBRE="Zonda"; ICONO="zonda.svg"
 fi
 DESTINO="$HOME/.local/share/zonda$SUFIJO"
 LANZADOR="$HOME/.local/bin/zonda$SUFIJO"
@@ -101,7 +101,12 @@ Categories=Development;TerminalEmulator;
 StartupWMClass=$ID
 DESKTOP
 update-desktop-database "$APPS" 2>/dev/null || true
+# Si la abres al iniciar sesión, ese acceso tiene su propio nombre: hasta la 0.17 decía «Zonda Terminal»
+AUTOARRANQUE="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/zonda$SUFIJO.desktop"
+if [[ -f "$AUTOARRANQUE" ]]; then
+    sed -i "s/^Name=Zonda Terminal.*/Name=$NOMBRE/" "$AUTOARRANQUE"
+fi
 echo "Listo: busca «$NOMBRE» en tus aplicaciones o ejecuta: zonda$SUFIJO"
 if [[ -z "$BETA" && -d "$HOME/.config/orquesta" ]]; then
-  echo "Tenías Orquesta: ciérrala y abre Zonda Terminal; ahí se pasan tus proyectos, sesiones y conversaciones."
+  echo "Tenías Orquesta: ciérrala y abre Zonda; ahí se pasan tus proyectos, sesiones y conversaciones."
 fi
