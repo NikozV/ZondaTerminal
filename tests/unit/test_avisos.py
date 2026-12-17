@@ -113,18 +113,41 @@ def programas(monkeypatch, tmp_path):
     return carpeta
 
 
+def _reproductor(programas, nombre):
+    """Uno de mentira, que anota con qué argumentos lo llamaron."""
+    tocado = programas / "tocado"
+    guion = f'#!/bin/sh\necho "$0" "$@" > "{tocado}.nuevo" && /bin/mv "{tocado}.nuevo" "{tocado}"\n'
+    (programas / nombre).write_text(guion)
+    (programas / nombre).chmod(0o755)
+
+    def llamado():
+        for _ in range(200):
+            if tocado.exists():
+                return tocado.read_text().strip().removeprefix(f"{programas}/")
+            time.sleep(0.02)
+        return None
+
+    return llamado
+
+
 def test_el_sonido_lo_toca_zonda_y_no_el_escritorio(escritorio, programas):
     """Con «No molestar», GNOME calla el sonido de los avisos: el recordatorio no sonaba."""
-    tocado = programas / "tocado"
-    (programas / "paplay").write_text(f'#!/bin/sh\necho "$@" > "{tocado}.nuevo" && /bin/mv "{tocado}.nuevo" "{tocado}"\n')
-    (programas / "paplay").chmod(0o755)
+    llamado = _reproductor(programas, "paplay")
     sistema.avisar("Recordatorio", "Llamar a Marta", sonido=sistema.SONIDO_RECORDATORIO)
-    for _ in range(200):
-        if tocado.exists():
-            break
-        time.sleep(0.02)
-    assert tocado.read_text().strip() == f"--property=media.role=event {sistema.SONIDO_RECORDATORIO}"
+    assert llamado() == f"paplay --property=media.role=event {sistema.SONIDO_RECORDATORIO}"
     assert "sound-file" not in escritorio[0][6]  # si no, sonaría dos veces
+
+
+def test_suena_con_tu_volumen_de_los_sonidos_del_sistema(programas):
+    """pw-play pone el suyo y lo deja guardado para todos los avisos: va después, y con un papel propio."""
+    llamado = _reproductor(programas, "pw-play")
+    _reproductor(programas, "canberra-gtk-play")
+    assert sistema.tocar(sistema.SONIDO_RECORDATORIO)
+    assert llamado() == f"canberra-gtk-play --description=Recordatorio --file {sistema.SONIDO_RECORDATORIO}"
+    (programas / "canberra-gtk-play").unlink()
+    (programas / "tocado").unlink()
+    assert sistema.tocar(sistema.SONIDO_RECORDATORIO)
+    assert llamado() == f"pw-play --media-role=Zonda {sistema.SONIDO_RECORDATORIO}"
 
 
 def test_si_no_hay_con_que_tocarlo_se_lo_pide_al_escritorio(escritorio, programas):

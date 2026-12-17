@@ -97,16 +97,22 @@ def _bus_de_sesion():
     return Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
 
-# Con qué tocar un sonido (PipeWire, PulseAudio o ALSA), como sonido del sistema: con ese volumen, y no el de la música
-_REPRODUCTORES = (("pw-play", "--media-role=Notification"), ("paplay", "--property=media.role=event"), ("aplay", "-q"))
+# Con qué tocar un sonido. Los dos primeros lo tocan como sonido del sistema, con el volumen que tú les pusiste. pw-play
+# no sabe leerlo: pone el suyo y lo deja guardado para todos los que usen su mismo papel, así que lleva uno propio.
+_REPRODUCTORES = (
+    ("canberra-gtk-play", "--description=Recordatorio", "--file"),
+    ("paplay", "--property=media.role=event"),
+    ("pw-play", "--media-role=Zonda"),
+    ("aplay", "-q"),
+)
 
 
 def tocar(sonido):
     """Toca un archivo de sonido, sin esperar a que termine. Devuelve False si no hay con qué."""
-    for programa, opcion in _REPRODUCTORES:
+    for programa, *opciones in _REPRODUCTORES:
         if ruta := shutil.which(programa):
             callado = Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE
-            Gio.Subprocess.new([ruta, opcion, str(sonido)], callado)
+            Gio.Subprocess.new([ruta, *opciones, str(sonido)], callado)
             return True
     return False
 
