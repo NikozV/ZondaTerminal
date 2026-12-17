@@ -19,7 +19,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Recordatorios.** Con la campanita, la nota te avisa en un rato, mañana a las 9:00 o el día y la hora que elijas. Si
   Zonda estaba cerrada, te avisa al abrirla.
 - **Sonido y zumbido** en los recordatorios: suena una campanita y la ventana tiembla, como en el viejo Messenger. Se
-  prueban y se apagan, cada uno por su lado, en ☰ → **Opciones**.
+  prueban y se apagan, cada uno por su lado, en ☰ → **Opciones**. Suena aunque tengas el sistema en «No molestar».
 
 ### Mejoras
 
