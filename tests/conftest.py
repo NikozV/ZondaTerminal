@@ -15,6 +15,11 @@ import pytest
 os.environ["ZONDA_DIR"] = tempfile.mkdtemp(prefix="zonda-pruebas-")
 os.environ["ZONDA_TAREAS"] = os.path.join(os.environ["ZONDA_DIR"], "tareas")
 
+# Ni a tu repo: si las pruebas corren desde un hook de git, GIT_DIR y compañía apuntan al de verdad, y los commits de los
+# repos de mentira irían a parar ahí.
+for variable in subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True).stdout.split():
+    os.environ.pop(variable, None)
+
 REPO = Path(__file__).resolve().parent.parent
 DATOS = REPO / "tests" / "datos"
 

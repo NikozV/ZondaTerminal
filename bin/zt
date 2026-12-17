@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""zt: los proyectos de Zonda Terminal desde la terminal (y, si quieres, cada uno en su pestaña de Terminator).
+"""zt: los proyectos de Zonda desde la terminal (y, si quieres, cada uno en su pestaña de Terminator).
 
 Los proyectos se guardan en ~/.config/zonda/proyectos.json.
 Cada proyecto tiene una carpeta y una lista de paneles (comandos).
@@ -17,7 +17,7 @@ from pathlib import Path
 
 VERSION = "0.1"
 HOME = Path.home()
-# Hasta que abras Zonda Terminal por primera vez (que muda los datos), siguen en la carpeta de Orquesta.
+# Hasta que abras Zonda por primera vez (que muda los datos), siguen en la carpeta de Orquesta.
 _VIEJA, _NUEVA = HOME / ".config" / "orquesta", HOME / ".config" / "zonda"
 DIR = Path(os.environ.get("ZONDA_DIR") or (_VIEJA if _VIEJA.is_dir() and not _NUEVA.exists() else _NUEVA))
 DB = DIR / "proyectos.json"
@@ -254,7 +254,7 @@ def config_terminator(proyectos):
 def main():
     ap = argparse.ArgumentParser(
         prog="zt",
-        description="zt: los proyectos de Zonda Terminal desde la terminal.",
+        description="zt: los proyectos de Zonda desde la terminal.",
         epilog="Ejemplos:\n"
                "  zt agregar api ~/code/api                 # pestaña con Claude Code\n"
                "  zt agregar web ~/code/web -p claude -p \"\"  # Claude + una terminal al lado\n"

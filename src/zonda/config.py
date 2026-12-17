@@ -1,4 +1,4 @@
-"""Rutas de los datos de Zonda Terminal, lectura y escritura de JSON y textos chicos."""
+"""Rutas de los datos de Zonda, lectura y escritura de JSON y textos chicos."""
 
 import json
 import os
@@ -107,4 +107,6 @@ OPCIONES = {
     "correr_comandos": True,  # al abrir, volver a correr los comandos de los paneles (npm run dev…)
     "imagenes_remotas": True,  # en las notas, cargar las imágenes de internet (como Obsidian)
     "costo_hoy": True,  # arriba, lo que llevas hoy en Claude Code a precio de la API
+    "sonido_recordatorios": True,  # una campanita cuando llega el recordatorio de una nota adhesiva
+    "zumbido_recordatorios": True,  # y la ventana tiembla, como en el Messenger (ui/zumbido.py)
 }

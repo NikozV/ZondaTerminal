@@ -2,7 +2,9 @@
 
 import functools
 import os
+import shutil
 import subprocess
+from pathlib import Path
 
 from gi.repository import Gio, GLib
 
@@ -36,17 +38,20 @@ _ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritor
 _SERVICIO_AVISOS = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 
 
-def mensaje_aviso(titulo, texto, reemplaza=0):
+SONIDO_RECORDATORIO = Path(__file__).resolve().parent / "sonidos" / "recordatorio.wav"  # lo arma herramientas/sonido.py
+
+
+def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None):
     """Los parámetros de Notify (la especificación de avisos de freedesktop: GNOME, KDE, XFCE…). Con desktop-entry,
     el escritorio sabe que el aviso es de Zonda: le pone su ícono y los junta bajo su nombre (sin eso, cada aviso
     queda suelto, con un engranaje)."""
-    return GLib.Variant(
-        "(susssasa{sv}i)",
-        (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], {"desktop-entry": GLib.Variant("s", ID_APP)}, -1),
-    )
+    pistas = {"desktop-entry": GLib.Variant("s", ID_APP)}
+    if sonido:
+        pistas["sound-file"] = GLib.Variant("s", str(sonido))
+    return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], pistas, -1))
 
 
-def avisar(titulo, texto, grupo=None):
+def avisar(titulo, texto, grupo=None, sonido=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
     encuentras uno por proyecto, no una pila.
 
@@ -54,22 +59,28 @@ def avisar(titulo, texto, grupo=None):
     va el programa que los mandó, y notify-send se va enseguida (el aviso desaparecía apenas salía). Así duran
     mientras Zonda esté abierta.
 
+    Con `sonido` (un archivo), además suena. Lo toca Zonda y no el escritorio: con «No molestar», GNOME guarda el aviso
+    en la lista y calla su sonido, y un recordatorio es como una alarma, la pusiste tú. El escritorio lo toca solo si no
+    hay con qué.
+
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
     if os.environ.get("ZONDA_DIR"):
         destino = os.environ.get("ZONDA_AVISOS")
         if destino:
             with open(destino, "a", encoding="utf-8") as f:
-                f.write(f"{titulo} | {texto}\n")
+                f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
         return
     try:
         bus = _bus_de_sesion()
     except GLib.Error:  # sin sesión de escritorio
         return
+    if sonido and tocar(sonido):
+        sonido = None
     bus.call(
         *_SERVICIO_AVISOS,
         "Notify",
-        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0)),
+        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0), sonido),
         GLib.VariantType("(u)"),
         Gio.DBusCallFlags.NONE,
         10_000,
@@ -84,6 +95,38 @@ def _bus_de_sesion():
     """La conexión al bus de sesión, guardada mientras Zonda esté abierta. Si nadie la guarda, se cierra apenas llega
     la respuesta, y para GNOME es lo mismo que con notify-send: se fue quien mandó el aviso, y lo borra."""
     return Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+# Con qué tocar un sonido. Los dos primeros lo tocan como sonido del sistema, con el volumen que tú les pusiste. pw-play
+# no sabe leerlo: pone el suyo y lo deja guardado para todos los que usen su mismo papel, así que lleva uno propio.
+_REPRODUCTORES = (
+    ("canberra-gtk-play", "--description=Recordatorio", "--file"),
+    ("paplay", "--property=media.role=event"),
+    ("pw-play", "--media-role=Zonda"),
+    ("aplay", "-q"),
+)
+
+
+def tocar(sonido):
+    """Toca un archivo de sonido, sin esperar a que termine. Devuelve False si no hay con qué."""
+    for programa, *opciones in _REPRODUCTORES:
+        if ruta := shutil.which(programa):
+            callado = Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE
+            Gio.Subprocess.new([ruta, *opciones, str(sonido)], callado)
+            return True
+    return False
+
+
+def pedir_atencion(pide):
+    """Que el ícono de Zonda se mueva en el dock (o que deje de moverse). Es el pedido que inventó Unity y que entienden
+    el dock de Ubuntu, Dash to Dock y KDE; los demás no le hacen caso. Va por D-Bus porque en Wayland GTK no tiene cómo."""
+    if os.environ.get("ZONDA_DIR"):
+        return
+    datos = GLib.Variant("(sa{sv})", (f"application://{ID_APP}.desktop", {"urgent": GLib.Variant("b", pide)}))
+    try:
+        _bus_de_sesion().emit_signal(None, "/ar/zonda/Terminal", "com.canonical.Unity.LauncherEntry", "Update", datos)
+    except GLib.Error:  # sin sesión de escritorio
+        pass
 
 
 def _anotar_aviso(bus, resultado, grupo):

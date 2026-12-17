@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -299,8 +299,6 @@ def armar_mundo(base):
         )
     )
     # Conversaciones de Claude Code de hoy (de mentira), para la cifra «Hoy US$ …» de arriba
-    from datetime import datetime
-
     ahora = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     conversacion = casa / ".claude" / "projects" / "-home-ana-proyectos-tienda-web"
     conversacion.mkdir(parents=True)
@@ -334,7 +332,6 @@ def armar_mundo(base):
 def anthropic_de_mentira():
     """Contesta el pedido de /usage con el uso de Ana, en esta PC. Devuelve su dirección."""
     import threading
-    from datetime import datetime, timedelta
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
     ahora = datetime.now(UTC)
@@ -432,6 +429,9 @@ def escenas():
 
     def foto(nombre, recorte=None, con=()):
         """La ventana principal; `con` son menús (ventanas aparte) que se pintan encima en su lugar."""
+        # La pantalla invisible no siempre deja activa la ventana, y lo que está a la vista quedaría como «no visto»
+        if app.seleccionado():
+            app.seleccionado().visto()
         bombear(0.8)
         sup = superficie(app.win)
         wx, wy = origen(app.win)
@@ -637,6 +637,26 @@ def escenas():
         foto("vault-costado.png")
         n.poner_modo("oculto")
         app.explorador.poner_visible(True)
+
+        print("— notas adhesivas", flush=True)
+        app.boton_explorador.set_active(False)
+        tablero = app.adhesivas.tablero
+        manana = (datetime.now() + timedelta(days=1)).replace(hour=9, minute=0)
+        for texto, color, de, cuando in (
+            ("Renovar el dominio\nPedir la VPN nueva", "verde", None, None),
+            ("Cupones: probar con uno vencido antes de subir", "rosa", "tienda-web", manana),
+            ("Avisarle a Marta que ya está el pago con QR", "amarillo", "tienda-web", datetime.now() - timedelta(minutes=5)),
+        ):
+            nota = tablero.crear(de)
+            nota.texto, nota.color, nota.cuando, nota.avisada = texto, color, cuando, True
+        app.adhesivas.alternar()
+        bombear(1.5)
+        foto("adhesivas.png")
+        tablero.notas.clear()
+        app.adhesivas.alternar()
+        app.adhesivas.rehacer()
+        app.boton_explorador.set_active(True)
+        bombear(0.5)
 
         print("— temas y modo", flush=True)
         capturas = []

@@ -1,10 +1,10 @@
-<img src="../icono/zonda.svg" width="96" alt="El ícono de Zonda Terminal">
+<img src="../icono/zonda.svg" width="96" alt="El ícono de Zonda">
 
-# Manual de Zonda Terminal
+# Manual de Zonda
 
-Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
+Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
 
-![La ventana de Zonda Terminal](img/ventana.png)
+![La ventana de Zonda](img/ventana.png)
 *A la izquierda, tus proyectos; al medio, los archivos; a la derecha, el agente y una terminal.*
 
 **En este manual**
@@ -22,6 +22,7 @@ Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus termina
 - [Ramas, commits y guardados aparte](#ramas-commits-y-guardados-aparte)
 - [Conflictos](#conflictos)
 - [Vault](#vault)
+- [Notas adhesivas y recordatorios](#notas-adhesivas-y-recordatorios)
 - [Apariencia](#apariencia)
 - [Opciones](#opciones)
 - [Atajos de teclado](#atajos-de-teclado)
@@ -40,7 +41,7 @@ Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus termina
 Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que guardar: la sesión se guarda sola. Al volver a abrir Zonda, cada proyecto vuelve con sus paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
 
 > [!info] Abrir Zonda al encender la PC
-> En el menú ☰ marca **Abrir Zonda Terminal al iniciar sesión**.
+> En el menú ☰ marca **Abrir Zonda al iniciar sesión**.
 
 ## La ventana
 
@@ -51,7 +52,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
 - **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
-**La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
+**La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
 
@@ -328,6 +329,38 @@ Con el botón de dos columnas, las notas quedan **al costado de las terminales**
 
 ![Las notas al costado](img/vault-costado.png)
 
+## Notas adhesivas y recordatorios
+
+Para lo que no te quieres olvidar: papelitos de colores en una columna, a la derecha de la ventana. Se abre y se cierra con el papelito amarillo de arriba a la izquierda o con <kbd>Ctrl+Shift+A</kbd>, y la próxima vez que abras Zonda estará como la dejaste.
+
+![Las notas adhesivas, a la derecha](img/adhesivas.png)
+
+Hay dos grupos, cada uno con su **+** para agregar una:
+
+- **Las del proyecto** que estás viendo. En la lista, un papelito con un número marca qué proyectos tienen notas.
+- **General**: se ven en todos los proyectos.
+
+Escribe directamente en el papel: se guarda solo. <kbd>Esc</kbd> vuelve a la terminal. Al pie de cada nota:
+
+| Botón | Qué hace |
+|---|---|
+| Campanita | Un recordatorio: en 30 minutos, en 1 hora, hoy a las 18:00, mañana a las 9:00, el lunes o el día y la hora que elijas. |
+| Chinche | Pasa la nota del proyecto a General, o de General al proyecto que estás viendo. |
+| Color | Amarillo, rosa, verde, celeste o lila. |
+| Papelera | La borra. Durante unos segundos, abajo, puedes **deshacer**. |
+
+**Cuando llega la hora**, Zonda te manda una notificación del sistema con una campanita y la ventana tiembla un momento, como el zumbido del viejo Messenger. Si la tenías minimizada o estabas en otra app, la campanita suena igual y el ícono de Zonda se mueve en el dock hasta que vuelves. La nota queda con un borde naranja y el botón de arriba dice cuántos recordatorios llegaron. Si es de otro proyecto, aparece primero, en «De otros proyectos», y un clic en su nombre te lleva ahí. Con la campanita eliges **Listo, ya está**, o lo dejas para más tarde.
+
+El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Opciones**. Ahí mismo, **Probar un recordatorio en 5 segundos** te muestra cómo quedó, con tiempo para minimizar Zonda si quieres ver el ícono. La campanita usa el volumen de los sonidos del sistema y suena también con «No molestar», como una alarma: en ese modo no aparece el cartel del aviso, que queda en la lista, y el ícono no se mueve. Si apagaste los sonidos del sistema o sus animaciones, Zonda les hace caso.
+
+> [!note] El ícono que se mueve
+> Funciona con el dock de Ubuntu y con Dash to Dock. Otros escritorios pueden mostrarlo a su manera o no mostrarlo.
+
+> [!info] Con Zonda cerrada no hay avisos
+> Los recordatorios los da Zonda. Si llegó la hora y estaba cerrada, te avisa apenas la abres.
+
+Si quitas un proyecto de Zonda, sus notas no se borran: pasan a verse en General, con el nombre del proyecto.
+
 ## Apariencia
 
 Hay seis temas, cada uno en modo oscuro y claro. El tema se elige en ☰ → **Tema**; el botón ☀ de arriba pasa de oscuro a claro y vuelve.
@@ -358,6 +391,7 @@ En ☰ → **Opciones**:
 - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágala: también se borra lo que ya estaba guardado.
 - **Al abrir, volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si la apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
 - **Mostrar arriba el uso de tu plan de Claude.** La barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
+- **Sonido en los recordatorios** y **Zumbido en los recordatorios.** Cómo te avisan las [notas adhesivas](#notas-adhesivas-y-recordatorios). **Probar un recordatorio en 5 segundos** muestra uno de ejemplo.
 - **Cargar las imágenes de internet en las notas.** Como en Obsidian. Si la apagas, en lugar de cada imagen queda un enlace para verla: así el autor de una nota no se entera de que la abriste.
 
 ## Atajos de teclado
@@ -381,6 +415,7 @@ También están en ☰ → **Atajos de teclado**.
 | Clic derecho en la terminal | Copiar, pegar y tus comandos personalizados |
 | <kbd>Ctrl+Shift+L</kbd> | Mostrar / ocultar el explorador |
 | <kbd>Ctrl+Shift+M</kbd> | Vault |
+| <kbd>Ctrl+Shift+A</kbd> | Notas adhesivas y recordatorios |
 | <kbd>Ctrl+Shift+S</kbd> | Pasar a la siguiente sesión |
 | <kbd>Ctrl+RePág</kbd> / <kbd>AvPág</kbd> | Proyecto anterior / siguiente |
 | <kbd>Ctrl+Shift+RePág</kbd> / <kbd>AvPág</kbd> | Subir / bajar el proyecto en la lista |
@@ -397,6 +432,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
+| `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
@@ -409,8 +445,8 @@ Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>`.
 
 Desde una terminal, el comando `zt` maneja los mismos proyectos que la ventana. `zt agregar` deja el proyecto en la sesión que tengas abierta, o en la que digas con `--sesion Trabajo`.
 
-> [!info] Antes se llamaba Orquesta
-> Si usabas Orquesta, la primera vez que abres Zonda Terminal se pasan solos tus proyectos, sesiones y conversaciones (desde `~/.config/orquesta`). Si Orquesta sigue abierta, Zonda te pide que la cierres primero.
+> [!info] Antes se llamaba Orquesta, y después Zonda Terminal
+> Es la misma app, con los mismos datos. Si usabas Orquesta, la primera vez que abres Zonda se pasan solos tus proyectos, sesiones y conversaciones (desde `~/.config/orquesta`). Si Orquesta sigue abierta, Zonda te pide que la cierres primero.
 
 ## Actualizaciones
 
@@ -433,13 +469,13 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 
 ### La Beta
 
-**Zonda Terminal Beta** es la que recibe primero lo nuevo, antes de que salga como versión: lo último de `develop`, la rama donde se trabaja. Se instala al lado de la tuya sin tocarla, desde una copia del repositorio de Zonda en esa rama:
+**Zonda Beta** es la que recibe primero lo nuevo, antes de que salga como versión: lo último de `develop`, la rama donde se trabaja. Se instala al lado de la tuya sin tocarla, desde una copia del repositorio de Zonda en esa rama:
 
 ```bash
 ./instalar.sh --beta
 ```
 
-- **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Terminal Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
+- **Se distingue a la vista**: su ícono lleva la etiqueta **BETA** y su ventana dice «Zonda Beta». En el menú de aplicaciones está aparte, y se abre también con el comando `zonda-beta`.
 - **Tiene todo lo suyo aparte**: sus proyectos y su sesión en `~/.config/zonda-beta/`, sus tareas en `~/zonda-tareas-beta/`. Puedes tener las dos abiertas a la vez.
 - **La primera vez te ofrece traer tus proyectos** de la estable. Vienen sin sus tareas (esas carpetas son de la estable), y su agente empieza una conversación nueva: la de siempre puede estar abierta en la estable, y dos agentes en la misma conversación la mezclan.
 - **Se actualiza sola**: cada hora se fija si hay commits nuevos en `develop` y te avisa con la misma barra. **Ver qué cambió** muestra en GitHub los commits que no tienes. Al reiniciar, el cartel de novedades te cuenta lo que llegó de `develop` y todavía no viste.
@@ -448,9 +484,9 @@ En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
 
 ## Acerca de y problemas
 
-☰ → **Acerca de Zonda Terminal** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
+☰ → **Acerca de Zonda** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
 
-![Acerca de Zonda Terminal](img/acerca.png)
+![Acerca de Zonda](img/acerca.png)
 
 **Si algo no anda:**
 

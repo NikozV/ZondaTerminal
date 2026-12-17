@@ -1,4 +1,4 @@
-"""«Acerca de Zonda Terminal»: el nombre y la versión.
+"""«Acerca de Zonda»: el nombre y la versión.
 
 «Copiar información» deja en el portapapeles además con qué está hecha, qué agentes encontró y dónde están tus datos:
 es lo que sirve pegar al reportar un problema.

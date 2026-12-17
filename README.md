@@ -1,6 +1,6 @@
-# Zonda Terminal
+# Zonda
 
-<img src="src/zonda/icono/zonda.svg" width="96" alt="El ícono de Zonda Terminal">
+<img src="src/zonda/icono/zonda.svg" width="96" alt="El ícono de Zonda">
 
 [![Controles](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml/badge.svg?branch=develop)](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml)
 
@@ -8,8 +8,8 @@ Tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, 
 ventana. La sesión se guarda sola: al volver a abrir, aunque hayas apagado la PC, cada proyecto vuelve con sus
 paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
 
-Es una app de escritorio para Linux (GTK 3), hecha en Python. Antes se llamaba Orquesta; el zonda es el viento de la
-cordillera.
+Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
+el viento de la cordillera.
 
 ## Qué hace
 
@@ -32,6 +32,8 @@ cordillera.
   y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
   renombrar y mover arreglando los enlaces, buscar.
+- **Notas adhesivas** de colores en una columna a la derecha, del proyecto o generales, con recordatorios que avisan
+  en el escritorio, con una campanita y un zumbido como el del viejo Messenger (se apagan en ☰ → **Opciones**).
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
 - **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
@@ -42,7 +44,7 @@ cordillera.
 - **Temas** Rústico y Brisa, y cuatro retro: Solaris (CDE), Fósforo, Ámbar y Turbo (DOS). Todos en claro y oscuro.
 
 El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF desde la app: ☰ → **Manual de uso**
-(o <kbd>F1</kbd>). **Acerca de Zonda Terminal**, en el mismo menú, muestra la versión.
+(o <kbd>F1</kbd>). **Acerca de Zonda**, en el mismo menú, muestra la versión.
 
 ## Requisitos
 
@@ -84,13 +86,13 @@ te lo avisa.
 ./instalar.sh --beta     # desde develop
 ```
 
-Instala **Zonda Terminal Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
+Instala **Zonda Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
 etiqueta BETA, el comando `zonda-beta` y todo lo suyo aparte (`~/.local/share/zonda-beta`, `~/.config/zonda-beta`,
 `~/zonda-tareas-beta`). Las dos pueden estar abiertas a la vez. La primera vez te ofrece traer tus proyectos de la
 estable (sin sus tareas; su agente empieza una conversación nueva para no mezclarse con la de la estable). Después
 se actualiza sola: cuando hay commits nuevos en `develop`, te avisa como la estable con una versión nueva.
 
-Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda Terminal: la primera vez se pasan solos tus proyectos,
+Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda: la primera vez se pasan solos tus proyectos,
 sesiones y conversaciones de `~/.config/orquesta` a `~/.config/zonda`, y se borra la instalación vieja. Si Orquesta
 sigue abierta, Zonda te pide que la cierres primero y no toca nada.
 
@@ -102,6 +104,7 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
 | `comandos.json` | Tus comandos personalizados. |
+| `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones. |
@@ -128,6 +131,7 @@ src/zonda/
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
+  adhesivas.py        las notas adhesivas y sus recordatorios (adhesivas.json)
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   fiestas.py          el ícono con gorrito, del 8 de diciembre al 6 de enero
   hooks.py            lo que ejecutan los agentes en cada evento
@@ -141,9 +145,11 @@ src/zonda/
   notas/              el vault, Markdown y Dataview (sin interfaz)
   ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
                       explorador, panel_git (ramas e historial en Cambios), notas (Vault),
-                      detalle de commit, acciones de git, orden (el mouse en la lista de proyectos)
+                      detalle de commit, acciones de git, orden (el mouse en la lista de proyectos),
+                      adhesivas (la columna de notas), zumbido (la ventana que tiembla y el ícono del dock)
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
+  sonidos/            la campanita de los recordatorios (la arma herramientas/sonido.py)
   manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf
 herramientas/manual/  genera las capturas (con datos de demo) y el PDF del manual
 tests/

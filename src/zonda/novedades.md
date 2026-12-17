@@ -1,4 +1,4 @@
-# Novedades de Zonda Terminal
+# Novedades de Zonda
 
 <!--
 Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
@@ -9,6 +9,27 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   de __init__.py no tiene su sección).
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
+
+## 0.18.0 · 2026-12-17
+
+### Nuevo
+
+- **Notas adhesivas.** El papelito amarillo de arriba (o `Ctrl+Shift+A`) abre una columna con tus notas, a la derecha:
+  las del proyecto que estás viendo y las generales, en cinco colores. Se escriben ahí mismo y se guardan solas.
+- **Recordatorios.** Con la campanita, la nota te avisa en un rato, mañana a las 9:00 o el día y la hora que elijas. Si
+  Zonda estaba cerrada, te avisa al abrirla.
+- **Sonido y zumbido** en los recordatorios: suena una campanita y la ventana tiembla, como en el viejo Messenger. Si
+  estás en otra app, se mueve el ícono de Zonda en el dock hasta que vuelves. Se prueban y se apagan, cada uno por su
+  lado, en ☰ → **Opciones**. Suena aunque tengas el sistema en «No molestar».
+
+### Mejoras
+
+- La app ahora se llama **Zonda**, a secas: hace rato que es más que una terminal. Tus datos, los comandos y las
+  actualizaciones siguen igual.
+
+### Arreglos
+
+- El panel de **Archivos** se abría solo al iniciar Zonda: ahora queda abierto o cerrado, como lo dejaste.
 
 ## 0.17.1 · 2026-12-16
 
