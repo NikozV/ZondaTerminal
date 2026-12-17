@@ -351,7 +351,7 @@ Escribe directamente en el papel: se guarda solo. <kbd>Esc</kbd> vuelve a la ter
 
 **Cuando llega la hora**, Zonda te manda una notificación del sistema con una campanita y la ventana tiembla un momento, como el zumbido del viejo Messenger (si estaba minimizada, tiembla cuando vuelves). La nota queda con un borde naranja y el botón de arriba dice cuántos recordatorios llegaron. Si es de otro proyecto, aparece primero, en «De otros proyectos», y un clic en su nombre te lleva ahí. Con la campanita eliges **Listo, ya está**, o lo dejas para más tarde.
 
-El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Opciones**. Ahí mismo, **Probar un recordatorio** te muestra cómo quedó. Con «No molestar» en tu sistema, el sonido no suena; y si apagaste las animaciones del sistema, la ventana no tiembla.
+El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Opciones**. Ahí mismo, **Probar un recordatorio** te muestra cómo quedó. Suenan también con «No molestar», como una alarma: en ese modo tu sistema no muestra el cartel del aviso, que queda en su lista. Si apagaste las animaciones del sistema, la ventana no tiembla.
 
 > [!info] Con Zonda cerrada no hay avisos
 > Los recordatorios los da Zonda. Si llegó la hora y estaba cerrada, te avisa apenas la abres.

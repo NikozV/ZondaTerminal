@@ -59,8 +59,9 @@ def avisar(titulo, texto, grupo=None, sonido=None):
     va el programa que los mandó, y notify-send se va enseguida (el aviso desaparecía apenas salía). Así duran
     mientras Zonda esté abierta.
 
-    Con `sonido` (un archivo), lo toca el escritorio junto con el aviso: así respeta «No molestar». Si el tuyo no sabe,
-    lo toca Zonda.
+    Con `sonido` (un archivo), además suena. Lo toca Zonda y no el escritorio: con «No molestar», GNOME guarda el aviso
+    en la lista y calla su sonido, y un recordatorio es como una alarma, la pusiste tú. El escritorio lo toca solo si no
+    hay con qué.
 
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
@@ -74,8 +75,7 @@ def avisar(titulo, texto, grupo=None, sonido=None):
         bus = _bus_de_sesion()
     except GLib.Error:  # sin sesión de escritorio
         return
-    if sonido and not _toca_sonidos():
-        tocar(sonido)
+    if sonido and tocar(sonido):
         sonido = None
     bus.call(
         *_SERVICIO_AVISOS,
@@ -97,24 +97,18 @@ def _bus_de_sesion():
     return Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
 
-@functools.cache
-def _toca_sonidos():
-    """Si el servicio de avisos de este escritorio toca el sonido que le mandan (GNOME, sí; otros, no)."""
-    try:
-        (sabe,) = _bus_de_sesion().call_sync(
-            *_SERVICIO_AVISOS, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE, 1000, None
-        )
-    except GLib.Error:
-        return False
-    return "sound" in sabe
+# Con qué tocar un sonido (PipeWire, PulseAudio o ALSA), como sonido del sistema: con ese volumen, y no el de la música
+_REPRODUCTORES = (("pw-play", "--media-role=Notification"), ("paplay", "--property=media.role=event"), ("aplay", "-q"))
 
 
 def tocar(sonido):
-    """Toca un archivo de sonido con lo que haya instalado (PipeWire, PulseAudio o ALSA), sin esperar a que termine."""
-    programa = next(filter(None, map(shutil.which, ("pw-play", "paplay", "aplay"))), None)
-    if programa:
-        Gio.Subprocess.new([programa, str(sonido)], Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
-    return programa
+    """Toca un archivo de sonido, sin esperar a que termine. Devuelve False si no hay con qué."""
+    for programa, opcion in _REPRODUCTORES:
+        if ruta := shutil.which(programa):
+            callado = Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE
+            Gio.Subprocess.new([ruta, opcion, str(sonido)], callado)
+            return True
+    return False
 
 
 def _anotar_aviso(bus, resultado, grupo):
