@@ -127,7 +127,7 @@ def test_git(tmp_path):
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],
-        explorador={"visible": True, "ancho": 320},
+        explorador={"visible": False, "ancho": 320},  # el escenario lo abre cuando le toca
     )
     correr("git.py", tmp_path, r.ruta)
 
@@ -302,6 +302,19 @@ def test_explorador(tmp_path):
         explorador={"visible": True, "ancho": 320},
     )
     correr("explorador.py", tmp_path, r.ruta)
+
+
+@pytest.mark.parametrize(("abierto", "git"), [(False, True), (True, False)])
+def test_explorador_al_inicio(tmp_path, abierto, git):
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(
+        tmp_path,
+        [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}],
+        explorador={"visible": abierto, "ancho": 320},
+        git={"visible": git, "ancho": 340},
+    )
+    correr("explorador_al_inicio.py", tmp_path, abierto, git)
 
 
 def test_notas(tmp_path):

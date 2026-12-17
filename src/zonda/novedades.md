@@ -19,6 +19,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Recordatorios.** Con la campanita, la nota te avisa en un rato, mañana a las 9:00 o el día y la hora que elijas. Si
   Zonda estaba cerrada, te avisa al abrirla.
 
+### Arreglos
+
+- El panel de **Archivos** se abría solo al iniciar Zonda: ahora queda abierto o cerrado, como lo dejaste.
+
 ## 0.17.1 · 2026-12-16
 
 ### Mejoras

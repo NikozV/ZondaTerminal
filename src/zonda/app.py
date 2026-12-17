@@ -330,6 +330,7 @@ class Zonda(Gtk.Application):
         self.cuerpo.pack2(self.paginas, True, False)
         datos = ventana.get("explorador", {})
         self.explorador.ancho_guardado = datos.get("ancho", 280)
+        self.explorador_al_inicio = bool(datos.get("visible"))
         # La columna de git en Cambios (ramas e historial): si se ve y su ancho, igual en todos los proyectos
         datos = ventana.get("git") if isinstance(ventana.get("git"), dict) else {}
         ancho = datos.get("ancho")
@@ -354,7 +355,6 @@ class Zonda(Gtk.Application):
         ancho.pack_start(self.adhesivas.caja, False, False, 0)
         todo.pack_start(ancho, True, True, 0)
         win.add(todo)
-        self.explorador_al_inicio = bool(datos.get("visible"))
 
     def _menu_principal(self):
         menu = Gtk.Menu()
