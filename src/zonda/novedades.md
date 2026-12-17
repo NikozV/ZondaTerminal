@@ -10,6 +10,12 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Arreglos
+
+- El panel de **Archivos** se abría solo al iniciar Zonda: ahora queda abierto o cerrado, como lo dejaste.
+
 ## 0.17.1 · 2026-12-16
 
 ### Mejoras
