@@ -10,11 +10,12 @@ from zonda.config import OPCIONES
 from zonda.sistema import SONIDO_RECORDATORIO, avisar
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
-from zonda.ui.zumbido import zumbar
+from zonda.ui.zumbido import llamar, zumbar
 
 log = logging.getLogger(__name__)
 
 ANCHO = 250
+PRUEBA_SEG = 5  # cuánto espera «Probar un recordatorio»: te da tiempo a minimizar Zonda y ver cómo te avisa
 DESHACER_SEG = 8  # cuánto queda a la vista «Nota borrada · Deshacer»
 TINTA = "#2b2618"
 
@@ -434,6 +435,7 @@ class ColumnaAdhesivas:
         sonido = SONIDO_RECORDATORIO if OPCIONES["sonido_recordatorios"] else None
         if OPCIONES["zumbido_recordatorios"]:
             zumbar(self.app.win)
+            llamar(self.app.win)
         if len(notas) > 3:  # volviste después de unos días: un aviso, no una pila
             texto = f"Tienes {plural(len(notas), 'recordatorio')} que ya llegaron"
             return avisar("Recordatorios", texto, grupo="adhesivas", sonido=sonido)
@@ -444,4 +446,9 @@ class ColumnaAdhesivas:
 
     def probar(self):
         """☰ → Opciones → Probar un recordatorio: uno de mentira, con el sonido y el zumbido como los tengas."""
-        self._avisar([adhesivas.Nota(texto="Así te avisa una nota adhesiva", id="prueba")])
+
+        def llego():
+            self._avisar([adhesivas.Nota(texto="Así te avisa una nota adhesiva", id="prueba")])
+            return GLib.SOURCE_REMOVE
+
+        GLib.timeout_add(PRUEBA_SEG * 1000, llego)

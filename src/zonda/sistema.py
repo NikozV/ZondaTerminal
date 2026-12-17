@@ -117,6 +117,18 @@ def tocar(sonido):
     return False
 
 
+def pedir_atencion(pide):
+    """Que el ícono de Zonda se mueva en el dock (o que deje de moverse). Es el pedido que inventó Unity y que entienden
+    el dock de Ubuntu, Dash to Dock y KDE; los demás no le hacen caso. Va por D-Bus porque en Wayland GTK no tiene cómo."""
+    if os.environ.get("ZONDA_DIR"):
+        return
+    datos = GLib.Variant("(sa{sv})", (f"application://{ID_APP}.desktop", {"urgent": GLib.Variant("b", pide)}))
+    try:
+        _bus_de_sesion().emit_signal(None, "/ar/zonda/Terminal", "com.canonical.Unity.LauncherEntry", "Update", datos)
+    except GLib.Error:  # sin sesión de escritorio
+        pass
+
+
 def _anotar_aviso(bus, resultado, grupo):
     """Guarda el id que le dio el escritorio al aviso, para que el próximo del grupo lo reemplace."""
     try:

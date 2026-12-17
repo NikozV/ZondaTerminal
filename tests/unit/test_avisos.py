@@ -3,6 +3,7 @@
 import struct
 import time
 import wave
+from types import SimpleNamespace
 
 import pytest
 from gi.repository import Gio, GLib
@@ -161,3 +162,18 @@ def test_el_sonido_es_corto_y_no_satura():
         muestras = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
         assert w.getnframes() / w.getframerate() <= 1.5
     assert 8_000 < max(map(abs, muestras)) < 24_000 and abs(muestras[0]) < 50 and abs(muestras[-1]) < 50  # sin chasquidos
+
+
+def test_el_icono_se_mueve_en_el_dock(monkeypatch):
+    """El pedido que entienden el dock de Ubuntu y KDE; en las pruebas no sale nada."""
+    pedidos = []
+    bus = SimpleNamespace(emit_signal=lambda *a: pedidos.append((*a[2:4], a[4].unpack())))
+    monkeypatch.setattr(sistema, "_bus_de_sesion", lambda: bus)
+    monkeypatch.setenv("ZONDA_DIR", "/tmp/otra")
+    sistema.pedir_atencion(True)
+    assert pedidos == []
+    monkeypatch.delenv("ZONDA_DIR")
+    sistema.pedir_atencion(True)
+    assert pedidos == [
+        ("com.canonical.Unity.LauncherEntry", "Update", ("application://ar.zonda.Terminal.desktop", {"urgent": True}))
+    ]

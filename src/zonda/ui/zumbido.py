@@ -1,12 +1,15 @@
-"""El zumbido: la ventana tiembla un momento, como en el viejo Messenger, para que veas que llegó un recordatorio."""
+"""El zumbido: la ventana tiembla un momento, como en el viejo Messenger, para que veas que llegó un recordatorio. Si
+estás en otra cosa, además se mueve su ícono en el dock."""
 
 import math
 
+from zonda.sistema import pedir_atencion
 from zonda.ui.gtk import GLib, cairo
 
 DURA = 0.6  # segundos
 FUERZA = 9  # píxeles, al empezar
 _ZUMBANDO = {}  # ventana → su corrimiento, mientras tiembla
+_LLAMANDO = {}  # ventana → su manejador, mientras se mueve su ícono
 
 
 def corrimiento(t):
@@ -23,7 +26,7 @@ def zumbar(ventana):
 
     El tiempo corre desde que se dibuja: minimizada o en otro escritorio no se dibuja, y tiembla cuando vuelves.
     Si en el sistema apagaste las animaciones, no hace nada."""
-    if ventana in _ZUMBANDO or not ventana.get_settings().get_property("gtk-enable-animations"):
+    if ventana in _ZUMBANDO or not _hay_animaciones(ventana):
         return False
     _ZUMBANDO[ventana] = (0.0, 0.0)
     inicio = None
@@ -58,3 +61,29 @@ def zumbar(ventana):
 
 def zumbando(ventana):
     return ventana in _ZUMBANDO
+
+
+def llamar(ventana):
+    """Mueve el ícono de Zonda en el dock hasta que vuelvas a la ventana. Si ya estás en ella, no hace falta."""
+    if ventana.is_active() or not _hay_animaciones(ventana):
+        return False
+    if ventana in _LLAMANDO:
+        pedir_atencion(False)  # el dock solo reacciona si cambia: así se mueve también con el siguiente
+    else:
+        _LLAMANDO[ventana] = ventana.connect("notify::is-active", _volviste)
+    pedir_atencion(True)
+    return True
+
+
+def _volviste(ventana, _propiedad):
+    if ventana.is_active():
+        ventana.disconnect(_LLAMANDO.pop(ventana))
+        pedir_atencion(False)
+
+
+def llamando(ventana):
+    return ventana in _LLAMANDO
+
+
+def _hay_animaciones(ventana):
+    return ventana.get_settings().get_property("gtk-enable-animations")

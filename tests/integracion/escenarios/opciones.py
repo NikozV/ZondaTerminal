@@ -8,7 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import Escenario  # noqa: E402
 
 from zonda.config import OPCIONES, SCROLL, SESION, leer_json  # noqa: E402
-from zonda.ui.gtk import Gdk, Gtk, Vte  # noqa: E402
+from zonda.ui import adhesivas  # noqa: E402
+from zonda.ui.gtk import Gdk, GLib, Gtk, Vte  # noqa: E402
 from zonda.ui.panel import PENDIENTE  # noqa: E402
 from zonda.ui.zumbido import zumbando  # noqa: E402
 
@@ -63,8 +64,8 @@ def pasos(e):
             "Cargar las imágenes de internet en las notas",
             "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)",
             "Sonido en los recordatorios",
-            "Zumbido en los recordatorios (la ventana tiembla)",
-            "Probar un recordatorio",
+            "Zumbido en los recordatorios (tiembla la ventana, o su ícono si estás en otra cosa)",
+            "Probar un recordatorio en 5 segundos",
         },
         "están las opciones en ☰ → Opciones",
         list(items),
@@ -84,19 +85,30 @@ def pasos(e):
 
     e.seccion("El sonido y el zumbido de los recordatorios")
 
-    def probar():
-        items["Probar un recordatorio"].activate()
-        tiembla = zumbando(app.win)
-        e.esperar(lambda: not zumbando(app.win), "la ventana queda quieta", 5)
+    def avisos():
+        if not os.path.exists(os.environ["ZONDA_AVISOS"]):
+            return []
         with open(os.environ["ZONDA_AVISOS"], encoding="utf-8") as f:
-            return f.read().splitlines()[-1].endswith("| recordatorio.wav"), tiembla
+            return f.read().splitlines()
+
+    adhesivas.PRUEBA_SEG = 0  # sin los segundos para minimizar
+
+    def probar():
+        antes, temblo = len(avisos()), []
+        vigia = GLib.timeout_add(20, lambda: temblo.append(zumbando(app.win)) or True)  # dura poco: se mira todo el tiempo
+        items["Probar un recordatorio en 5 segundos"].activate()
+        e.esperar(lambda: len(avisos()) > antes, "llega el de prueba", 5)
+        e.bombear(0.1)
+        e.esperar(lambda: not zumbando(app.win), "la ventana queda quieta", 5)
+        GLib.source_remove(vigia)
+        return avisos()[-1].endswith("| recordatorio.wav"), any(temblo)
 
     paneles = [(x.term.get_column_count(), x.term.get_row_count()) for x in p.paneles]
     e.verificar(probar() == (True, True), "de fábrica suena y zumba")
     e.verificar(paneles == [(x.term.get_column_count(), x.term.get_row_count()) for x in p.paneles], "sin tocar las terminales")
     items["Sonido en los recordatorios"].set_active(False)
     e.verificar(probar() == (False, True), "sin el sonido, solo zumba")
-    items["Zumbido en los recordatorios (la ventana tiembla)"].set_active(False)
+    items["Zumbido en los recordatorios (tiembla la ventana, o su ícono si estás en otra cosa)"].set_active(False)
     e.verificar(probar() == (False, False), "sin ninguno, solo el aviso")
     items["Sonido en los recordatorios"].set_active(True)
     e.verificar(probar() == (True, False), "y sin el zumbido, solo suena")
