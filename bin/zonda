@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Lanzador de Zonda Terminal: busca el paquete (en el repo o instalado) y arranca.
+"""Lanzador de Zonda: busca el paquete (en el repo o instalado) y arranca.
 
 instalar.sh --beta lo copia como zonda-beta: ese busca el paquete de la Beta (~/.local/share/zonda-beta)."""
 import sys

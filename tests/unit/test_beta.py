@@ -37,7 +37,7 @@ def test_la_marca_dice_si_es_la_beta(tmp_path, contenido, esperado):
 def test_desde_el_repo_es_la_estable():
     import zonda
 
-    assert (zonda.CANAL, zonda.BETA, zonda.NOMBRE, zonda.ID_APP) == ("estable", False, "Zonda Terminal", "ar.zonda.Terminal")
+    assert (zonda.CANAL, zonda.BETA, zonda.NOMBRE, zonda.ID_APP) == ("estable", False, "Zonda", "ar.zonda.Terminal")
     assert not (REPO / "src" / "zonda" / "CANAL").exists()  # la marca solo la deja instalar.sh --beta
 
 
@@ -68,11 +68,24 @@ def acceso(casa, id_app):
     return dict(linea.split("=", 1) for linea in texto.splitlines() if "=" in linea)
 
 
+def test_al_actualizar_el_acceso_de_inicio_de_sesion_toma_el_nombre_nuevo(casa):
+    """Hasta la 0.17 la app se llamaba Zonda Terminal, y ese acceso lo escribe la app: el instalador lo pone al día."""
+    inicio = casa / ".config" / "autostart"
+    inicio.mkdir(parents=True)
+    for nombre, archivo in (("Zonda Terminal", "zonda.desktop"), ("Zonda Terminal Beta", "zonda-beta.desktop")):
+        (inicio / archivo).write_text(f"[Desktop Entry]\nName={nombre}\nExec=zonda\n")
+    instalar(casa)
+    assert (inicio / "zonda.desktop").read_text() == "[Desktop Entry]\nName=Zonda\nExec=zonda\n"
+    assert "Name=Zonda Terminal Beta\n" in (inicio / "zonda-beta.desktop").read_text()  # cada una, la suya
+    instalar(casa, "--beta")
+    assert "Name=Zonda Beta\n" in (inicio / "zonda-beta.desktop").read_text()
+
+
 def test_la_beta_se_instala_al_lado_de_la_estable(casa):
     salida_estable = instalar(casa)
     salida_beta = instalar(casa, "--beta")
-    assert "busca «Zonda Terminal» en tus aplicaciones o ejecuta: zonda\n" in salida_estable
-    assert "busca «Zonda Terminal Beta» en tus aplicaciones o ejecuta: zonda-beta" in salida_beta
+    assert "busca «Zonda» en tus aplicaciones o ejecuta: zonda\n" in salida_estable
+    assert "busca «Zonda Beta» en tus aplicaciones o ejecuta: zonda-beta" in salida_beta
 
     compartida = casa / ".local/share"
     assert (compartida / "zonda/zonda/__init__.py").is_file() and (compartida / "zonda-beta/zonda/__init__.py").is_file()
@@ -82,12 +95,12 @@ def test_la_beta_se_instala_al_lado_de_la_estable(casa):
 
     estable, beta = acceso(casa, "ar.zonda.Terminal"), acceso(casa, "ar.zonda.Terminal.Beta")
     assert (estable["Name"], estable["Icon"], estable["StartupWMClass"]) == (
-        "Zonda Terminal",
+        "Zonda",
         "ar.zonda.Terminal",
         "ar.zonda.Terminal",
     )
     assert (beta["Name"], beta["Icon"], beta["StartupWMClass"]) == (
-        "Zonda Terminal Beta",
+        "Zonda Beta",
         "ar.zonda.Terminal.Beta",
         "ar.zonda.Terminal.Beta",
     )
@@ -137,7 +150,7 @@ def test_la_beta_instalada_usa_lo_suyo(casa):
     r = subprocess.run([sys.executable, "-I", "-c", codigo, str(paquete)], env=entorno_de(casa), capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     app, datos, act = r.stdout.splitlines()
-    assert app == "Zonda Terminal Beta|ar.zonda.Terminal.Beta|zonda-beta.svg|Beta"
+    assert app == "Zonda Beta|ar.zonda.Terminal.Beta|zonda-beta.svg|Beta"
     assert datos == f"{casa}/.config/zonda-beta|{casa}/zonda-tareas-beta|zonda-beta.desktop"
     assert act == f"{paquete}|zonda-beta|3600|{casa}/.cache/zonda-beta/actualizacion"
 

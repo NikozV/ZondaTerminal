@@ -1,1 +1,1 @@
-# tienda-web (demo de Zonda Terminal)
+# tienda-web (demo de Zonda)

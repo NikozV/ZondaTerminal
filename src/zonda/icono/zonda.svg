@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <title>Zonda Terminal</title>
+  <title>Zonda</title>
   <rect x="2" y="2" width="252" height="252" rx="32" fill="#1b1b22" stroke="#33333f" stroke-width="4"/>
   <path d="M51.2 81.1 98.1 128 51.2 174.9" fill="none" stroke="#a78bfa" stroke-width="19.2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M123.7 89.6H179.2q21.3 0 21.3-19.2q0-17.1-17.1-17.1q-12.8 0-12.8 12.8M123.7 128H213.3M123.7 166.4H170.7q21.3 0 21.3 19.2q0 17.1-17.1 17.1q-12.8 0-12.8-12.8" fill="none" stroke="#dcdde3" stroke-width="12.8" stroke-linecap="round" stroke-linejoin="round"/>

@@ -6,7 +6,7 @@
         <stop offset="1" stop-color="#00b3f4"/>
       </linearGradient>
     </defs>
-    <title>Zonda Terminal Beta</title>
+    <title>Zonda Beta</title>
     <rect x="2" y="2" width="252" height="252" rx="32" fill="#1b1b22" stroke="#33333f" stroke-width="4"/>
     <g transform="translate(0 -14)">
       <path d="M51.2 81.1 98.1 128 51.2 174.9" fill="none" stroke="#a78bfa" stroke-width="19.2" stroke-linecap="round" stroke-linejoin="round"/>

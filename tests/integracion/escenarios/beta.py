@@ -46,11 +46,11 @@ def pasos(e):
     e.seccion("Se presenta como Beta")
     e.verificar(zonda.BETA and Path(zonda.__file__).is_relative_to(os.environ["ZONDA_SRC"]), "corre la copia con la marca")
     e.verificar(app.get_application_id() == "ar.zonda.Terminal.Beta", "su id no es el de la estable", app.get_application_id())
-    e.verificar(app.cabecera.get_title() == "Zonda Terminal Beta", "el título dice Beta", app.cabecera.get_title())
+    e.verificar(app.cabecera.get_title() == "Zonda Beta", "el título dice Beta", app.cabecera.get_title())
     e.verificar(zonda.VERSION_VISIBLE.endswith("· Beta 0000000"), "su versión dice de qué commit salió", zonda.VERSION_VISIBLE)
 
     e.seccion("Trae tus proyectos de la estable")
-    e.verificar(any("¿Traer tus proyectos a Zonda Terminal Beta?" in (t or "") for t in e.dialogos), "la primera vez pregunta")
+    e.verificar(any("¿Traer tus proyectos a Zonda Beta?" in (t or "") for t in e.dialogos), "la primera vez pregunta")
     e.verificar([p.nombre for p in app.proyectos] == ["web", "api"], "trajo los dos", [p.nombre for p in app.proyectos])
     e.verificar(not any(p.tareas for p in app.proyectos), "sin sus tareas: esos worktrees son de la estable")
     e.verificar([p["nombre"] for p in leer_json(PROYECTOS, {}).get("proyectos", [])] == ["web", "api"], "los guardó")
