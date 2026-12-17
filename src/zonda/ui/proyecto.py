@@ -15,6 +15,7 @@ from zonda.git import ErrorGit, git, git_ok
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
 from zonda.ui.acciones_git import AccionesGit
+from zonda.ui.adhesivas import icono as icono_adhesiva
 from zonda.ui.gtk import Gdk, Gio, GLib, GObject, Gtk, Pango
 from zonda.ui.panel import Panel
 from zonda.ui.revisor import Revisor
@@ -240,6 +241,14 @@ class Proyecto:
         arriba.pack_start(self.punto, False, False, 0)
         arriba.pack_start(self.lbl_nombre, True, True, 0)
         arriba.pack_end(self.spinner, False, False, 0)
+        # El papelito de las notas adhesivas, si tiene (ui/adhesivas.py)
+        self.marca_notas = Gtk.Box(spacing=3, no_show_all=True)
+        self.icono_notas, self.lbl_notas = Gtk.Image(pixel_size=12), Gtk.Label()
+        self.lbl_notas.get_style_context().add_class("ruta")
+        for w in (self.icono_notas, self.lbl_notas):
+            self.marca_notas.pack_start(w, False, False, 0)
+            w.show()
+        arriba.pack_end(self.marca_notas, False, False, 0)
         self.lbl_ruta = Gtk.Label(label=f"rama {self.rama}" if self.padre else bonita(self.ruta), xalign=0)
         self.lbl_ruta.get_style_context().add_class("ruta")
         self.lbl_ruta.set_ellipsize(Pango.EllipsizeMode.END if self.padre else Pango.EllipsizeMode.START)
@@ -536,6 +545,7 @@ class Proyecto:
             destino.pack_start(self.punto, False, False, 0)
             destino.reorder_child(self.punto, 0)
         self.punto.set_valign(Gtk.Align.CENTER)
+        self.icono_notas.set_from_icon_name(icono_adhesiva(), Gtk.IconSize.MENU)
         self._iconos_pestanas()
         self.aplicar_color()
         for p in self.paneles:
@@ -1313,6 +1323,11 @@ class Proyecto:
         else:
             self.spinner.stop()
             self.spinner.hide()
+
+    def poner_cuenta_notas(self, cuantas):
+        self.lbl_notas.set_text(str(cuantas))
+        self.marca_notas.set_tooltip_text(plural(cuantas, "nota adhesiva", "notas adhesivas"))
+        self.marca_notas.set_visible(cuantas > 0)
 
     def a_sesion(self):
         paneles = [p.a_dict() for p in self.paneles] if self.abierto else self.guardados

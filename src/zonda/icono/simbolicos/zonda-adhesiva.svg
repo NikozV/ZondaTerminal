@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Una nota adhesiva con su lápiz (el botón de las notas). A color; en Fósforo y Ámbar va la simbólica. -->
+  <path d="M2 1.5h11a1 1 0 0 1 1 1V10l-4 4.5H2a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z" fill="#ffd84d"/>
+  <path d="M14 10l-4 4.5V11a1 1 0 0 1 1-1z" fill="#d9a916"/>
+  <path d="M1 2.5a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1V4H1z" fill="#f2bf27"/>
+  <path d="M4.2 11.8l.5-2.1 5-5 1.6 1.6-5 5z" fill="#3b3220"/>
+</svg>

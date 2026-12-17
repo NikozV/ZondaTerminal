@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -324,3 +324,20 @@ def test_novedades(tmp_path):
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
     (tmp_path / "cfg" / "novedades.json").write_text(json.dumps({"version": previas[0]}))
     correr("novedades.py", tmp_path, previas[0])
+
+
+def test_adhesivas(tmp_path):
+    proyectos = []
+    for nombre in ("web", "api"):
+        (tmp_path / nombre).mkdir()
+        proyectos.append({"nombre": nombre, "ruta": str(tmp_path / nombre), "paneles": [""]})
+    configurar(tmp_path, proyectos, tema="brisa")
+    ahora = datetime.now()
+    notas = [
+        {"texto": "Avisar a Marta", "proyecto": "web", "cuando": (ahora - timedelta(minutes=5)).isoformat()},
+        {"texto": "Revisar permisos", "proyecto": "api", "color": "celeste", "cuando": (ahora + timedelta(days=2)).isoformat()},
+        {"texto": "Renovar el dominio", "color": "verde"},
+        {"texto": "De uno que ya no está", "proyecto": "viejo", "color": "lila"},
+    ]
+    (tmp_path / "cfg" / "adhesivas.json").write_text(json.dumps({"version": 1, "notas": notas}))
+    correr("adhesivas.py", tmp_path)
