@@ -10,6 +10,15 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Nuevo
+
+- **Notas adhesivas.** El papelito amarillo de arriba (o `Ctrl+Shift+A`) abre una columna con tus notas, a la derecha:
+  las del proyecto que estás viendo y las generales, en cinco colores. Se escriben ahí mismo y se guardan solas.
+- **Recordatorios.** Con la campanita, la nota te avisa en un rato, mañana a las 9:00 o el día y la hora que elijas. Si
+  Zonda estaba cerrada, te avisa al abrirla.
+
 ## 0.17.1 · 2026-12-16
 
 ### Mejoras

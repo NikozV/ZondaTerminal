@@ -32,6 +32,8 @@ cordillera.
   y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
   renombrar y mover arreglando los enlaces, buscar.
+- **Notas adhesivas** de colores en una columna a la derecha, del proyecto o generales, con recordatorios que avisan
+  en el escritorio.
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
 - **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
@@ -102,6 +104,7 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
 | `comandos.json` | Tus comandos personalizados. |
+| `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones. |
@@ -128,6 +131,7 @@ src/zonda/
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
+  adhesivas.py        las notas adhesivas y sus recordatorios (adhesivas.json)
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   fiestas.py          el ícono con gorrito, del 8 de diciembre al 6 de enero
   hooks.py            lo que ejecutan los agentes en cada evento
@@ -141,7 +145,8 @@ src/zonda/
   notas/              el vault, Markdown y Dataview (sin interfaz)
   ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
                       explorador, panel_git (ramas e historial en Cambios), notas (Vault),
-                      detalle de commit, acciones de git, orden (el mouse en la lista de proyectos)
+                      detalle de commit, acciones de git, orden (el mouse en la lista de proyectos),
+                      adhesivas (la columna de notas)
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
   manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf
