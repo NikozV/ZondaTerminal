@@ -3,6 +3,7 @@
 import struct
 import time
 import wave
+from types import SimpleNamespace
 
 import pytest
 from gi.repository import Gio, GLib
@@ -113,18 +114,41 @@ def programas(monkeypatch, tmp_path):
     return carpeta
 
 
+def _reproductor(programas, nombre):
+    """Uno de mentira, que anota con qué argumentos lo llamaron."""
+    tocado = programas / "tocado"
+    guion = f'#!/bin/sh\necho "$0" "$@" > "{tocado}.nuevo" && /bin/mv "{tocado}.nuevo" "{tocado}"\n'
+    (programas / nombre).write_text(guion)
+    (programas / nombre).chmod(0o755)
+
+    def llamado():
+        for _ in range(200):
+            if tocado.exists():
+                return tocado.read_text().strip().removeprefix(f"{programas}/")
+            time.sleep(0.02)
+        return None
+
+    return llamado
+
+
 def test_el_sonido_lo_toca_zonda_y_no_el_escritorio(escritorio, programas):
     """Con «No molestar», GNOME calla el sonido de los avisos: el recordatorio no sonaba."""
-    tocado = programas / "tocado"
-    (programas / "paplay").write_text(f'#!/bin/sh\necho "$@" > "{tocado}.nuevo" && /bin/mv "{tocado}.nuevo" "{tocado}"\n')
-    (programas / "paplay").chmod(0o755)
+    llamado = _reproductor(programas, "paplay")
     sistema.avisar("Recordatorio", "Llamar a Marta", sonido=sistema.SONIDO_RECORDATORIO)
-    for _ in range(200):
-        if tocado.exists():
-            break
-        time.sleep(0.02)
-    assert tocado.read_text().strip() == f"--property=media.role=event {sistema.SONIDO_RECORDATORIO}"
+    assert llamado() == f"paplay --property=media.role=event {sistema.SONIDO_RECORDATORIO}"
     assert "sound-file" not in escritorio[0][6]  # si no, sonaría dos veces
+
+
+def test_suena_con_tu_volumen_de_los_sonidos_del_sistema(programas):
+    """pw-play pone el suyo y lo deja guardado para todos los avisos: va después, y con un papel propio."""
+    llamado = _reproductor(programas, "pw-play")
+    _reproductor(programas, "canberra-gtk-play")
+    assert sistema.tocar(sistema.SONIDO_RECORDATORIO)
+    assert llamado() == f"canberra-gtk-play --description=Recordatorio --file {sistema.SONIDO_RECORDATORIO}"
+    (programas / "canberra-gtk-play").unlink()
+    (programas / "tocado").unlink()
+    assert sistema.tocar(sistema.SONIDO_RECORDATORIO)
+    assert llamado() == f"pw-play --media-role=Zonda {sistema.SONIDO_RECORDATORIO}"
 
 
 def test_si_no_hay_con_que_tocarlo_se_lo_pide_al_escritorio(escritorio, programas):
@@ -138,3 +162,18 @@ def test_el_sonido_es_corto_y_no_satura():
         muestras = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
         assert w.getnframes() / w.getframerate() <= 1.5
     assert 8_000 < max(map(abs, muestras)) < 24_000 and abs(muestras[0]) < 50 and abs(muestras[-1]) < 50  # sin chasquidos
+
+
+def test_el_icono_se_mueve_en_el_dock(monkeypatch):
+    """El pedido que entienden el dock de Ubuntu y KDE; en las pruebas no sale nada."""
+    pedidos = []
+    bus = SimpleNamespace(emit_signal=lambda *a: pedidos.append((*a[2:4], a[4].unpack())))
+    monkeypatch.setattr(sistema, "_bus_de_sesion", lambda: bus)
+    monkeypatch.setenv("ZONDA_DIR", "/tmp/otra")
+    sistema.pedir_atencion(True)
+    assert pedidos == []
+    monkeypatch.delenv("ZONDA_DIR")
+    sistema.pedir_atencion(True)
+    assert pedidos == [
+        ("com.canonical.Unity.LauncherEntry", "Update", ("application://ar.zonda.Terminal.desktop", {"urgent": True}))
+    ]

@@ -146,7 +146,7 @@ src/zonda/
   ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
                       explorador, panel_git (ramas e historial en Cambios), notas (Vault),
                       detalle de commit, acciones de git, orden (el mouse en la lista de proyectos),
-                      adhesivas (la columna de notas), zumbido (la ventana que tiembla)
+                      adhesivas (la columna de notas), zumbido (la ventana que tiembla y el ícono del dock)
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
   sonidos/            la campanita de los recordatorios (la arma herramientas/sonido.py)

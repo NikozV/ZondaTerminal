@@ -42,7 +42,7 @@ from zonda.git import ErrorGit, git, git_ok
 from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui.actualizacion import Actualizaciones
-from zonda.ui.adhesivas import ColumnaAdhesivas
+from zonda.ui.adhesivas import PRUEBA_SEG, ColumnaAdhesivas
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte
@@ -411,13 +411,13 @@ class Zonda(Gtk.Application):
             ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
             ("costo_hoy", "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"),
             ("sonido_recordatorios", "Sonido en los recordatorios"),
-            ("zumbido_recordatorios", "Zumbido en los recordatorios (la ventana tiembla)"),
+            ("zumbido_recordatorios", "Zumbido en los recordatorios (tiembla la ventana, o su ícono si estás en otra cosa)"),
         ):
             item = Gtk.CheckMenuItem(label=texto, active=OPCIONES[clave])
             item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
             sub.append(item)
             self.items_opcion[clave] = item
-        probar = Gtk.MenuItem(label="Probar un recordatorio")
+        probar = Gtk.MenuItem(label=f"Probar un recordatorio en {PRUEBA_SEG} segundos")
         probar.connect("activate", lambda *_: self.adhesivas.probar())
         sub.append(probar)
         opciones.set_submenu(sub)

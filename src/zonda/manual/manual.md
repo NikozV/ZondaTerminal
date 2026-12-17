@@ -349,9 +349,12 @@ Escribe directamente en el papel: se guarda solo. <kbd>Esc</kbd> vuelve a la ter
 | Color | Amarillo, rosa, verde, celeste o lila. |
 | Papelera | La borra. Durante unos segundos, abajo, puedes **deshacer**. |
 
-**Cuando llega la hora**, Zonda te manda una notificación del sistema con una campanita y la ventana tiembla un momento, como el zumbido del viejo Messenger (si estaba minimizada, tiembla cuando vuelves). La nota queda con un borde naranja y el botón de arriba dice cuántos recordatorios llegaron. Si es de otro proyecto, aparece primero, en «De otros proyectos», y un clic en su nombre te lleva ahí. Con la campanita eliges **Listo, ya está**, o lo dejas para más tarde.
+**Cuando llega la hora**, Zonda te manda una notificación del sistema con una campanita y la ventana tiembla un momento, como el zumbido del viejo Messenger. Si la tenías minimizada o estabas en otra app, la campanita suena igual y el ícono de Zonda se mueve en el dock hasta que vuelves. La nota queda con un borde naranja y el botón de arriba dice cuántos recordatorios llegaron. Si es de otro proyecto, aparece primero, en «De otros proyectos», y un clic en su nombre te lleva ahí. Con la campanita eliges **Listo, ya está**, o lo dejas para más tarde.
 
-El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Opciones**. Ahí mismo, **Probar un recordatorio** te muestra cómo quedó. Suenan también con «No molestar», como una alarma: en ese modo tu sistema no muestra el cartel del aviso, que queda en su lista. Si apagaste las animaciones del sistema, la ventana no tiembla.
+El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Opciones**. Ahí mismo, **Probar un recordatorio en 5 segundos** te muestra cómo quedó, con tiempo para minimizar Zonda si quieres ver el ícono. La campanita usa el volumen de los sonidos del sistema y suena también con «No molestar», como una alarma: en ese modo no aparece el cartel del aviso, que queda en la lista, y el ícono no se mueve. Si apagaste los sonidos del sistema o sus animaciones, Zonda les hace caso.
+
+> [!note] El ícono que se mueve
+> Funciona con el dock de Ubuntu y con Dash to Dock. Otros escritorios pueden mostrarlo a su manera o no mostrarlo.
 
 > [!info] Con Zonda cerrada no hay avisos
 > Los recordatorios los da Zonda. Si llegó la hora y estaba cerrada, te avisa apenas la abres.
@@ -388,7 +391,7 @@ En ☰ → **Opciones**:
 - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágala: también se borra lo que ya estaba guardado.
 - **Al abrir, volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si la apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
 - **Mostrar arriba el uso de tu plan de Claude.** La barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
-- **Sonido en los recordatorios** y **Zumbido en los recordatorios.** Cómo te avisan las [notas adhesivas](#notas-adhesivas-y-recordatorios). **Probar un recordatorio** muestra uno de ejemplo.
+- **Sonido en los recordatorios** y **Zumbido en los recordatorios.** Cómo te avisan las [notas adhesivas](#notas-adhesivas-y-recordatorios). **Probar un recordatorio en 5 segundos** muestra uno de ejemplo.
 - **Cargar las imágenes de internet en las notas.** Como en Obsidian. Si la apagas, en lugar de cada imagen queda un enlace para verla: así el autor de una nota no se entera de que la abriste.
 
 ## Atajos de teclado
