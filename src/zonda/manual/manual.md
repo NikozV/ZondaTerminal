@@ -22,6 +22,7 @@ Zonda Terminal junta en una sola ventana tus proyectos, cada uno con sus termina
 - [Ramas, commits y guardados aparte](#ramas-commits-y-guardados-aparte)
 - [Conflictos](#conflictos)
 - [Vault](#vault)
+- [Notas adhesivas y recordatorios](#notas-adhesivas-y-recordatorios)
 - [Apariencia](#apariencia)
 - [Opciones](#opciones)
 - [Atajos de teclado](#atajos-de-teclado)
@@ -51,7 +52,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
 - **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
-**La barra de arriba.** Los dos botones de la izquierda muestran u ocultan el **explorador** de archivos y el **Vault** de notas. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
+**La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
 
@@ -328,6 +329,33 @@ Con el botón de dos columnas, las notas quedan **al costado de las terminales**
 
 ![Las notas al costado](img/vault-costado.png)
 
+## Notas adhesivas y recordatorios
+
+Para lo que no te quieres olvidar: papelitos de colores en una columna, a la derecha de la ventana. Se abre y se cierra con el papelito amarillo de arriba a la izquierda o con <kbd>Ctrl+Shift+A</kbd>, y la próxima vez que abras Zonda estará como la dejaste.
+
+![Las notas adhesivas, a la derecha](img/adhesivas.png)
+
+Hay dos grupos, cada uno con su **+** para agregar una:
+
+- **Las del proyecto** que estás viendo. En la lista, un papelito con un número marca qué proyectos tienen notas.
+- **General**: se ven en todos los proyectos.
+
+Escribe directamente en el papel: se guarda solo. <kbd>Esc</kbd> vuelve a la terminal. Al pie de cada nota:
+
+| Botón | Qué hace |
+|---|---|
+| Campanita | Un recordatorio: en 30 minutos, en 1 hora, hoy a las 18:00, mañana a las 9:00, el lunes o el día y la hora que elijas. |
+| Chinche | Pasa la nota del proyecto a General, o de General al proyecto que estás viendo. |
+| Color | Amarillo, rosa, verde, celeste o lila. |
+| Papelera | La borra. Durante unos segundos, abajo, puedes **deshacer**. |
+
+**Cuando llega la hora**, Zonda te manda una notificación del sistema, la nota queda con un borde naranja y el botón de arriba dice cuántos recordatorios llegaron. Si es de otro proyecto, aparece primero, en «De otros proyectos», y un clic en su nombre te lleva ahí. Con la campanita eliges **Listo, ya está**, o lo dejas para más tarde.
+
+> [!info] Con Zonda cerrada no hay avisos
+> Los recordatorios los da Zonda. Si llegó la hora y estaba cerrada, te avisa apenas la abres.
+
+Si quitas un proyecto de Zonda, sus notas no se borran: pasan a verse en General, con el nombre del proyecto.
+
 ## Apariencia
 
 Hay seis temas, cada uno en modo oscuro y claro. El tema se elige en ☰ → **Tema**; el botón ☀ de arriba pasa de oscuro a claro y vuelve.
@@ -381,6 +409,7 @@ También están en ☰ → **Atajos de teclado**.
 | Clic derecho en la terminal | Copiar, pegar y tus comandos personalizados |
 | <kbd>Ctrl+Shift+L</kbd> | Mostrar / ocultar el explorador |
 | <kbd>Ctrl+Shift+M</kbd> | Vault |
+| <kbd>Ctrl+Shift+A</kbd> | Notas adhesivas y recordatorios |
 | <kbd>Ctrl+Shift+S</kbd> | Pasar a la siguiente sesión |
 | <kbd>Ctrl+RePág</kbd> / <kbd>AvPág</kbd> | Proyecto anterior / siguiente |
 | <kbd>Ctrl+Shift+RePág</kbd> / <kbd>AvPág</kbd> | Subir / bajar el proyecto en la lista |
@@ -397,6 +426,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
+| `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
 | `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
