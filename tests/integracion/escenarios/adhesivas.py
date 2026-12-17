@@ -66,7 +66,9 @@ def pasos(e):
     app.lista.select_row(web.fila)
     e.seccion("Al abrir, con la columna cerrada")
     e.esperar(avisos, "avisa lo que venció con Zonda cerrada", 5)
-    e.verificar(avisos() == ["Recordatorio · web | Avisar a Marta"], "una vez, con el proyecto y el texto", avisos())
+    e.verificar(
+        avisos() == ["Recordatorio · web | Avisar a Marta | recordatorio.wav"], "una vez, con su texto y su sonido", avisos()
+    )
     e.verificar(not columna.caja.get_visible(), "la columna no se abre sola")
     e.verificar(columna.cuenta.get_visible() and columna.cuenta.get_text() == "1", "el botón dice cuántos llegaron")
     marcas = [(p.nombre, p.marca_notas.get_visible(), p.lbl_notas.get_text()) for p in app.proyectos]

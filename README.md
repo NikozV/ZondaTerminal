@@ -33,7 +33,7 @@ el viento de la cordillera.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
   renombrar y mover arreglando los enlaces, buscar.
 - **Notas adhesivas** de colores en una columna a la derecha, del proyecto o generales, con recordatorios que avisan
-  en el escritorio.
+  en el escritorio, con una campanita y un zumbido como el del viejo Messenger (se apagan en ☰ → **Opciones**).
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
 - **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
@@ -146,9 +146,10 @@ src/zonda/
   ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
                       explorador, panel_git (ramas e historial en Cambios), notas (Vault),
                       detalle de commit, acciones de git, orden (el mouse en la lista de proyectos),
-                      adhesivas (la columna de notas)
+                      adhesivas (la columna de notas), zumbido (la ventana que tiembla)
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
+  sonidos/            la campanita de los recordatorios (la arma herramientas/sonido.py)
   manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf
 herramientas/manual/  genera las capturas (con datos de demo) y el PDF del manual
 tests/
