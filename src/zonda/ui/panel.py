@@ -330,15 +330,20 @@ class Panel:
         return False
 
     def _cuenta_inicial(self, datos):
-        """Con qué cuenta de Claude Code corre (cuentas.py). Se guarda con el panel: su conversación vive en la carpeta
+        """Con qué cuenta de su agente corre (cuentas.py). Se guarda con el panel: su conversación vive en la carpeta
         de esa cuenta, aunque después cambies la del proyecto."""
-        if self.agente != "claude":
+        if not self.agente:
             return None
         if "cuenta" in datos:
             return datos["cuenta"] if isinstance(datos["cuenta"], str) and datos["cuenta"] else None
         if datos.get("sesion") or datos.get("claude_session"):
             return None  # una conversación de antes de elegir cuenta: es de la carpeta de siempre
-        return self.proyecto.cuenta
+        # La del proyecto es de su agente: un Codex abierto al lado de un proyecto de Claude usa la de siempre
+        return self.proyecto.cuenta if self.agente == self.proyecto.agente else None
+
+    def carpeta_cuenta(self):
+        """La carpeta de su cuenta, o None si usa la de siempre."""
+        return cuentas.carpeta(self.cuenta, agente=self.agente)
 
     def nombrar_agente(self):
         """Los ítems «Claude al lado / abajo» del menú dicen el agente del proyecto."""
@@ -348,7 +353,8 @@ class Panel:
 
     def actualizar_cabecera(self):
         if self.tipo == "agente":
-            nombre = f"{AGENTES[self.agente]['glifo']} {cuentas.nombre(self.cuenta) or AGENTES[self.agente]['nombre']}"
+            nombre = cuentas.nombre(self.cuenta, agente=self.agente) or AGENTES[self.agente]["nombre"]
+            nombre = f"{AGENTES[self.agente]['glifo']} {nombre}"
         else:
             nombre = "terminal" if self.tipo == "terminal" else self.cmd
         carpeta = bonita(self.cwd_actual())
@@ -393,7 +399,7 @@ class Panel:
                 resto + " -c " + shlex.quote("notify=" + json.dumps([sys.executable, str(config.SCRIPT), "--hook", "codex"]))
             )
             prompt = f" {shlex.quote(inicial)}" if inicial else ""
-            if sid and conversacion_codex(sid):
+            if sid and conversacion_codex(sid, self.carpeta_cuenta()):
                 return f"{exe} resume{opciones} {shlex.quote(sid)}{prompt}"
             if self.continuar and not inicial:
                 return f"{exe} resume --last{opciones}"  # si no había ninguna ahí, empieza una nueva
@@ -428,12 +434,12 @@ class Panel:
         ruta = self.proyecto.ruta
         cwd = self.cwd if os.path.isdir(self.cwd) else (ruta if os.path.isdir(ruta) else str(HOME))
         env = [f"ZONDA_PANE={self.id}", f"ZONDA_PROYECTO={self.proyecto.clave}", f"ZONDA_DIR={DIR}"]
+        if self.agente:
+            env += [f"{k}={v}" for k, v in cuentas.entorno(self.cuenta, agente=self.agente).items()]
         if self.agente == "gemini":
             env.append(f"GEMINI_CLI_SYSTEM_SETTINGS_PATH={GEMINI_SETTINGS}")
-        elif self.agente == "codex" and notify_codex_original():
-            env.append("ZONDA_NOTIFY_CODEX=" + json.dumps(notify_codex_original()))
-        elif self.agente == "claude":
-            env += [f"{k}={v}" for k, v in cuentas.entorno(self.cuenta).items()]
+        elif self.agente == "codex" and notify_codex_original(self.carpeta_cuenta()):
+            env.append("ZONDA_NOTIFY_CODEX=" + json.dumps(notify_codex_original(self.carpeta_cuenta())))
         self.terminado = False
         self.inicio = time.time()
         self.term.spawn_async(
@@ -606,7 +612,7 @@ class Panel:
             "transcript": self.transcript,
             "continuar": self.continuar,
             "inicial": self.inicial,
-            **({"cuenta": self.cuenta} if self.agente == "claude" else {}),  # None también: la de siempre, a propósito
+            **({"cuenta": self.cuenta} if self.agente else {}),  # None también: la de siempre, a propósito
         }
 
     def agente_vivo(self):

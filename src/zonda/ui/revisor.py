@@ -532,7 +532,7 @@ class Revisor:
             self.mensaje.grab_focus()
 
         argv, entrada = pedido_agente(agente, prompt)
-        entorno = cuentas.entorno(self.p.cuenta)  # la cuenta de Claude del proyecto, si eligió una
+        entorno = cuentas.entorno(self.p.cuenta, agente=agente)  # la cuenta del agente del proyecto, si eligió una
         self.app.correr(carpeta_pedidos(), argv, fin, entrada=entrada, solo_stdout=True, extra_env=entorno)
 
     # --- datos de git ---

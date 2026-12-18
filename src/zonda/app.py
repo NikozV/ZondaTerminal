@@ -690,7 +690,7 @@ class Zonda(Gtk.Application):
         nombre = Gtk.Entry(activates_default=True, placeholder_text="mi-proyecto")
         claude = Gtk.CheckButton(label="Un agente:", active=True)
         cual = Gtk.ComboBoxText()
-        for ident, texto in opciones_agente():  # Claude Code suma una opción por cada cuenta (cuentas.py)
+        for ident, texto in opciones_agente():  # cada agente suma una opción por cada cuenta suya (cuentas.py)
             cual.append(ident, texto + ("" if ruta_agente(cuentas.separar(ident)[0]) else "  (no instalado)"))
         cual.set_active_id(AGENTE["defecto"])
         claude.connect("toggled", lambda b: cual.set_sensitive(b.get_active()))

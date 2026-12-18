@@ -1,7 +1,8 @@
-"""Cuentas de Claude Code: cuentas.json, qué variable le toca a cada panel y las opciones del menú de agente."""
+"""Cuentas de los agentes: cuentas.json, qué variable le toca a cada panel y las opciones del menú de agente."""
 
 import json
 from datetime import date, datetime
+from pathlib import Path
 
 import pytest
 
@@ -38,7 +39,7 @@ def test_carga_las_cuentas_en_orden_con_la_carpeta_completa(archivo):
     lista = cuentas.cargar()
     assert [c["id"] for c in lista] == ["trabajo", "personal"]
     assert lista[0]["dir"].endswith("/.claude") and not lista[0]["dir"].startswith("~")
-    assert lista[1] == {"id": "personal", "nombre": "Claude - Personal", "dir": "/datos/claude-personal"}
+    assert lista[1] == {"id": "personal", "nombre": "Claude - Personal", "dir": "/datos/claude-personal", "agente": "claude"}
 
 
 def test_salta_las_cuentas_mal_escritas_y_las_repetidas(archivo):
@@ -52,11 +53,12 @@ def test_salta_las_cuentas_mal_escritas_y_las_repetidas(archivo):
                 {"id": "relativa", "dir": "carpeta/suelta"},
                 {"id": "sin-carpeta"},
                 {"id": "bien", "dir": "/otra"},
+                {"id": "copiloto", "dir": "/d", "agente": "copilot"},  # un agente que Zonda no conoce
                 "trabajo",
             ]
         },
     )
-    assert cuentas.cargar() == [{"id": "bien", "nombre": "bien", "dir": "/a"}]
+    assert cuentas.cargar() == [{"id": "bien", "nombre": "bien", "dir": "/a", "agente": "claude"}]
 
 
 def test_el_entorno_de_cada_cuenta(archivo):
@@ -65,6 +67,29 @@ def test_el_entorno_de_cada_cuenta(archivo):
     assert cuentas.entorno(None) == {}  # la de siempre
     assert cuentas.entorno("borrada") == {}  # una cuenta que ya no está en el archivo: la de siempre
     assert cuentas.nombre("trabajo") == "Claude - Trabajo" and cuentas.nombre("borrada") is None
+
+
+def test_cada_agente_con_su_variable_y_su_carpeta(archivo, tmp_path):
+    codex, gemini = tmp_path / "codex-trabajo", tmp_path / "gemini-casa"
+    escribir(
+        archivo,
+        {
+            "cuentas": [
+                *CUENTAS,
+                {"id": "codex-trabajo", "nombre": "Codex - Trabajo", "agente": "codex", "dir": str(codex)},
+                {"id": "gemini-casa", "nombre": "Gemini - Casa", "agente": "gemini", "dir": str(gemini)},
+            ]
+        },
+    )
+    assert cuentas.entorno("codex-trabajo", agente="codex") == {"CODEX_HOME": str(codex)}
+    assert cuentas.entorno("gemini-casa", agente="gemini") == {"GEMINI_CLI_HOME": str(gemini)}
+    # Codex no arranca con un CODEX_HOME que no existe: la carpeta se crea, solo para ti
+    assert codex.is_dir() and codex.stat().st_mode & 0o777 == 0o700
+    assert cuentas.carpeta("codex-trabajo", agente="codex") == codex
+    # La cuenta de otro agente no vale: un Codex con una cuenta de Claude usa la carpeta de siempre
+    assert cuentas.entorno("personal", agente="codex") == {} and cuentas.nombre("codex-trabajo", agente="claude") is None
+    assert [c["id"] for c in cuentas.de("codex")] == ["codex-trabajo"]
+    assert cuentas.carpetas() == [Path(CUENTAS[0]["dir"]).expanduser(), Path("/datos/claude-personal")]  # solo Claude
 
 
 def test_las_opciones_del_menu_de_agente(archivo):
@@ -77,6 +102,24 @@ def test_las_opciones_del_menu_de_agente(archivo):
         ("claude@personal", "Claude - Personal"),
     ]
     assert [i for i, _ in opciones[3:]] == ["codex", "gemini"]
+    escribir(
+        archivo,
+        {
+            "cuentas": [
+                {"id": "casa", "nombre": "Gemini - Casa", "agente": "gemini", "dir": "/g"},
+                {"id": "trabajo", "nombre": "Codex - Trabajo", "agente": "codex", "dir": "/c"},
+                CUENTAS[1],
+            ]
+        },
+    )
+    assert [i for i, _ in agentes.opciones_agente()] == [
+        "claude",
+        "claude@personal",
+        "codex",
+        "codex@trabajo",
+        "gemini",
+        "gemini@casa",
+    ]  # cada cuenta debajo de su agente
 
 
 def test_separar_y_armar_la_opcion():
@@ -124,7 +167,9 @@ def test_el_nombre_corto_para_el_boton_compacto():
         {"id": "empresa", "nombre": "Claude Code (Empresa)", "dir": "/c"},
         {"id": "solo", "nombre": "Claude", "dir": "/d"},
         {"id": "larga", "nombre": "Claude: Cliente Muy Importante", "dir": "/e"},
+        {"id": "codex", "nombre": "Codex CLI (Oficina)", "dir": "/f", "agente": "codex"},
+        {"id": "gemini", "nombre": "Gemini - Casa", "dir": "/g", "agente": "gemini"},
     ]
     cortos = [cuentas.corto(c["id"], lista) for c in lista]
-    assert cortos == ["Personal", "Trabajo", "Empresa", "solo", "Cliente Muy…"]
+    assert cortos == ["Personal", "Trabajo", "Empresa", "solo", "Cliente Muy…", "Oficina", "Casa"]
     assert cuentas.corto(None, lista) is None and cuentas.corto("borrada", lista) is None

@@ -96,9 +96,9 @@ class UsoDelPlan:
 
     # --- cuentas y lectura ---
     def _cuentas(self):
-        """La cuenta de siempre y las de cuentas.json, sin repetir carpetas."""
+        """La cuenta de siempre y las de Claude de cuentas.json, sin repetir carpetas."""
         lista = [(None, "Claude Code", uso.carpeta_por_defecto())]
-        for c in cuentas.cargar():
+        for c in cuentas.de("claude"):
             if all(str(carpeta) != c["dir"] for _i, _n, carpeta in lista):
                 lista.append((c["id"], c["nombre"], c["dir"]))
         return lista

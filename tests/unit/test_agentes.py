@@ -36,6 +36,11 @@ def test_conversacion_codex_guardada(tmp_path, monkeypatch):
     assert a.conversacion_codex(sid)
     assert not a.conversacion_codex("01a23cfb-0000-0000-0000-000000000000")
     assert not a.conversacion_codex("../../algo")  # nada de rutas raras
+    otra = tmp_path / "otra-cuenta"
+    assert not a.conversacion_codex(sid, otra)  # la conversación es de la cuenta en cuya carpeta quedó
+    (otra / "sessions" / "2026" / "12" / "04").mkdir(parents=True)
+    (otra / "sessions" / "2026" / "12" / "04" / f"rollout-2026-12-04T09-00-00-{sid}.jsonl").write_text("{}")
+    assert a.conversacion_codex(sid, otra)
 
 
 def test_notify_original_de_codex(tmp_path, monkeypatch):
@@ -43,6 +48,11 @@ def test_notify_original_de_codex(tmp_path, monkeypatch):
     assert a.notify_codex_original() is None
     (tmp_path / "config.toml").write_text('notify = ["notify-send", "Codex"]\n')
     assert a.notify_codex_original() == ["notify-send", "Codex"]
+    otra = tmp_path / "otra-cuenta"
+    otra.mkdir()
+    assert a.notify_codex_original(otra) is None  # cada cuenta tiene su config.toml
+    (otra / "config.toml").write_text('notify = ["mi-aviso"]\n')
+    assert a.notify_codex_original(otra) == ["mi-aviso"]
 
 
 def test_settings_de_gemini_suman_hooks_sin_perder_los_del_sistema(tmp_path, monkeypatch):
