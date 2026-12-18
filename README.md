@@ -11,6 +11,8 @@ paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta
 Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
 el viento de la cordillera.
 
+**Página web:** https://nikozv.github.io/ZondaTerminal/ (qué es, cómo se ve y cómo instalarla).
+
 ## Qué hace
 
 - **Proyectos y tareas.** Cada proyecto tiene sus paneles (terminales, agentes o comandos como `npm run dev`),
