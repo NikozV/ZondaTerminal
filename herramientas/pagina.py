@@ -53,9 +53,11 @@ def novedades_de(numero):
         partes.append("      <ul>" + "".join(f"\n        <li>{linea(x)}</li>" for x in lineas) + "\n      </ul>")
     titulo, lineas = seccion.grupos[0]
     negrita = re.match(r"\*\*(.+?)[.:]?\*\*", lineas[0])
-    destacado = (
-        f"Nuevo en la {numero}: {negrita.group(1).lower()}" if titulo == "Nuevo" and negrita else f"Lo nuevo de la {numero}"
-    )
+    if titulo == "Nuevo" and negrita:
+        # Solo la primera letra va en minúscula: «Varias cuentas de Codex» → «varias cuentas de Codex», no «codex»
+        destacado = f"Nuevo en la {numero}: {negrita.group(1)[:1].lower()}{negrita.group(1)[1:]}"
+    else:
+        destacado = f"Lo nuevo de la {numero}"
     return seccion.fecha, "\n".join(partes), html.escape(destacado)
 
 
