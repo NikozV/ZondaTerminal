@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zonda · tus proyectos y sus agentes, en una sola ventana</title>
+  <meta name="description" content="Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Gratis y de código abierto, para Linux.">
+  <meta property="og:title" content="Zonda">
+  <meta property="og:description" content="Tus proyectos, cada uno con sus terminales y su agente de código, en una sola ventana. Para Linux, gratis y de código abierto.">
+  <meta property="og:image" content="{{URL}}img/ventana.png">
+  <meta property="og:url" content="{{URL}}">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#121019">
+  <link rel="icon" href="img/zonda.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="barra">
+  <a class="marca" href="#arriba"><img src="img/zonda.svg" alt="" width="28" height="28"> Zonda</a>
+  <nav>
+    <a href="#que-hace">Qué hace</a>
+    <a href="#instalar">Instalar</a>
+    <a href="#novedades">Novedades</a>
+    <a href="{{REPO}}" class="nav-github">GitHub</a>
+  </nav>
+</header>
+
+<main id="arriba">
+
+  <section class="portada">
+    <svg class="viento" viewBox="0 0 1440 640" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="rafaga" x1="0" x2="1">
+          <stop offset="0" stop-color="#a78bfa" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#a78bfa" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#dcdde3" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="r1" d="M-200 150 C 150 90, 380 210, 700 150 S 1200 90, 1640 160"/>
+      <path class="r2" d="M-200 260 C 200 220, 450 320, 780 255 S 1250 200, 1640 270"/>
+      <path class="r3" d="M-200 360 C 120 330, 420 410, 720 360 S 1180 300, 1640 370"/>
+      <path class="r4" d="M-200 210 C 260 180, 520 260, 840 205 S 1300 150, 1640 215"/>
+    </svg>
+    <svg class="cordillera" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <path class="lejos" d="M0 220V120l90-44 70 30 110-78 95 62 80-36 120 70 95-58 85 40 110-86 100 70 90-30 120 64 95-44 90 38 100-52V220Z"/>
+      <path class="cerca" d="M0 220V168l120-38 90 26 130-60 110 52 95-24 140 48 100-40 120 34 110-50 115 44 95-18 115 30V220Z"/>
+    </svg>
+
+    <div class="portada-texto">
+      <a class="etiqueta" href="#novedades">{{DESTACADO}} →</a>
+      <h1>Tus proyectos y sus agentes,<br><span>en una sola ventana.</span></h1>
+      <p class="bajada">Zonda junta cada proyecto con sus terminales y su agente de código: Claude Code, Codex o Gemini CLI.
+        Cierra, apaga la PC, vuelve otro día: cada proyecto está como lo dejaste y cada agente sigue su conversación.</p>
+      <div class="botones">
+        <a class="boton principal" href="#instalar">Instalar en Linux</a>
+        <a class="boton" href="{{REPO}}">Ver el código en GitHub</a>
+      </div>
+      <p class="chico">Gratis y de código abierto · Versión {{VERSION}}</p>
+    </div>
+
+    <figure class="captura-portada">
+      <img src="img/ventana.png" alt="La ventana de Zonda: a la izquierda los proyectos, al centro el agente y la terminal de cada uno" width="1492" height="958">
+    </figure>
+  </section>
+
+  <section class="agentes">
+    <p>Funciona con</p>
+    <ul>
+      <li>Claude Code</li>
+      <li>Codex CLI</li>
+      <li>Gemini CLI</li>
+      <li>tu terminal de siempre</li>
+    </ul>
+  </section>
+
+  <section id="que-hace" class="seccion">
+    <header class="titulo-seccion">
+      <h2>Todo lo de un proyecto, a mano</h2>
+      <p>Las terminales, el agente, git y tus notas, juntos. Sin saltar entre diez ventanas.</p>
+    </header>
+
+    <article class="funcion">
+      <div class="funcion-texto">
+        <span class="numero">01</span>
+        <h3>Varios agentes a la vez, sin pisarse</h3>
+        <p>Cada <strong>tarea</strong> es un <code>git worktree</code> con su rama, su agente y su terminal. Mientras uno arregla el login, otro escribe las pruebas.
+          Al terminar, la fusionas y se borra sola.</p>
+        <ul class="puntos">
+          <li>Ves quién está trabajando, quién terminó y quién te pide permiso.</li>
+          <li>Te avisa en el escritorio cuando un agente te espera.</li>
+          <li>Ves cuánto contexto lleva cada agente y cuánto de tu plan de Claude usaste.</li>
+        </ul>
+      </div>
+      <a class="funcion-foto" href="img/tarea.png"><img src="img/tarea.png" alt="Una tarea abierta: su rama, su agente y su terminal" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion al-reves">
+      <div class="funcion-texto">
+        <span class="numero">02</span>
+        <h3>Todo git, sin salir</h3>
+        <p>Revisas lo que cambió el agente línea por línea y le dejas comentarios que le llegan como un mensaje. El commit, con el
+          mensaje escrito por el agente si quieres.</p>
+        <ul class="puntos">
+          <li>Ramas e historial como grafo, cada rama en su color.</li>
+          <li>Cherry-pick, revert, tags, stash y conflictos resueltos parte por parte.</li>
+          <li>«Explícame este commit» con un clic.</li>
+        </ul>
+      </div>
+      <a class="funcion-foto" href="img/cambios.png"><img src="img/cambios.png" alt="Cambios: el diff con comentarios y, a la derecha, las ramas y el historial" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion">
+      <div class="funcion-texto">
+        <span class="numero">03</span>
+        <h3>Tus notas, al lado</h3>
+        <p>Lees y editas tus notas en Markdown con formato: enlaces entre notas, tablas que se arman solas, tareas y avisos. Renombras o
+          mueves una nota y los enlaces se arreglan solos.</p>
+      </div>
+      <a class="funcion-foto" href="img/vault.png"><img src="img/vault.png" alt="Una nota abierta dentro de Zonda, con una tabla que se arma sola" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion al-reves">
+      <div class="funcion-texto">
+        <span class="numero">04</span>
+        <h3>Notas adhesivas que te avisan</h3>
+        <p>Papelitos de colores para cada proyecto, o generales. Ponle un recordatorio y a la hora te avisa con una campanita y la
+          ventana tiembla, como en los chats de antes.</p>
+      </div>
+      <a class="funcion-foto" href="img/adhesivas.png"><img src="img/adhesivas.png" alt="La columna de notas adhesivas, con un recordatorio que llegó" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion">
+      <div class="funcion-texto">
+        <span class="numero">05</span>
+        <h3>A tu gusto, hasta lo retro</h3>
+        <p>Rústico y Brisa para todos los días, y cuatro con nostalgia de las pantallas de antes: Solaris, Fósforo, Ámbar y Turbo. Todos en claro
+          y en oscuro.</p>
+      </div>
+      <a class="funcion-foto" href="img/temas-retro.png"><img src="img/temas-retro.png" alt="Los temas retro: Solaris, Fósforo, Ámbar y Turbo" loading="lazy" width="1508" height="974"></a>
+    </article>
+  </section>
+
+  <section class="seccion">
+    <header class="titulo-seccion">
+      <h2>Y además</h2>
+    </header>
+    <div class="grilla">
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
+        <h4>La sesión se guarda sola</h4>
+        <p>Paneles, carpetas, conversaciones y lo que había en cada terminal. Aunque apagues la PC.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>
+        <h4>Sesiones</h4>
+        <p>«Trabajo», «Personal»… Cada una con sus proyectos, y lo de las otras sigue corriendo.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="9" r="3.2"/><path d="M2.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M11 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/></svg>
+        <h4>Varias cuentas</h4>
+        <p>La del trabajo y la personal, de Claude, Codex o Gemini: cada proyecto usa la suya.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m7 10 3 2-3 2M12 15h5"/></svg>
+        <h4>Comandos guardados</h4>
+        <p>Clic derecho en una terminal y se escriben solos. Si usabas Terminator, se traen los tuyos.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>
+        <h4>Explorador y visor</h4>
+        <p>Tus archivos con los colores de git, y al costado el código con colores o el Markdown con formato.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        <h4>Se actualiza sola</h4>
+        <p>Te avisa cuando hay una versión nueva, la instala con un clic y te cuenta qué cambió.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="instalar" class="seccion instalar">
+    <header class="titulo-seccion">
+      <h2>Instalar</h2>
+      <p>Dos versiones, que pueden convivir. En una terminal, copia y pega:</p>
+    </header>
+
+    <div class="versiones">
+      <div class="version">
+        <div class="version-cabeza">
+          <img src="img/zonda.svg" alt="" width="56" height="56">
+          <div>
+            <h3>Zonda <span class="sello">Recomendada</span></h3>
+            <p>La estable, para todos los días · {{VERSION}}</p>
+          </div>
+        </div>
+        <div class="comando">
+          <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+          <pre><code>git clone \
+<span class="sangria">    </span>https://github.com/<wbr>NikozV/<wbr>ZondaTerminal.git zonda
+cd zonda &amp;&amp; ./instalar.sh</code></pre>
+        </div>
+        <ul class="puntos">
+          <li>Recibe cada versión cuando se publica, ya probada en la Beta.</li>
+          <li>Te avisa y se actualiza con un clic.</li>
+        </ul>
+      </div>
+
+      <div class="version beta">
+        <div class="version-cabeza">
+          <img src="img/zonda-beta.svg" alt="" width="56" height="56">
+          <div>
+            <h3>Zonda Beta</h3>
+            <p>Lo nuevo, antes que nadie</p>
+          </div>
+        </div>
+        <div class="comando">
+          <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+          <pre><code>git clone -b develop \
+<span class="sangria">    </span>https://github.com/<wbr>NikozV/<wbr>ZondaTerminal.git zonda-beta
+cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
+        </div>
+        <ul class="puntos">
+          <li>Le llega cada cambio apenas se sube: puede tener algún detalle.</li>
+          <li>Se instala al lado de la estable, con sus datos aparte. La primera vez te ofrece traer tus proyectos.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="requisitos">
+      <div>
+        <h4>Qué necesitas</h4>
+        <p>Linux con Python 3.11 o más nuevo y git. El instalador revisa lo demás (GTK 3, VTE) y, si falta algo, te dice qué es y te
+          ofrece instalarlo: es lo único para lo que usa <code>sudo</code>, y te pregunta antes.</p>
+      </div>
+      <div>
+        <h4>Dónde anda</h4>
+        <p>Probada en Ubuntu con GNOME. También anda en KDE Plasma, XFCE y otros escritorios.</p>
+      </div>
+      <div>
+        <h4>Y después</h4>
+        <p>Búscala como «Zonda» en tus aplicaciones, o escribe <code>zonda</code>. La carpeta que bajaste se puede borrar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="novedades" class="seccion">
+    <header class="titulo-seccion">
+      <h2>Novedades</h2>
+      <p>Lo que trae la versión {{VERSION}}, del {{FECHA}}.</p>
+    </header>
+    <div class="novedades">
+{{NOVEDADES}}
+    </div>
+    <p class="mas"><a href="{{REPO}}/blob/main/src/zonda/novedades.md">Todas las novedades →</a></p>
+  </section>
+
+  <section class="seccion preguntas">
+    <header class="titulo-seccion">
+      <h2>Preguntas</h2>
+    </header>
+    <details>
+      <summary>¿Cuánto cuesta?</summary>
+      <p>Nada. Zonda es de código abierto, con licencia MIT. Los agentes (Claude Code, Codex, Gemini CLI) usan tu propia cuenta de
+        cada uno.</p>
+    </details>
+    <details>
+      <summary>¿Necesito Claude Code?</summary>
+      <p>No. Sin agentes, Zonda igual te sirve para tus terminales, git y notas. Si eliges un agente que no tienes instalado, te dice
+        cómo instalarlo.</p>
+    </details>
+    <details>
+      <summary>¿Anda en Mac o en Windows?</summary>
+      <p>Por ahora, solo en Linux.</p>
+    </details>
+    <details>
+      <summary>¿Dónde quedan mis datos?</summary>
+      <p>En tu PC, en <code>~/.config/zonda</code>. Zonda no tiene servidores ni cuentas propias. Solo se conecta a GitHub, para
+        buscar versiones nuevas; a Anthropic, si usas Claude, para mostrarte el uso de tu plan; y a las imágenes de internet que
+        tengan tus notas. Las dos últimas se apagan en ☰ → Opciones.</p>
+    </details>
+    <details>
+      <summary>¿Por qué «Zonda»?</summary>
+      <p>El zonda es el viento de la cordillera. Antes se llamó Orquesta y después Zonda Terminal; hoy hace bastante más que una
+        terminal.</p>
+    </details>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <img src="img/zonda.svg" alt="" width="36" height="36">
+  <p>Zonda · <a href="{{REPO}}/blob/main/LICENSE">MIT</a> © 2026 Vassallo Nicolás</p>
+  <p class="pie-enlaces">
+    <a href="{{REPO}}">GitHub</a>
+    <a href="{{REPO}}/blob/main/src/zonda/manual/manual.md">Manual de uso</a>
+    <a href="{{REPO}}/issues">Contar un problema</a>
+  </p>
+</footer>
+
+<script src="pagina.js"></script>
+</body>
+</html>

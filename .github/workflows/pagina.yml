@@ -1,0 +1,43 @@
+# La página web (https://nikozv.github.io/ZondaTerminal/): se arma con herramientas/pagina.py y se publica en GitHub
+# Pages con cada versión, al subir su tag vX.Y.Z. Así muestra siempre la última publicada y sus novedades, no lo que
+# está en develop. También se puede correr a mano (Actions → Página → Run workflow), eligiendo el tag de la versión.
+#
+# Para que ande, una sola vez en GitHub:
+#   - Settings → Pages: fuente «GitHub Actions».
+#   - Settings → Environments → github-pages: que deje desplegar los tags «v*» (al crearlo, GitHub permite solo la
+#     rama principal, y el despliegue de un tag falla con «not allowed to deploy … due to environment protection rules»).
+name: Página
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write # publicar en Pages
+  id-token: write # deploy-pages se identifica con un token de GitHub
+
+# Una publicación a la vez. Si llega otra, la que está en curso termina: cortarla dejaría la página a medio cambiar.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Armar y publicar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      # Solo Python, el que trae la máquina: el armador no usa GTK ni nada de afuera
+      - name: Armar la página
+        run: python3 herramientas/pagina.py "$RUNNER_TEMP/sitio"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4

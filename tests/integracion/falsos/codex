@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Codex CLI falso: anota cómo lo llamaron y con qué cuenta, y responde los pedidos de una vez (exec).
+
+Como el de verdad, no arranca si CODEX_HOME apunta a una carpeta que no existe."""
+import os
+import sys
+
+hogar = os.environ.get("CODEX_HOME")
+if hogar and not os.path.isdir(hogar):
+    print(f"Error: CODEX_HOME points to {hogar!r}, but that path does not exist", file=sys.stderr)
+    sys.exit(1)
+with open(os.environ["FAKE_OUT"], "a") as f:
+    f.write("CODEX " + " ".join(sys.argv[1:])[:300].replace("\n", "⏎") + "\n")
+    if hogar:  # con qué cuenta (cuentas.py)
+        f.write("CUENTA-CODEX " + hogar + "\n")
+    f.flush()
+    if sys.argv[1:2] == ["exec"]:
+        sys.stdin.read()
+        print("feat: mensaje de codex falso")
+        sys.exit(0)
+    for linea in sys.stdin:
+        f.write("RECIBE " + linea)
+        f.flush()

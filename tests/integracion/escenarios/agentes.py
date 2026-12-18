@@ -199,6 +199,81 @@ def pasos(e):
     p.boton_agente._compacto = False
     vestir_boton(p.boton_agente)
 
+    e.seccion("Cuentas de Codex y de Gemini")
+    carpeta_codex = os.path.join(os.environ["ZONDA_DIR"], "codex-trabajo")  # todavía no existe
+    carpeta_gemini = os.path.join(os.environ["ZONDA_DIR"], "gemini-casa")
+    config.escribir_json(
+        config.DIR / "cuentas.json",
+        {
+            "version": 1,
+            "cuentas": [
+                {"id": "personal", "nombre": "Claude - Personal", "dir": carpeta_personal},
+                {"id": "trabajo", "nombre": "Codex - Trabajo", "agente": "codex", "dir": carpeta_codex},
+                {"id": "casa", "nombre": "Gemini - Casa", "agente": "gemini", "dir": carpeta_gemini},
+            ],
+        },
+    )
+    p._menu_agente(p.boton_agente)
+    e.bombear(0.2)
+    radios = [i.get_label() for i in p.menu_agente.get_children() if isinstance(i, Gtk.RadioMenuItem)]
+    p.menu_agente.popdown()
+    esperado = ["Claude Code", "Claude - Personal", "Codex CLI", "Codex - Trabajo", "Gemini CLI", "Gemini - Casa"]
+    e.verificar(radios == esperado, "el menú ofrece cada cuenta debajo de su agente", radios)
+    p.elegir_agente("codex", "trabajo")
+    e.bombear(0.2)
+    guardado = config.leer_json(config.PROYECTOS, {})["proyectos"][0]
+    e.verificar(
+        p.boton_agente.get_label() == "Codex - Trabajo"
+        and (guardado.get("agente"), guardado.get("cuenta")) == ("codex", "trabajo"),
+        "elegir una cuenta de Codex se ve y se guarda",
+        guardado,
+    )
+    p.boton_agente._compacto = True
+    vestir_boton(p.boton_agente)
+    visible = p.boton_agente.get_child().get_text()
+    e.verificar(visible == "◎ Trabajo", "con el botón compacto también", visible)
+    p.boton_agente._compacto = False
+    vestir_boton(p.boton_agente)
+    cx = p.agregar_panel("codex", "h")
+    e.esperar(lambda: f"CUENTA-CODEX {carpeta_codex}" in registro(), "Codex arranca con la carpeta de la cuenta")
+    e.verificar(
+        f"CODEX_HOME={carpeta_codex}" in entorno_de(cx.pid) and os.stat(carpeta_codex).st_mode & 0o777 == 0o700,
+        "la carpeta se crea antes (Codex no arranca con una que no existe), solo para ti",
+    )
+    e.verificar(
+        cx.a_dict().get("cuenta") == "trabajo" and "Codex - Trabajo" in cx.titulo.get_text(),
+        "la recuerda para retomar, y su cabecera la dice",
+        (cx.a_dict(), cx.titulo.get_text()),
+    )
+    antes = registro().count(f"CUENTA-CODEX {carpeta_codex}")
+    p.mostrar_vista("cambios")
+    rv.mensaje.get_buffer().set_text("")
+    rv.generar_mensaje()
+    e.esperar(lambda: "codex falso" in rv._texto_mensaje(), "Codex escribe el mensaje de commit")
+    e.verificar(registro().count(f"CUENTA-CODEX {carpeta_codex}") > antes, "con la misma cuenta")
+    p.mostrar_vista("terminales")
+    p._menu_agente(p.boton_agente)  # ahora el proyecto es de Codex: ofrece abrir Claude una vez
+    e.bombear(0.2)
+    otro = next(i for i in p.menu_agente.get_children() if (i.get_label() or "").startswith("Abrir Claude al lado"))
+    p.menu_agente.popdown()
+    n = len(p.paneles)
+    otro.activate()
+    e.esperar(lambda: len(p.paneles) > n and p.paneles[-1].pid, "«Abrir Claude al lado, solo esta vez»")
+    claude_al_lado = p.paneles[-1]
+    e.verificar(
+        claude_al_lado.cuenta is None
+        and not any(v.startswith("CLAUDE_CONFIG_DIR=" + carpeta_personal) for v in entorno_de(claude_al_lado.pid)),
+        "ese usa la cuenta de siempre de Claude, no la de Codex del proyecto",
+    )
+    p.elegir_agente("gemini", "casa")
+    gm = p.agregar_panel("gemini", "h")
+    e.esperar(lambda: gm.pid, "arranca Gemini")
+    e.verificar(f"GEMINI_CLI_HOME={carpeta_gemini}" in entorno_de(gm.pid), "Gemini arranca con la carpeta de la suya")
+    for x in (cx, claude_al_lado, gm):
+        p.cerrar_panel(x)
+    p.elegir_agente("claude")
+    e.bombear(0.3)
+
     e.seccion("Un agente que no está instalado")
     original = modulo_proyecto.ruta_agente
     modulo_proyecto.ruta_agente = lambda clave, refrescar=False: None if clave == "codex" else original(clave, refrescar)

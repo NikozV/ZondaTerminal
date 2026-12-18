@@ -10,6 +10,18 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## 0.19.0 · 2026-12-18
+
+### Nuevo
+
+- **Varias cuentas de Codex y de Gemini**, como ya había de Claude: cada proyecto puede usar la suya (la del trabajo,
+  la personal). Se agregan en `cuentas.json` con `"agente": "codex"` o `"gemini"`; el manual explica cómo.
+
+### Arreglos
+
+- El menú del **clic derecho** en una nota adhesiva salía con letras oscuras sobre fondo oscuro: ahora se lee como
+  los demás.
+
 ## 0.18.0 · 2026-12-17
 
 ### Nuevo
@@ -18,9 +30,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   las del proyecto que estás viendo y las generales, en cinco colores. Se escriben ahí mismo y se guardan solas.
 - **Recordatorios.** Con la campanita, la nota te avisa en un rato, mañana a las 9:00 o el día y la hora que elijas. Si
   Zonda estaba cerrada, te avisa al abrirla.
-- **Sonido y zumbido** en los recordatorios: suena una campanita y la ventana tiembla, como en el viejo Messenger. Si
-  estás en otra app, se mueve el ícono de Zonda en el dock hasta que vuelves. Se prueban y se apagan, cada uno por su
-  lado, en ☰ → **Opciones**. Suena aunque tengas el sistema en «No molestar».
+- **Sonido y zumbido** en los recordatorios: suena una campanita y la ventana tiembla, como los zumbidos de los chats de
+  antes. Si estás en otra app, se mueve el ícono de Zonda en el dock hasta que vuelves. Se prueban y se apagan, cada
+  uno por su lado, en ☰ → **Opciones**. Suena aunque tengas el sistema en «No molestar».
 
 ### Mejoras
 

@@ -13,7 +13,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import REPO, Escenario  # noqa: E402
 
 from zonda.adhesivas import ARCHIVO  # noqa: E402
+from zonda.colores import MODO, luminancia  # noqa: E402
 from zonda.config import SESION, leer_json  # noqa: E402
+from zonda.ui.adhesivas import TINTA  # noqa: E402
 from zonda.ui.gtk import Gdk, Gtk  # noqa: E402
 
 
@@ -147,6 +149,67 @@ def pasos(e):
     e.manejadores.append(("Recordármelo", otro_dia))
     columna.elegir_hora(nueva)
     e.verificar(nueva.cuando == datetime(2099, 1, 5, 7, 5), "«Otro día y hora»", nueva.cuando)
+
+    e.seccion("El clic derecho y los emojis, con los colores del tema")
+
+    def letra(w):
+        ctx = w.get_style_context()
+        c = ctx.get_color(ctx.get_state())
+        return f"#{round(c.red * 255):02x}{round(c.green * 255):02x}{round(c.blue * 255):02x}"
+
+    def fondo(w):
+        for x in (w, w.get_toplevel()):
+            c = x.get_style_context().get_property("background-color", Gtk.StateFlags.NORMAL)
+            if c.alpha > 0.5:
+                return f"#{round(c.red * 255):02x}{round(c.green * 255):02x}{round(c.blue * 255):02x}"
+        return "#000000"
+
+    def contraste(a, b):
+        claro, oscuro = sorted((luminancia(a), luminancia(b)), reverse=True)
+        return (claro + 0.05) / (oscuro + 0.05)
+
+    def nuevas(antes, tipo):
+        return [w.get_child() for w in Gtk.Window.list_toplevels() if w not in antes and isinstance(w.get_child(), tipo)]
+
+    def piezas(w):
+        todas = [w]
+        if isinstance(w, Gtk.Container):
+            w.forall(lambda h: todas.extend(piezas(h)))
+        return todas
+
+    for modo in ("oscuro", "claro"):
+        if MODO["actual"] != modo:
+            app.alternar_modo()
+            e.bombear(0.3)
+        papel = columna.papeles[nueva.id]
+        papel.abrir_recordatorio()
+        comun = letra(next(i for i in papel.menu.get_children() if i.get_child()).get_child())
+        papel.menu.popdown()
+        antes = set(Gtk.Window.list_toplevels())
+        papel.vista.emit("popup-menu")
+        e.bombear(0.4)
+        menu = nuevas(antes, Gtk.Menu)[0]
+        letras = {letra(i.get_child()) for i in menu.get_children() if isinstance(i, Gtk.MenuItem) and i.get_child()}
+        e.verificar(
+            letras == {comun} and contraste(comun, fondo(menu)) > 4.5,
+            f"en {modo}, el menú del clic derecho se lee como los demás (no hereda la tinta del papel)",
+            (letras, comun, fondo(menu)),
+        )
+        menu.popdown()
+        papel.vista.emit("insert-emoji")
+        e.bombear(0.5)
+        globo = next(w for w in piezas(app.win) if isinstance(w, Gtk.Popover) and w.get_visible())
+        iconos = [w for w in piezas(globo) if isinstance(w, Gtk.Image) and w.get_mapped()]
+        e.verificar(
+            iconos and all(contraste(letra(i), fondo(globo)) > 4.5 for i in iconos),
+            f"en {modo}, los íconos del selector de emojis se ven",
+            [(letra(i), fondo(globo)) for i in iconos[:3]],
+        )
+        globo.popdown()
+        e.bombear(0.3)
+        e.verificar(letra(papel.hora) == TINTA, f"en {modo}, el papel sigue con su tinta", letra(papel.hora))
+    app.alternar_modo()
+    e.bombear(0.3)
 
     e.seccion("Borrar y deshacer")
     lugar = tablero.notas.index(nueva)

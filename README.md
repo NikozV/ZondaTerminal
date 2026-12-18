@@ -11,6 +11,8 @@ paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta
 Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
 el viento de la cordillera.
 
+**Página web:** https://nikozv.github.io/ZondaTerminal/ (qué es, cómo se ve y cómo instalarla).
+
 ## Qué hace
 
 - **Proyectos y tareas.** Cada proyecto tiene sus paneles (terminales, agentes o comandos como `npm run dev`),
@@ -20,8 +22,8 @@ el viento de la cordillera.
   lo de las otras sigue corriendo y, si algo te espera ahí, se ve al pie de la lista. Cada una con su color o su imagen.
 - **Agentes.** Claude Code, Codex CLI o Gemini CLI, a elección por proyecto. Zonda sabe si cada uno está
   trabajando, terminó o te pide permiso (y te avisa), y al reabrir retoma su conversación.
-- **Varias cuentas de Claude.** Si tienes más de una (la del trabajo, la personal), cada proyecto usa la suya:
-  aparecen como agentes aparte («Claude - Trabajo», «Claude - Personal»). Se configuran en `cuentas.json`.
+- **Varias cuentas.** Si tienes más de una de Claude, Codex o Gemini (la del trabajo, la personal), cada proyecto
+  usa la suya: aparecen debajo de su agente («Claude - Personal», «Codex - Trabajo»). Se configuran en `cuentas.json`.
 - **Cambios.** El diff del proyecto con comentarios por línea que se le mandan al agente; commit (con mensaje escrito
   por el agente si quieres), push, pull y fetch.
 - **Git a la GitKraken.** En Cambios, a la derecha, las ramas y el historial como grafo, cada rama en su color.
@@ -105,7 +107,7 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 | `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
 | `comandos.json` | Tus comandos personalizados. |
 | `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
-| `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
+| `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones. |
 | `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
@@ -129,7 +131,7 @@ src/zonda/
   dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
   sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
-  cuentas.py          las cuentas de Claude Code (cuentas.json): qué carpeta usa cada proyecto
+  cuentas.py          las cuentas de cada agente (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
   adhesivas.py        las notas adhesivas y sus recordatorios (adhesivas.json)
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)

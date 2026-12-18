@@ -138,28 +138,31 @@ Zonda trabaja con tres agentes de código:
 | Gemini CLI | `gemini` |
 
 - **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Agente por defecto**.
-- **Varias cuentas de Claude:** si tienes más de una, cada proyecto puede usar la suya (ver abajo).
+- **Varias cuentas:** si tienes más de una de un agente, cada proyecto puede usar la suya (ver abajo).
 - **Si no está instalado,** Zonda te dice cómo instalarlo.
 - **Al reabrir,** cada panel de agente retoma su conversación donde quedó.
 - **Lo que hace cada agente:** Zonda lo sabe (trabajando, terminó, te pide permiso) y te lo muestra en la lista y en el panel.
 - **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; Gemini no informa su contexto.
 
-### Varias cuentas de Claude
+### Varias cuentas
 
-Claude Code guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: `~/.claude`, si no le dices otra. Con una carpeta por cuenta (la del trabajo, la personal), cada una tiene su propio login. Para usarlas en Zonda, crea `cuentas.json` en la carpeta de datos (☰ → **Abrir carpeta de datos**):
+Cada agente guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: Claude Code en `~/.claude`, Codex en `~/.codex` y Gemini CLI en `~/.gemini`, si no le dices otra. Con una carpeta por cuenta (la del trabajo, la personal), cada una tiene su propio login. Para usarlas en Zonda, crea `cuentas.json` en la carpeta de datos (☰ → **Abrir carpeta de datos**):
 
 ```json
 {"version": 1, "cuentas": [
   {"id": "trabajo",  "nombre": "Claude - Trabajo",  "dir": "~/.claude"},
-  {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"}
+  {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"},
+  {"id": "codex-trabajo", "nombre": "Codex - Trabajo", "agente": "codex",  "dir": "~/.codex-trabajo"},
+  {"id": "gemini-casa",   "nombre": "Gemini - Casa",   "agente": "gemini", "dir": "~/.gemini-casa"}
 ]}
 ```
 
-- **Dónde se eligen:** cada cuenta aparece con su nombre junto a los agentes, al agregar un proyecto y en la flecha junto a ✳. **Claude Code** a secas sigue siendo la de siempre.
-- **Cuál usa el proyecto:** el botón del agente dice el nombre de su cuenta. Si la barra va solo con íconos (el tema Brisa, o una ventana angosta), lleva su nombre corto: «✳ Personal».
-- **La primera vez** que abras una cuenta nueva, Claude te pide entrar: escribe `/login` en su panel.
+- **De qué agente es:** `"agente"` puede ser `claude`, `codex` o `gemini`; sin él, la cuenta es de Claude. Cada `id` va una sola vez, aunque las cuentas sean de agentes distintos.
+- **Dónde se eligen:** cada cuenta aparece con su nombre debajo de su agente, al agregar un proyecto y en la flecha junto al botón del agente. **Claude Code**, **Codex CLI** y **Gemini CLI** a secas siguen siendo la de siempre.
+- **Cuál usa el proyecto:** el botón del agente dice el nombre de su cuenta. Si la barra va solo con íconos (el tema Brisa, o una ventana angosta), lleva su nombre corto: «✳ Personal», «◎ Trabajo».
+- **La primera vez** que abras una cuenta nueva, el agente te pide entrar: en Claude, escribe `/login` en su panel; Codex y Gemini te lo piden apenas abren. Si la carpeta no existe, Zonda la crea (Codex no arranca sin ella). Gemini guarda lo suyo en un `.gemini` dentro de esa carpeta.
 - **Cada panel recuerda su cuenta:** si cambias la del proyecto, los paneles que ya tenían una conversación la retoman con la suya; los nuevos usan la nueva.
-- **También la usan** el mensaje de commit y «Explícame este commit», y la cifra de lo que llevas hoy suma todas las cuentas.
+- **También la usan** el mensaje de commit y «Explícame este commit». La barrita de tu plan y la cifra de lo que llevas hoy son de Claude: miran todas sus cuentas.
 
 ## Los avisos
 
@@ -433,7 +436,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
 | `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
-| `cuentas.json` | Tus cuentas de Claude Code, si tienes más de una (opcional). |
+| `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
 | `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |

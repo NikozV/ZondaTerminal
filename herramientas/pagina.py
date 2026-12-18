@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Arma la página web de Zonda (la que va en GitHub Pages) en una carpeta: la de pagina/, con las fotos del manual, los
+íconos y lo que cambia en cada versión (el número y sus novedades, sacadas de novedades.md). Así nunca queda vieja.
+
+Uso (desde la raíz del repo):  python3 herramientas/pagina.py CARPETA
+"""
+
+import html
+import re
+import shutil
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "src"))
+
+from zonda import novedades  # noqa: E402
+
+FUENTE = RAIZ / "pagina"
+PAQUETE = RAIZ / "src" / "zonda"
+NOVEDADES = PAQUETE / "novedades.md"
+URL = "https://nikozv.github.io/ZondaTerminal/"
+REPO = "https://github.com/NikozV/ZondaTerminal"
+FOTOS = ("ventana", "tarea", "cambios", "vault", "adhesivas", "temas-retro")
+ICONOS = ("zonda.svg", "zonda-beta.svg")
+CLASES = {"Nuevo": "nuevo", "Mejoras": "mejoras", "Arreglos": "arreglos", "Seguridad": "seguridad"}
+
+
+def version():
+    """El __version__ de Zonda, leído del archivo: importarlo cargaría lo de la Beta instalada, si la hay."""
+    texto = (PAQUETE / "__init__.py").read_text(encoding="utf-8")
+    return re.search(r'^__version__ = "([^"]+)"', texto, re.M).group(1)
+
+
+def linea(texto):
+    """Una línea de novedades.md en HTML: escapada, con `código` y **negrita**."""
+    texto = html.escape(texto, quote=False)
+    texto = re.sub(r"`([^`]+)`", r"<code>\1</code>", texto)
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", texto)
+
+
+def novedades_de(numero):
+    """(fecha, HTML, destacado) de las novedades de esa versión. Falla si no las tiene: la página no puede salir sin
+    ellas. Lo destacado va en la etiqueta de arriba de todo: lo primero de lo nuevo, si empieza en negrita."""
+    secciones = novedades.leer(NOVEDADES.read_text(encoding="utf-8"))
+    seccion = next((s for s in secciones if s.version == numero), None)
+    if seccion is None:
+        raise SystemExit(f"novedades.md no tiene la sección de la versión {numero}")
+    partes = []
+    for titulo, lineas in seccion.grupos:
+        clase = CLASES.get(titulo, "")
+        partes.append(f'      <h3 class="{clase}">{html.escape(titulo)}</h3>')
+        partes.append("      <ul>" + "".join(f"\n        <li>{linea(x)}</li>" for x in lineas) + "\n      </ul>")
+    titulo, lineas = seccion.grupos[0]
+    negrita = re.match(r"\*\*(.+?)[.:]?\*\*", lineas[0])
+    destacado = (
+        f"Nuevo en la {numero}: {negrita.group(1).lower()}" if titulo == "Nuevo" and negrita else f"Lo nuevo de la {numero}"
+    )
+    return seccion.fecha, "\n".join(partes), html.escape(destacado)
+
+
+def armar(destino):
+    """Deja la página lista en `destino` (la borra antes si existía)."""
+    destino = Path(destino)
+    shutil.rmtree(destino, ignore_errors=True)
+    shutil.copytree(FUENTE, destino)
+    (destino / "img").mkdir()
+    for foto in FOTOS:
+        shutil.copy2(PAQUETE / "manual" / "img" / f"{foto}.png", destino / "img")
+    for icono in ICONOS:
+        shutil.copy2(PAQUETE / "icono" / icono, destino / "img")
+    numero = version()
+    fecha, lista, destacado = novedades_de(numero)
+    pagina = destino / "index.html"
+    texto = pagina.read_text(encoding="utf-8")
+    for clave, valor in {
+        "VERSION": numero,
+        "FECHA": fecha,
+        "NOVEDADES": lista,
+        "DESTACADO": destacado,
+        "URL": URL,
+        "REPO": REPO,
+    }.items():
+        texto = texto.replace("{{" + clave + "}}", valor)
+    if "{{" in texto:
+        raise SystemExit(f"quedó algo sin completar en la página: {re.findall(r'{{[^}]*}}', texto)}")
+    pagina.write_text(texto, encoding="utf-8")
+    return destino
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    print(f"Lista: {armar(sys.argv[1]) / 'index.html'}")
