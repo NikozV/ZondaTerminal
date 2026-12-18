@@ -1,15 +1,18 @@
-"""Cuentas de Claude Code: cada proyecto puede usar la suya (la del trabajo, la personal…).
+"""Cuentas de los agentes: cada proyecto puede usar la suya (la del trabajo, la personal…).
 
-Claude Code guarda su sesión, sus ajustes y sus conversaciones en una carpeta (CLAUDE_CONFIG_DIR, por defecto
-~/.claude). Con una carpeta por cuenta, cada una tiene su propio login y su propia suscripción. Se configuran en
-cuentas.json, dentro de la carpeta de datos de Zonda:
+Cada agente guarda su login, sus ajustes y sus conversaciones en una carpeta, y deja elegir otra con una variable:
+Claude Code con CLAUDE_CONFIG_DIR (por defecto ~/.claude), Codex con CODEX_HOME (~/.codex) y Gemini CLI con
+GEMINI_CLI_HOME (hace de carpeta personal: Gemini guarda lo suyo en un .gemini adentro). Con una carpeta por cuenta,
+cada una tiene su propio login y su propia suscripción. Se configuran en cuentas.json, dentro de la carpeta de datos
+de Zonda:
 
   {"version": 1, "cuentas": [
-    {"id": "trabajo",  "nombre": "Claude - Trabajo",  "dir": "~/.claude"},
-    {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"}]}
+    {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"},
+    {"id": "codex-trabajo", "nombre": "Codex - Trabajo", "agente": "codex", "dir": "~/.codex-trabajo"}]}
 
-Sin ese archivo (o sin cuentas) todo sigue como siempre: Claude usa la carpeta de siempre. En la lista de agentes,
-«Claude Code» a secas es esa, la de siempre; cada cuenta suma una opción con su nombre.
+Sin «agente», la cuenta es de Claude (al principio solo había cuentas de Claude). Sin ese archivo (o sin cuentas)
+todo sigue como siempre: cada agente usa su carpeta de siempre. En la lista de agentes, «Codex CLI» a secas es esa,
+la de siempre; cada cuenta suma una opción con su nombre, debajo de su agente.
 """
 
 import logging
@@ -23,7 +26,7 @@ from zonda.config import NOMBRE_VALIDO, leer_json
 log = logging.getLogger(__name__)
 
 ARCHIVO = config.DIR / "cuentas.json"
-VARIABLE = "CLAUDE_CONFIG_DIR"
+VARIABLES = {"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME", "gemini": "GEMINI_CLI_HOME"}
 SEPARADOR = "@"  # en los menús, «claude@personal» = Claude Code con la cuenta «personal»
 
 
@@ -61,44 +64,70 @@ def _valida(c):
     carpeta = os.path.expanduser(carpeta.strip())
     if not os.path.isabs(carpeta):
         return None  # relativa a qué: cada panel arranca en otra carpeta
+    agente = c.get("agente", "claude")
+    if agente not in VARIABLES:
+        return None
     nombre = c.get("nombre")
     nombre = nombre.strip() if isinstance(nombre, str) and nombre.strip() else ident
-    return {"id": ident, "nombre": nombre, "dir": os.path.normpath(carpeta)}
+    return {"id": ident, "nombre": nombre, "dir": os.path.normpath(carpeta), "agente": agente}
 
 
-def buscar(ident, cuentas=None):
-    """La cuenta con ese id, o None (si no hay, o si la borraste de cuentas.json)."""
+def de(agente, cuentas=None):
+    """Las cuentas de ese agente, en su orden."""
+    return [c for c in (cargar() if cuentas is None else cuentas) if c["agente"] == agente]
+
+
+def buscar(ident, cuentas=None, agente=None):
+    """La cuenta con ese id, o None: si no hay, si la borraste de cuentas.json o si es de otro agente que el que
+    dices (un proyecto de Codex no usa la carpeta de una cuenta de Claude)."""
     if not ident:
         return None
-    return next((c for c in (cargar() if cuentas is None else cuentas) if c["id"] == ident), None)
+    cuenta = next((c for c in (cargar() if cuentas is None else cuentas) if c["id"] == ident), None)
+    return cuenta if cuenta and (agente is None or cuenta["agente"] == agente) else None
 
 
-def entorno(ident, cuentas=None):
-    """Las variables que necesita Claude para usar esa cuenta: {} si es la de siempre (o si ya no existe)."""
-    cuenta = buscar(ident, cuentas)
-    return {VARIABLE: cuenta["dir"]} if cuenta else {}
+def entorno(ident, cuentas=None, agente=None):
+    """Las variables que necesita el agente para usar esa cuenta: {} si es la de siempre (o si ya no existe).
+
+    Crea su carpeta si todavía no está: Codex no arranca con un CODEX_HOME que no existe, y así la primera vez que
+    usas la cuenta solo te pide el login."""
+    cuenta = buscar(ident, cuentas, agente)
+    if not cuenta:
+        return {}
+    try:
+        os.makedirs(cuenta["dir"], mode=0o700, exist_ok=True)
+    except OSError as e:
+        log.warning("no pude crear la carpeta de la cuenta %s: %s", cuenta["id"], e)
+    return {VARIABLES[cuenta["agente"]]: cuenta["dir"]}
 
 
-def nombre(ident, cuentas=None):
+def carpeta(ident, cuentas=None, agente=None):
+    """La carpeta de esa cuenta (Path), o None si es la de siempre."""
+    cuenta = buscar(ident, cuentas, agente)
+    return Path(cuenta["dir"]) if cuenta else None
+
+
+def nombre(ident, cuentas=None, agente=None):
     """El nombre que pusiste para esa cuenta, o None."""
-    cuenta = buscar(ident, cuentas)
+    cuenta = buscar(ident, cuentas, agente)
     return cuenta["nombre"] if cuenta else None
 
 
-def corto(ident, cuentas=None):
-    """El nombre de la cuenta sin «Claude» adelante, para el botón cuando muestra solo el ícono: «Claude - Personal»
-    → «Personal». None si es la de siempre (o si ya no está en cuentas.json)."""
-    completo = nombre(ident, cuentas)
+def corto(ident, cuentas=None, agente=None):
+    """El nombre de la cuenta sin el del agente adelante, para el botón cuando muestra solo el ícono: «Claude -
+    Personal» → «Personal», «Codex CLI (Trabajo)» → «Trabajo». None si es la de siempre (o si ya no está)."""
+    completo = nombre(ident, cuentas, agente)
     if not completo:
         return None
-    resto = re.sub(r"^\s*claude(\s+code)?\b", "", completo, flags=re.IGNORECASE).strip(" -–—:·|/()") or ident
+    sin_agente = re.sub(r"^\s*(claude(\s+code)?|codex(\s+cli)?|gemini(\s+cli)?)\b", "", completo, flags=re.IGNORECASE)
+    resto = sin_agente.strip(" -–—:·|/()") or ident
     return resto if len(resto) <= 12 else resto[:11].rstrip() + "…"
 
 
-def carpetas(cuentas=None):
-    """Las carpetas de todas las cuentas, sin repetir."""
+def carpetas(cuentas=None, agente="claude"):
+    """Las carpetas de las cuentas de ese agente, sin repetir."""
     vistas = []
-    for c in cargar() if cuentas is None else cuentas:
+    for c in de(agente, cuentas):
         if c["dir"] not in vistas:
             vistas.append(c["dir"])
     return [Path(c) for c in vistas]

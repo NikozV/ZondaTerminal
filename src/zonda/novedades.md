@@ -12,6 +12,11 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ## Sin publicar
 
+### Nuevo
+
+- **Varias cuentas de Codex y de Gemini**, como ya había de Claude: cada proyecto puede usar la suya (la del trabajo,
+  la personal). Se agregan en `cuentas.json` con `"agente": "codex"` o `"gemini"`; el manual explica cómo.
+
 ### Arreglos
 
 - El menú del **clic derecho** en una nota adhesiva salía con letras oscuras sobre fondo oscuro: ahora se lee como

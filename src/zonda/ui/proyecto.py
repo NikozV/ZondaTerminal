@@ -39,8 +39,8 @@ class Proyecto:
         self.ruta = datos["ruta"]
         self.plantilla = datos.get("paneles") or (["claude", ""] if padre else ["claude"])  # "claude" = su agente
         self.agente_propio = datos.get("agente") if datos.get("agente") in AGENTES else None
-        cuenta = datos.get("cuenta")  # la cuenta de Claude Code (cuentas.py), si elegiste una
-        self.cuenta_propia = cuenta if self.agente_propio == "claude" and isinstance(cuenta, str) and cuenta else None
+        cuenta = datos.get("cuenta")  # la cuenta de su agente (cuentas.py), si elegiste una
+        self.cuenta_propia = cuenta if self.agente_propio and isinstance(cuenta, str) and cuenta else None
         self.rama = datos.get("rama")
         self.base = datos.get("base")
         self.worktree = datos.get("worktree") or self.ruta
@@ -93,22 +93,26 @@ class Proyecto:
 
     @property
     def cuenta(self):
-        """La cuenta de Claude Code de este proyecto (va con el agente: una tarea sin agente propio usa la del padre),
-        o None para la de siempre."""
+        """La cuenta del agente de este proyecto (va con el agente: una tarea sin agente propio usa la del padre), o
+        None para la de siempre."""
         if self.agente_propio:
             return self.cuenta_propia
         return self.padre.cuenta if self.padre else None
 
     def glifo_agente(self):
         """Lo que muestra el botón del agente cuando va solo con su ícono (tema Brisa o barra angosta): el símbolo
-        del agente y, si el proyecto usa otra cuenta de Claude, su nombre corto («✳ Personal»)."""
+        del agente y, si el proyecto usa otra cuenta, su nombre corto («✳ Personal»)."""
         glifo = AGENTES[self.agente]["glifo"]
-        corto = cuentas.corto(self.cuenta)
+        corto = cuentas.corto(self.cuenta, agente=self.agente)
         return f"{glifo} {corto}" if corto else glifo
 
     def nombre_agente(self):
         """Cómo se llama el agente en los botones: el nombre de su cuenta si eligió una («Claude - Personal»)."""
-        return cuentas.nombre(self.cuenta) or AGENTES[self.agente]["nombre"]
+        return cuentas.nombre(self.cuenta, agente=self.agente) or AGENTES[self.agente]["nombre"]
+
+    def nombre_largo(self):
+        """El de los avisos («Nuevo panel con…»): el de su cuenta, o el nombre completo del agente."""
+        return cuentas.nombre(self.cuenta, agente=self.agente) or AGENTES[self.agente]["largo"]
 
     def cmd_agente(self):
         return AGENTES[self.agente]["bin"]
@@ -123,7 +127,6 @@ class Proyecto:
         return next((x for x in self.paneles_agente() if x.agente_vivo()), None)
 
     def elegir_agente(self, clave, cuenta=None):
-        cuenta = cuenta if clave == "claude" else None
         if clave == self.agente and cuenta == self.cuenta and self.agente_propio:
             return
         if not ruta_agente(clave, refrescar=True):
@@ -135,10 +138,9 @@ class Proyecto:
 
     def nombrar_agente(self):
         """Pone el nombre del agente en los botones y menús (al cambiarlo)."""
-        a = AGENTES[self.agente]
         b = self.boton_agente
         b._tema = (self.nombre_agente(), b._tema[1], b._tema[2], self.glifo_agente())
-        b.set_tooltip_text(f"Nuevo panel con {cuentas.nombre(self.cuenta) or a['largo']} — sale al lado")
+        b.set_tooltip_text(f"Nuevo panel con {self.nombre_largo()} — sale al lado")
         vestir_boton(b)
         for panel in self.paneles:
             panel.nombrar_agente()
@@ -155,13 +157,12 @@ class Proyecto:
 
     def _boton_agente(self):
         """El botón del agente del proyecto, con una flecha para elegir dónde sale y qué agente usar."""
-        a = AGENTES[self.agente]
         caja = Gtk.Box()
         caja.get_style_context().add_class("linked")
         principal = self.boton_agente = self._boton(
             self.nombre_agente(),
             "list-add-symbolic",
-            f"Nuevo panel con {cuentas.nombre(self.cuenta) or a['largo']} — sale al lado",
+            f"Nuevo panel con {self.nombre_largo()} — sale al lado",
             lambda *_: self.agregar_panel(self.cmd_agente(), "h"),
         )
         tematizar(principal, "utilities-terminal-symbolic", self.glifo_agente())
@@ -204,10 +205,10 @@ class Proyecto:
         for ident, _texto in opciones:
             if ident != elegida:
                 clave, cuenta = cuentas.separar(ident)
-                nombre = cuentas.nombre(cuenta) or AGENTES[clave]["nombre"]
+                nombre = cuentas.nombre(cuenta, agente=clave) or AGENTES[clave]["nombre"]
                 item = Gtk.MenuItem(label=f"Abrir {nombre} al lado, solo esta vez")
-                extra = {"cuenta": cuenta} if clave == "claude" else {}  # explícita: si no, usaría la del proyecto
-                item.connect("activate", lambda _i, c=clave, e=extra: self.agregar_panel(AGENTES[c]["bin"], "h", **e))
+                # La cuenta va explícita, también la de siempre (None): si no, el panel usaría la del proyecto
+                item.connect("activate", lambda _i, c=clave, k=cuenta: self.agregar_panel(AGENTES[c]["bin"], "h", cuenta=k))
                 menu.append(item)
         menu.show_all()
         menu.attach_to_widget(boton, None)

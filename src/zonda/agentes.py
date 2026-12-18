@@ -62,13 +62,12 @@ def tipo_de(cmd):
 
 
 def opciones_agente():
-    """Lo que se puede elegir como agente de un proyecto, en orden: [(id, texto)]. Claude Code suma una opción por
-    cada cuenta de cuentas.json («claude@personal», «Claude - Personal»)."""
-    opciones = []
+    """Lo que se puede elegir como agente de un proyecto, en orden: [(id, texto)]. Cada agente suma, debajo, una opción
+    por cada cuenta suya de cuentas.json («claude@personal», «Claude - Personal»)."""
+    opciones, todas = [], cuentas.cargar()
     for clave, a in AGENTES.items():
         opciones.append((clave, a["largo"]))
-        if clave == "claude":
-            opciones += [(cuentas.opcion(clave, c["id"]), c["nombre"]) for c in cuentas.cargar()]
+        opciones += [(cuentas.opcion(clave, c["id"]), c["nombre"]) for c in cuentas.de(clave, todas)]
     return opciones
 
 
@@ -100,23 +99,25 @@ def estado_por_titulo(titulo):
     return "quieto"
 
 
-def hogar_codex():
-    return Path(os.environ.get("CODEX_HOME") or HOME / ".codex")
+def hogar_codex(cuenta=None):
+    """La carpeta de Codex: la de esa cuenta (cuentas.py) o, si es la de siempre, CODEX_HOME o ~/.codex."""
+    return Path(cuenta) if cuenta else Path(os.environ.get("CODEX_HOME") or HOME / ".codex")
 
 
-def conversacion_codex(sid):
+def conversacion_codex(sid, cuenta=None):
     """¿Codex tiene guardada esa conversación? (se retoma con `codex resume <id>`)"""
     if not sid or not re.fullmatch(r"[0-9a-fA-F-]{8,64}", sid):
         return False
-    return any((hogar_codex() / "sessions").glob(f"*/*/*/rollout-*-{sid}.jsonl"))
+    return any((hogar_codex(cuenta) / "sessions").glob(f"*/*/*/rollout-*-{sid}.jsonl"))
 
 
-def notify_codex_original():
-    """El `notify` que tengas en ~/.codex/config.toml: Zonda pone el suyo y le reenvía el aviso al tuyo."""
+def notify_codex_original(cuenta=None):
+    """El `notify` que tengas en el config.toml de Codex (el de esa cuenta): Zonda pone el suyo y le reenvía el aviso
+    al tuyo."""
     try:
         import tomllib
 
-        with open(hogar_codex() / "config.toml", "rb") as f:
+        with open(hogar_codex(cuenta) / "config.toml", "rb") as f:
             valor = tomllib.load(f).get("notify")
     except FileNotFoundError:
         return None
