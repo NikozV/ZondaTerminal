@@ -10,6 +10,13 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Arreglos
+
+- El menú del **clic derecho** en una nota adhesiva salía con letras oscuras sobre fondo oscuro: ahora se lee como
+  los demás.
+
 ## 0.18.0 · 2026-12-17
 
 ### Nuevo

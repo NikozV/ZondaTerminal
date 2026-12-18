@@ -28,13 +28,16 @@ CSS = (
                     font-size: smaller; font-weight: 600; }
 .adhesiva { border-radius: 3px; padding: 8px 8px 4px 8px; margin: 3px; box-shadow: 0 1px 3px alpha(black, 0.4); }
 .adhesiva.vencida { box-shadow: 0 0 0 2px #f0883e; }
-.adhesiva textview, .adhesiva textview text { background: transparent; background-color: transparent;
-                                              color: TINTA; caret-color: TINTA; }
-.adhesiva textview text selection { background-color: alpha(TINTA, 0.25); color: TINTA; }
-.adhesiva button { background: transparent; background-image: none; border: none; box-shadow: none; text-shadow: none;
-                   -gtk-icon-shadow: none; color: TINTA; padding: 2px 4px; min-height: 0; min-width: 0; opacity: 0.65; }
-.adhesiva button:hover, .adhesiva button:focus { background: alpha(TINTA, 0.12); opacity: 1; }
-.adhesiva label { color: TINTA; text-shadow: none; font-size: smaller; }
+/* La tinta va solo en las piezas del papel (las de la clase tinta): el menú del clic derecho y los globos (emojis,
+   colores) cuelgan de ellas y heredarían la letra oscura sobre su fondo oscuro. */
+.adhesiva textview.tinta, .adhesiva textview.tinta > text { background: transparent; background-color: transparent; }
+.adhesiva textview.tinta > text { color: TINTA; caret-color: TINTA; }
+.adhesiva textview.tinta > text selection { background-color: alpha(TINTA, 0.25); color: TINTA; }
+.adhesiva button.tinta { background: transparent; background-image: none; border: none; box-shadow: none;
+                         padding: 2px 4px; min-height: 0; min-width: 0; opacity: 0.65; }
+.adhesiva button.tinta:hover, .adhesiva button.tinta:focus { background: alpha(TINTA, 0.12); opacity: 1; }
+.adhesiva label.tinta, .adhesiva image.tinta { color: TINTA; text-shadow: none; -gtk-icon-shadow: none; }
+.adhesiva label.tinta { font-size: smaller; }
 .adhesiva .con-recordatorio { opacity: 1; font-weight: 600; }
 """
     + "".join(f".adhesiva.{nombre} {{ background: {hexa}; }}\n" for nombre, hexa in adhesivas.COLORES.items())
@@ -46,8 +49,16 @@ def icono():
     return "zonda-adhesiva-symbolic" if TEMA["actual"] in RAMPAS else "zonda-adhesiva"
 
 
+def _tinta(*widgets):
+    """Las piezas del papel, que van con su tinta (ver el CSS)."""
+    for w in widgets:
+        w.get_style_context().add_class("tinta")
+    return widgets[0]
+
+
 def _boton(nombre_icono, ayuda, al_pulsar):
-    b = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text=ayuda, image=Gtk.Image.new_from_icon_name(nombre_icono, 1))
+    imagen = _tinta(Gtk.Image.new_from_icon_name(nombre_icono, 1))
+    b = _tinta(Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text=ayuda, image=imagen))
     b.connect("clicked", al_pulsar)
     return b
 
@@ -64,7 +75,7 @@ class Papel:
         self.caja.get_style_context().add_class(nota.color)
         if de:
             self.caja.pack_start(self._de_quien(de), False, False, 0)
-        self.vista = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
+        self.vista = _tinta(Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False))
         self.vista.set_size_request(-1, 38)  # dos renglones, aunque esté vacía: que se note dónde escribir
         self.buf = self.vista.get_buffer()
         self.buf.set_text(nota.texto)
@@ -72,10 +83,10 @@ class Papel:
         self.vista.connect("key-press-event", self._tecla)
         self.caja.pack_start(self.vista, False, False, 0)
         pie = Gtk.Box(spacing=0)
-        self.campana = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text="Recordármelo…")
+        self.campana = _tinta(Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text="Recordármelo…"))
         dentro = Gtk.Box(spacing=5)
-        dentro.pack_start(Gtk.Image.new_from_icon_name("alarm-symbolic", Gtk.IconSize.MENU), False, False, 0)
-        self.hora = Gtk.Label()
+        dentro.pack_start(_tinta(Gtk.Image.new_from_icon_name("alarm-symbolic", Gtk.IconSize.MENU)), False, False, 0)
+        self.hora = _tinta(Gtk.Label())
         dentro.pack_start(self.hora, False, False, 0)
         self.campana.add(dentro)
         self.campana.connect("clicked", lambda *_: self.abrir_recordatorio())
@@ -96,11 +107,11 @@ class Papel:
 
     def _de_quien(self, nombre):
         p = next((p for p in self.columna.app.proyectos if p.nombre == nombre), None)
-        etiqueta = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        etiqueta = _tinta(Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END))
         etiqueta.set_markup(f"<b>{GLib.markup_escape_text(nombre)}</b>")
         if not p:  # ya no está en Zonda: no hay adónde ir
             return etiqueta
-        b = Gtk.Button(relief=Gtk.ReliefStyle.NONE, halign=Gtk.Align.START, tooltip_text=f"Ir a «{nombre}»")
+        b = _tinta(Gtk.Button(relief=Gtk.ReliefStyle.NONE, halign=Gtk.Align.START, tooltip_text=f"Ir a «{nombre}»"))
         b.add(etiqueta)
         b.connect("clicked", lambda *_: self.columna.app.ir_a(p))
         return b
