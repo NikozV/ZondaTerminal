@@ -14,7 +14,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Arreglos
 
-- En el panel de Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados.
+- En Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados. Anda en su panel y también si lo abriste escribiendo `claude` en una terminal.
 
 ## 0.19.0 · 2026-12-18
 

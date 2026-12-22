@@ -1,12 +1,32 @@
 import json
+import os
+import pty
+import signal
+import time
 
-from zonda import config, revision
+from zonda import config, revision, sistema
 from zonda import divisiones as d
 
 
 class P:
     def __init__(self, i):
         self.id = i
+
+
+def test_el_programa_al_frente_de_una_terminal():
+    pid, fd = pty.fork()
+    if pid == 0:  # el hijo: un programa que se presenta como Claude, al frente de su terminal
+        os.execv("/bin/sleep", ["claude", "30"])  # noqa: S606 (un programa fijo, sin shell)
+    try:
+        fin = time.time() + 5
+        while sistema.programa_al_frente(fd) != ["claude", "30"] and time.time() < fin:
+            time.sleep(0.05)
+        assert sistema.programa_al_frente(fd) == ["claude", "30"]
+    finally:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+        os.close(fd)
+    assert sistema.programa_al_frente(fd) == []  # una terminal que ya no está
 
 
 def test_divisiones_ida_y_vuelta():

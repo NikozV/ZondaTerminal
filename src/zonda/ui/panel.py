@@ -15,6 +15,7 @@ from pathlib import Path
 from zonda import config, cuentas
 from zonda.agentes import (
     AGENTES,
+    agente_corriendo,
     agente_de,
     conversacion_codex,
     estado_por_titulo,
@@ -36,7 +37,7 @@ from zonda.config import (
 )
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
-from zonda.sistema import SHELL, guarda_claves, procesos_de_sesion
+from zonda.sistema import SHELL, guarda_claves, procesos_de_sesion, programa_al_frente
 from zonda.textos import URL, bonita, plural
 from zonda.ui.comandos import menu_comandos
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte
@@ -715,7 +716,7 @@ class Panel:
                 self._eleccion_repetida = False
                 term.unselect_all()
             sin_teclas = not ev.state & (Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK)
-            self._apretado = ev.copy() if self.tipo == "agente" and sin_teclas else None
+            self._apretado = ev.copy() if sin_teclas else None
         if ev.button == 1 and ev.state & Gdk.ModifierType.CONTROL_MASK:
             uri = term.hyperlink_check_event(ev) or term.match_check_event(ev)[0]
             if uri:
@@ -734,15 +735,25 @@ class Panel:
         apretado, self._apretado = self._apretado, None
         if self._repitiendo or ev.button != 1 or apretado is None or term.get_has_selection():
             return False
-        if term.drag_check_threshold(int(apretado.x), int(apretado.y), int(ev.x), int(ev.y)):
+        arrastre = term.drag_check_threshold(int(apretado.x), int(apretado.y), int(ev.x), int(ev.y))
+        if arrastre and self._agente_al_frente():
             GLib.idle_add(self._elegir_como_terminal, apretado, ev.copy())
         return False
 
+    def _agente_al_frente(self):
+        """¿Corre un agente en esta terminal? El de un panel de agente, o uno que abriste escribiendo `claude` en una
+        terminal. Con otros programas que usan el mouse (vim, mc) no se toca nada."""
+        if self.tipo == "agente":
+            return True
+        pty = self.term.get_pty()
+        return bool(pty and agente_corriendo(programa_al_frente(pty.get_fd())))
+
     def _elegir_como_terminal(self, apretado, soltado):
-        """Claude (y los otros agentes) en pantalla completa se quedan con el mouse: lo que marcas con un arrastre lo
-        marca el agente, la terminal no lo ve y «Copiar» quedaba apagado. El agente lo copia con una secuencia (OSC 52)
-        que esta terminal no atiende. Se repite el mismo arrastre con Shift, que en cualquier terminal elige por encima
-        del programa: la terminal marca el mismo tramo, el agente no se entera, y se copia como siempre."""
+        """Claude (y los otros agentes) en pantalla completa se quedan con el mouse, en su panel o en una terminal: lo
+        que marcas con un arrastre lo marca el agente, la terminal no lo ve y «Copiar» quedaba apagado. El agente lo
+        copia con una secuencia (OSC 52) que esta terminal no atiende. Se repite el mismo arrastre con Shift, que en
+        cualquier terminal elige por encima del programa: la terminal marca el mismo tramo, el agente no se entera, y
+        se copia como siempre."""
         t = self.term
         if t.get_has_selection() or not t.get_realized():
             return False

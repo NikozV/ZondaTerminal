@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,6 +15,10 @@ from zonda.ui.gtk import Gdk, Gtk, Vte  # noqa: E402
 from zonda.ui.tema import vestir_boton  # noqa: E402
 
 REPO = sys.argv[1]
+FALSOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "falsos")
+# Como Claude en pantalla completa: pantalla alternativa y el mouse para él (SGR)
+PANTALLA_CON_MOUSE = b"\x1b[?1049h\x1b[2J\x1b[H\x1b[?1002h\x1b[?1006hprimera linea de claude\r\nsegunda linea larga\r\n  tercera"
+SIN_MOUSE = b"\x1b[?1002l\x1b[?1006l\x1b[?1049l"
 transiciones = []
 poner_estado = modulo_panel.Panel.poner_estado
 
@@ -162,8 +167,7 @@ def pasos(e):
     e.verificar(c.sesion_agente == "s-1", "guarda la sesión para retomarla")
 
     e.seccion("Copiar lo que marcas en el agente, aunque el agente se quede con el mouse")
-    # Como Claude en pantalla completa: pantalla alternativa y el mouse para él (SGR)
-    c.term.feed(b"\x1b[?1049h\x1b[2J\x1b[H\x1b[?1002h\x1b[?1006hprimera linea de claude\r\nsegunda linea larga\r\n  tercera")
+    c.term.feed(PANTALLA_CON_MOUSE)
     e.bombear(0.3)
     arrastrar(e, c.term, (2, 0), (8, 1))
     marcado = c.term.get_text_selected(Vte.Format.TEXT) if c.term.get_has_selection() else None
@@ -183,7 +187,32 @@ def pasos(e):
         lambda: "\x1b[<0;3;1M" in registro() and "\x1b[<0;5;3M" in registro(),
         "el arrastre y el clic le llegan igual al agente (sus clics siguen andando)",
     )
-    c.term.feed(b"\x1b[?1002l\x1b[?1006l\x1b[?1049l")
+    c.term.feed(SIN_MOUSE)
+
+    e.seccion("Lo mismo con Claude abierto desde una terminal, y nada con otros programas que usan el mouse")
+    tr = p.agregar_panel("", "v")
+    e.esperar(lambda: tr.pid, "abre una terminal")
+    e.bombear(1.5)
+    antes = registro().count("CLAUDE ")
+    # Con la ruta completa: tu .bashrc podría poner antes en el PATH el Claude de verdad
+    tr.term.feed_child(f"{shlex.quote(os.path.join(FALSOS, 'claude'))}\n".encode())
+    e.esperar(lambda: registro().count("CLAUDE ") > antes and tr._agente_al_frente(), "escribes claude en la terminal y corre")
+    tr.term.feed(PANTALLA_CON_MOUSE)
+    e.bombear(0.3)
+    arrastrar(e, tr.term, (2, 0), (8, 1))
+    marcado = tr.term.get_text_selected(Vte.Format.TEXT) if tr.term.get_has_selection() else None
+    e.verificar(marcado == "imera linea de claude\nsegunda ", "también marca lo mismo que Claude, y se puede copiar", marcado)
+    tr.term.feed_child(b"\n\x04")  # suelta lo que recibió y termina el Claude falso
+    e.esperar(lambda: not tr._agente_al_frente(), "sales de Claude y vuelve el shell")
+    tr.term.feed(SIN_MOUSE)
+    tr.term.unselect_all()
+    tr.term.feed(PANTALLA_CON_MOUSE)  # otro programa de pantalla completa que usa el mouse (como vim o mc)
+    e.bombear(0.3)
+    arrastrar(e, tr.term, (2, 0), (8, 1))
+    e.bombear(0.3)
+    e.verificar(not tr.term.get_has_selection(), "con otros programas que usan el mouse, la terminal no se mete")
+    tr.term.feed(SIN_MOUSE)
+    p.cerrar_panel(tr)
 
     e.seccion("El anillo del contexto, junto a la lupa")
     e.verificar(not c.anillo.get_visible(), "sin datos, no hay anillo")

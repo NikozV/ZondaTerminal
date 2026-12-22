@@ -105,7 +105,7 @@ Cada proyecto tiene sus paneles: terminales, agentes o comandos. Los divides al 
 - El menú ⋮ de cada panel tiene todo esto, más **Agente al lado** y **Agente abajo**.
 - **Clic derecho** en la terminal: copiar, pegar, tus [comandos personalizados](#comandos-personalizados), buscar, dividir y cerrar.
 
-Copia y pega con <kbd>Ctrl+Shift+C</kbd> y <kbd>Ctrl+Shift+V</kbd>. En el panel de un agente que usa el mouse (Claude en pantalla completa), lo que marcas arrastrando también queda marcado para la terminal, y se copia igual. Cambia el tamaño de la letra con <kbd>Ctrl +</kbd>, <kbd>Ctrl −</kbd> y <kbd>Ctrl 0</kbd>. Abre un enlace con <kbd>Ctrl+clic</kbd>.
+Copia y pega con <kbd>Ctrl+Shift+C</kbd> y <kbd>Ctrl+Shift+V</kbd>. Cuando un agente usa el mouse (Claude en pantalla completa), lo que marcas arrastrando también queda marcado para la terminal, y se copia igual: en su panel y también si lo abriste escribiendo `claude` en una terminal. Cambia el tamaño de la letra con <kbd>Ctrl +</kbd>, <kbd>Ctrl −</kbd> y <kbd>Ctrl 0</kbd>. Abre un enlace con <kbd>Ctrl+clic</kbd>.
 
 ## Comandos personalizados
 

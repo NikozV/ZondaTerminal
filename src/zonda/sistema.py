@@ -166,6 +166,17 @@ def procesos_de_sesion(sid):
     return pids
 
 
+def programa_al_frente(fd):
+    """Los argumentos del programa que está al frente en una terminal (el que recibe el teclado y el mouse), según su
+    pty: el líder de su grupo de procesos. [] si no se puede saber (un sistema sin /proc)."""
+    try:
+        grupo = os.tcgetpgrp(fd)
+        with open(f"/proc/{grupo}/cmdline", "rb") as f:
+            return [a.decode("utf-8", "replace") for a in f.read().split(b"\0") if a]
+    except (OSError, ValueError):
+        return []
+
+
 def guarda_claves(pid):
     """¿Es un proceso que guarda tus claves para todas las terminales (la caché de credenciales de git, ssh-agent,
     gpg-agent)? Nace en la terminal donde escribiste la clave, pero sigue cuando esa terminal se cierra, como en

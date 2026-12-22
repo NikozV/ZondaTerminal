@@ -55,6 +55,21 @@ def agente_de(cmd):
     return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)
 
 
+INTERPRETES = ("node", "bun", "deno", "python")  # Codex y Gemini se instalan con npm: corren como `node …/codex.js`
+
+
+def agente_corriendo(argumentos):
+    """Qué agente es un proceso, por sus argumentos: el programa mismo (`claude --resume …`) o el script que corre un
+    intérprete (`node --no-warnings …/codex.js`). None si es otra cosa (`vim claude` no es Claude)."""
+    if not argumentos:
+        return None
+    nombre = os.path.basename(argumentos[0])
+    if nombre.startswith(INTERPRETES):
+        script = next((a for a in argumentos[1:] if not a.startswith("-")), "")
+        nombre = os.path.splitext(os.path.basename(script))[0]
+    return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)
+
+
 def tipo_de(cmd):
     if not cmd.strip():
         return "terminal"
