@@ -405,6 +405,14 @@ def test_atajos_mac(tmp_path):
     correr("atajos_mac.py", tmp_path)
 
 
+@pytest.mark.skipif(not EN_MAC, reason="es el teclado de Mac")
+def test_acentos_mac(tmp_path):
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    correr("acentos_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
 def test_novedades(tmp_path):
     """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
     from zonda import __version__, novedades

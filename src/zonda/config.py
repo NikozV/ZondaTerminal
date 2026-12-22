@@ -9,7 +9,7 @@ from pathlib import Path
 
 from zonda import BETA, ID_APP, SUFIJO
 from zonda.archivos import escribir_texto
-from zonda.plataforma import archivo_autoarranque
+from zonda.plataforma import ES_MAC, archivo_autoarranque
 
 HOME = Path.home()
 # Las terminales de Zonda les pasan su carpeta a los hooks como ZONDA_DATOS, que solo lee el modo hook: como ZONDA_DIR,
@@ -200,3 +200,5 @@ OPCIONES = {
     "sonido_recordatorios": True,  # una campanita cuando llega el recordatorio de una nota adhesiva
     "zumbido_recordatorios": True,  # y la ventana tiembla, como en el Messenger (ui/zumbido.py)
 }
+if ES_MAC:
+    OPCIONES["option_meta"] = False  # en la terminal, Option como Meta (Esc y la tecla) en vez de escribir acentos y signos

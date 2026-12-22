@@ -15,7 +15,7 @@ from zonda import BETA, NOMBRE, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, OPCIONES
-from zonda.plataforma import teclas
+from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, primario
@@ -649,6 +649,19 @@ class VentanaAjustes:
                 ),
             ],
         )
+        if ES_MAC:
+            self._grupo(
+                p,
+                "Teclado",
+                [
+                    self._fila(
+                        "Option como Meta",
+                        "Para los atajos con Meta de emacs o del shell: Option+B manda Esc y B. Mientras está prendido, en la "
+                        "terminal no puedes escribir acentos ni signos con Option.",
+                        self._interruptor("option_meta"),
+                    ),
+                ],
+            )
         self.grupo_comandos = self._grupo(
             p,
             "Comandos personalizados",

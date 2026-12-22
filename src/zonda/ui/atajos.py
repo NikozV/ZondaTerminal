@@ -1,4 +1,4 @@
-"""Los atajos de teclado en Mac: con Cmd y casi siempre sin Shift, como en iTerm.
+"""El teclado en Mac: los atajos, con Cmd y casi siempre sin Shift, como en iTerm; y Option en la terminal.
 
 El código nombra cada atajo como en Linux (Ctrl+Shift+T). En Mac, lo que aprietas se traduce a ese nombre y lo demás
 sigue igual. La tabla está en zonda/plataforma.py (ATAJOS_MAC): de ahí salen también los textos que ves.
@@ -56,3 +56,47 @@ def en_linux(estado, tecla):
     for nombre in mods:
         estado |= mascaras[nombre]
     return estado, tecla
+
+
+def escribe(estado, tecla):
+    """¿Es una tecla que con Option escribe algo? Un signo (⌥2 es ™; en un teclado español, @) o un acento que espera su
+    letra (⌥e). Las flechas, Enter o borrar no, y con Ctrl o Cmd tampoco."""
+    if not estado & Gdk.ModifierType.MOD1_MASK or estado & (Gdk.ModifierType.CONTROL_MASK | primario()):
+        return False
+    letra = Gdk.keyval_to_unicode(tecla)
+    return (letra >= 32 and letra != 127) or (Gdk.keyval_name(tecla) or "").startswith("dead_")
+
+
+# Option con estas teclas va por palabras, como en Terminal.app: saltar a la anterior o a la siguiente, y borrar la que
+# sigue. Son Esc b, Esc f y Esc d; lo que manda VTE (Esc [1;3D) es de Linux, y zsh en Mac lo escribe como una «D».
+_POR_PALABRA = {Gdk.KEY_Left: Gdk.KEY_b, Gdk.KEY_Right: Gdk.KEY_f, Gdk.KEY_Delete: Gdk.KEY_d}
+_MODIFICADORES = Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK
+
+
+def por_palabra(estado, tecla):
+    """La letra que va con Esc en lugar de esa tecla, si solo está apretada Option; si no, None."""
+    if estado & (_MODIFICADORES | primario()) != Gdk.ModifierType.MOD1_MASK:
+        return None
+    return _POR_PALABRA.get(tecla)
+
+
+def con_option(ev, meta=False):
+    """El evento que hay que darle a la terminal en lugar de este, o None si va tal cual.
+
+    Para VTE, Option es siempre la tecla Meta: manda Esc y la tecla, y no deja componer. Así, ⌥e e daba «e» en vez de «é»,
+    y ¿ llegaba con un Esc adelante. Sin la marca de Option, la escribe como cualquier campo de texto. Con `meta` va al
+    revés: queda la marca, y la tecla pasa a ser la que tiene dibujada (⌥b es Esc b, y no Esc ∫)."""
+    letra = por_palabra(ev.state, ev.keyval)
+    if not letra and not escribe(ev.state, ev.keyval):
+        return None
+    nuevo = ev.copy()
+    if letra:
+        nuevo.key.keyval = letra
+        return nuevo
+    sin_option = ev.state & ~Gdk.ModifierType.MOD1_MASK
+    if meta:
+        mapa = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
+        nuevo.key.keyval = mapa.translate_keyboard_state(ev.hardware_keycode, sin_option, 0).keyval
+    else:
+        nuevo.key.state = sin_option
+    return nuevo
