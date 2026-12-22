@@ -52,3 +52,40 @@ def test_cada_atajo_es_el_suyo_de_linux(estado, tecla, en_linux):
 )
 def test_lo_demas_no_es_de_zonda(estado, tecla):
     assert atajos.en_linux(estado, Gdk.keyval_from_name(tecla)) is None
+
+
+@pytest.mark.parametrize(
+    ("estado", "tecla", "escribe"),
+    [
+        (OPCION, "dead_acute", True),  # ⌥e: espera la letra
+        (OPCION | SHIFT, "questiondown", True),  # ¿
+        (OPCION, "at", True),  # la @ de un teclado español
+        (OPCION, "Left", False),  # salta una palabra
+        (OPCION, "BackSpace", False),  # borra una palabra
+        (OPCION, "Return", False),
+        (OPCION | CONTROL, "b", False),
+        (OPCION | CMD, "Left", False),
+        (SHIFT, "A", False),
+        (0, "dead_acute", False),  # el acento de un teclado español no lleva Option: ya se escribía bien
+    ],
+)
+def test_que_escribe_option(estado, tecla, escribe):
+    assert atajos.escribe(estado, Gdk.keyval_from_name(tecla)) is escribe
+
+
+@pytest.mark.parametrize(
+    ("estado", "tecla", "letra"),
+    [
+        (OPCION, "Left", "b"),
+        (OPCION, "Right", "f"),
+        (OPCION, "Delete", "d"),
+        (OPCION, "Up", None),
+        (OPCION | SHIFT, "Left", None),
+        (OPCION | CMD, "Left", None),  # cambia de panel
+        (OPCION | CONTROL, "Left", None),
+        (0, "Left", None),
+    ],
+)
+def test_option_va_por_palabras(estado, tecla, letra):
+    esperada = Gdk.keyval_from_name(letra) if letra else None
+    assert atajos.por_palabra(estado, Gdk.keyval_from_name(tecla)) == esperada

@@ -41,7 +41,7 @@ Deja **Zonda** en tus Aplicaciones (y en Spotlight), y el comando `zonda`. Ábre
 fíjate en esto:
 
 - [ ] Se abre la ventana y las terminales andan (`ls`, `git status`, `vim`, `htop`).
-- [ ] **Acentos y ñ**: escribe `canción`, `año`, `¿qué?` en una terminal (si hay un problema en Mac, es acá).
+- [ ] **Acentos y ñ**: escribe `canción`, `año`, `¿qué?` en una terminal, también si tu teclado los hace con Option.
 - [ ] **Atajos con Cmd**, como en iTerm: ⌘T nueva terminal, ⌘D y ⇧⌘D dividir, ⌘W cerrar, ⌘C / ⌘V copiar y pegar en
       la terminal. Ctrl+C sigue cortando un comando. La lista completa está en ☰ → Atajos de teclado.
 - [ ] El título de cada terminal sigue la carpeta cuando haces `cd`.
@@ -55,7 +55,6 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 
 ## Lo que ya se sabe
 
-- **En la terminal, los acentos que se hacen con Option no salen** (⌥e e da «e»). En los campos de texto sí.
 - **Se ve como una app de Linux.** El menú va dentro de la ventana, no en la barra de arriba de macOS, y los botones de
   la ventana están a la derecha.
 - **En el Dock puede aparecer como «Python»** con el ícono de Python: es lo que corre por dentro.

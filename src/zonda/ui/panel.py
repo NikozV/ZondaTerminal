@@ -37,9 +37,10 @@ from zonda.config import (
 )
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
-from zonda.plataforma import BANDERA_SHELL, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
 from zonda.sistema import SHELL, guarda_claves, programa_al_frente
 from zonda.textos import URL, bonita, plural
+from zonda.ui import atajos
 from zonda.ui.comandos import menu_comandos
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte, primario
 from zonda.ui.tema import pintar
@@ -83,6 +84,7 @@ class Panel:
         self._mtime_contexto = None
         self._codex = (None, None, 0.0)  # (conversación, su archivo, cuándo se buscó)
         self._apretado = None  # dónde empezó el arrastre del mouse (para elegir_como_terminal)
+        self._con_option = False  # mientras se le da a la terminal una tecla con Option (solo en Mac)
         self._repitiendo = False
         self._eleccion_repetida = False
         self._crear_widgets()
@@ -719,6 +721,13 @@ class Panel:
         if self.terminado and ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             term.reset(True, True)
             self.arrancar()
+            return True
+        if ES_MAC and not self._con_option and (nuevo := atajos.con_option(ev, OPCIONES["option_meta"])):
+            self._con_option = True
+            try:
+                term.event(nuevo)
+            finally:
+                self._con_option = False
             return True
         return False
 

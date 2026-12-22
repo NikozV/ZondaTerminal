@@ -24,6 +24,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Arreglos
 
+- En Mac, los acentos, la ñ y los signos que se hacen con Option se escriben en la terminal, y Option con las flechas salta de palabra en palabra. Si usas Option como Meta en emacs o en el shell, se prende en Ajustes → Terminales.
 - En Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados. Anda en su panel y también si lo abriste escribiendo `claude` en una terminal.
 - En el tema Brisa, lo que no se puede elegir en un menú se ve apagado (antes se veía igual que lo demás).
 - Si el archivo de tus proyectos tiene un error (editado a mano, o cortado al guardarse), Zonda abre igual con los que se
