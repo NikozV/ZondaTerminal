@@ -8,6 +8,7 @@ import re
 import shlex
 import signal
 import sys
+import termios
 import time
 import uuid
 from pathlib import Path
@@ -718,6 +719,13 @@ class Panel:
         return False
 
     def _tecla(self, term, ev):
+        if ES_MAC and ev.state & primario():
+            # Las que no son un atajo de Zonda no siguen: para VTE, Cmd es como Meta, y ⌘S le mandaba Esc y una «s»
+            if codigo := atajos.por_linea(ev.state, ev.keyval):
+                term.feed_child(codigo)
+            elif atajos.solo_cmd(ev.state) and Gdk.keyval_to_lower(ev.keyval) == Gdk.KEY_k:
+                self.limpiar()
+            return True
         if self.terminado and ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             term.reset(True, True)
             self.arrancar()
@@ -730,6 +738,34 @@ class Panel:
                 self._con_option = False
             return True
         return False
+
+    def limpiar(self):
+        """⌘K en Mac: vacía la terminal, también lo que quedó arriba. A un shell (o a otra máquina por ssh) se le pide que
+        se dibuje de nuevo, con Ctrl+L, así conserva lo que estabas escribiendo; un programa que solo imprime no lo
+        entendería, y se borra sin avisarle. Con un agente no hace nada: dibuja su propia pantalla, y quedaría rota."""
+        pty = self.term.get_pty()
+        if not pty or self.terminado or self._agente_al_frente():
+            return
+        try:
+            imprime = termios.tcgetattr(pty.get_fd())[3] & termios.ICANON
+        except termios.error:
+            return
+        if imprime:
+            self.term.feed(b"\x1b[H\x1b[2J\x1b[3J")
+            return
+
+        def dibujado(term):
+            term.disconnect(manejador)
+            term.feed(b"\x1b[3J")  # lo que quedó arriba, recién cuando el shell ya limpió: lo que saca va a parar ahí
+
+        def cansado():
+            if self.term.handler_is_connected(manejador):  # no contestó: que no borre lo que salga después
+                self.term.disconnect(manejador)
+            return False
+
+        manejador = self.term.connect("contents-changed", dibujado)
+        self.term.feed_child(b"\x0c")
+        GLib.timeout_add_seconds(2, cansado)
 
     def _click(self, term, ev):
         if self._repitiendo:

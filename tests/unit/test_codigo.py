@@ -1,6 +1,7 @@
 """El visor de archivos: qué es cada archivo y cómo se colorea el código."""
 
 import os
+import sys
 
 import pytest
 
@@ -85,6 +86,7 @@ def test_lo_que_no_es_utf8_no_se_reescribe(tmp_path):
     assert nombre_visible(raro) == "caf�.txt" and nombre_visible("año.txt") == "año.txt"
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="el disco de Mac no acepta nombres que no sean UTF-8")
 def test_git_con_un_nombre_que_no_es_utf8(tmp_path):
     """git -z da los nombres tal cual: uno en Latin-1 hacía fallar git() con UnicodeDecodeError."""
     import subprocess

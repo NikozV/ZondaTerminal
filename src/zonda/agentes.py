@@ -64,7 +64,7 @@ def agente_corriendo(argumentos):
     if not argumentos:
         return None
     nombre = os.path.basename(argumentos[0])
-    if nombre.startswith(INTERPRETES):
+    if nombre.lower().startswith(INTERPRETES):  # en Mac, el de Python se llama «Python»
         script = next((a for a in argumentos[1:] if not a.startswith("-")), "")
         nombre = os.path.splitext(os.path.basename(script))[0]
     return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)

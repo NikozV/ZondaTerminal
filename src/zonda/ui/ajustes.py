@@ -104,6 +104,16 @@ ATAJOS = (
 )
 
 
+# Los que solo hay en Mac, en el grupo que les toca
+ATAJOS_SOLO_MAC = {
+    "Paneles y terminales": (
+        ("⌘K", "Limpiar la terminal"),
+        ("⌘← / ⌘→", "Ir al principio / al final de la línea"),
+        ("⌘Borrar", "Borrar hasta el principio de la línea"),
+    ),
+}
+
+
 def normal(texto):
     """Para buscar: en minúsculas y sin tildes («Rústico» lo encuentra «rustico»)."""
     descompuesto = unicodedata.normalize("NFKD", texto.lower())
@@ -761,7 +771,7 @@ class VentanaAjustes:
     def _atajos(self, p):
         for titulo, atajos in ATAJOS:
             filas = []
-            for atajo, que in atajos:
+            for atajo, que in atajos + (ATAJOS_SOLO_MAC.get(titulo, ()) if ES_MAC else ()):
                 fila = self._fila(que, None, self._etiqueta(teclas(atajo), "teclas"))
                 fila.texto = normal(f"{que} {teclas(atajo)}")
                 filas.append(fila)

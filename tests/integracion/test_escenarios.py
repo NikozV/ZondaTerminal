@@ -407,6 +407,14 @@ def test_notas(tmp_path):
     correr("notas.py", tmp_path, vault)
 
 
+@pytest.mark.skipif(not EN_MAC, reason="es el teclado de Mac")
+def test_cmd_mac(tmp_path):
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    correr("cmd_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
 @pytest.mark.skipif(not EN_MAC, reason="son los atajos de Mac")
 def test_atajos_mac(tmp_path):
     vault = tmp_path / "vault"
