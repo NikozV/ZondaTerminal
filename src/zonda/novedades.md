@@ -27,6 +27,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   pueden leer, te avisa y guarda una copia como estaba. Si se rompe con Zonda abierta, ya no desaparecen los
   proyectos cerrados ni lo que tenían guardado.
 - Abrir una tubería (FIFO) desde el explorador ya no cuelga Zonda: el visor dice que no es un archivo común.
+- A mitad de una fusión, las casillas de Cambios ya no la arruinan: marcar un archivo que choca pregunta si todavía
+  tiene `<<<<<<<`, «todos» no marca los que chocan, y desmarcar todos ya no deshace la fusión.
+- Un conflicto en un archivo con ñ, tildes o espacios en el nombre se muestra con ⚠ y se puede resolver (antes no
+  dejaba terminar la fusión).
 
 ## 0.19.0 · 2026-12-18
 

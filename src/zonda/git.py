@@ -148,7 +148,8 @@ def operacion_git(raiz):
 
 
 def en_conflicto(raiz):
-    return [linea for linea in (git_ok(raiz, "diff", "--name-only", "--diff-filter=U") or "").splitlines() if linea]
+    """Los archivos que chocaron. Con -z: sin él, git escribe «año.txt» como "a\\303\\261o.txt" y no se lo reconoce."""
+    return [r for r in (git_ok(raiz, "diff", "--name-only", "-z", "--diff-filter=U") or "").split("\0") if r]
 
 
 def guardados_git(raiz):
