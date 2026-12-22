@@ -83,6 +83,8 @@ def test_lo_destacado_respeta_los_nombres_propios(tmp_path, monkeypatch):
     fuente.write_text("## 9.9.9 · 2026-12-18\n\n### Nuevo\n\n- **Varias cuentas de Codex y de Gemini**, como en Claude.\n")
     monkeypatch.setattr(pagina, "NOVEDADES", fuente)
     assert pagina.novedades_de("9.9.9")[2] == "Nuevo en la 9.9.9: varias cuentas de Codex y de Gemini"
+    fuente.write_text("## 9.9.9 · 2026-12-22\n\n### Nuevo\n\n- **Ajustes**: ☰ → Ajustes junta todo lo que se configura.\n")
+    assert pagina.novedades_de("9.9.9")[2] == "Nuevo en la 9.9.9: Ajustes"  # el nombre de una ventana, no «ajustes»
 
 
 def test_sin_las_novedades_de_la_version_no_se_arma(tmp_path, monkeypatch):
