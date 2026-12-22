@@ -1,6 +1,7 @@
 """Lo que guarda tus claves (la caché de git, ssh-agent, gpg-agent) sigue vivo cuando Zonda cierra un panel."""
 
 import subprocess
+import sys
 
 import pytest
 
@@ -47,7 +48,9 @@ def test_un_proceso_de_verdad(tmp_path):
         demonios = [
             int(linea.split()[0])
             for linea in subprocess.run(
-                ["pgrep", "-af", "credential-cache--daemon"], capture_output=True, text=True
+                ["pgrep", "-fl" if sys.platform == "darwin" else "-af", "credential-cache--daemon"],
+                capture_output=True,
+                text=True,
             ).stdout.splitlines()
             if str(socket) in linea
         ]

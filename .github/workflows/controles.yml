@@ -51,7 +51,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             python3-venv python3-gi python3-gi-cairo python3-configobj python3-pygments \
-            gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1
+            gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1 \
+            librsvg2-common  # para leer los íconos SVG: GTK solo lo recomienda, y acá no se instala lo recomendado
       - name: Entorno de desarrollo
         run: |
           python3 -m venv --system-site-packages .venv

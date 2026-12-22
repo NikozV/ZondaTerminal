@@ -41,14 +41,16 @@ from zonda.config import (
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
+from zonda.plataforma import ES_MAC, teclas
 from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
+from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
 from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte, primario
 from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.orden import OrdenConMouse
@@ -256,12 +258,12 @@ class Zonda(Gtk.Application):
 
         self.cabecera = Gtk.HeaderBar(show_close_button=True, title=NOMBRE)
         self.boton_explorador = Gtk.ToggleButton(
-            tooltip_text="Explorador: archivos y git del proyecto (Ctrl+Shift+L)",
+            tooltip_text=teclas("Explorador: archivos y git del proyecto (Ctrl+Shift+L)"),
             image=Gtk.Image.new_from_icon_name("sidebar-show-symbolic", Gtk.IconSize.BUTTON),
         )
         self.boton_explorador.connect("toggled", lambda b: self.explorador.poner_visible(b.get_active()))
         self.cabecera.pack_start(self.boton_explorador)
-        self.boton_notas = Gtk.ToggleButton(tooltip_text="Vault: tus notas de Obsidian para leer y editar (Ctrl+Shift+M)")
+        self.boton_notas = Gtk.ToggleButton(tooltip_text=teclas("Vault: tus notas de Obsidian para leer y editar (Ctrl+Shift+M)"))
         caja_notas = Gtk.Box(spacing=5)
         caja_notas.pack_start(
             Gtk.Image.new_from_icon_name("accessories-dictionary-symbolic", Gtk.IconSize.BUTTON), False, False, 0
@@ -297,7 +299,7 @@ class Zonda(Gtk.Application):
         # Clic en un proyecto mientras las notas ocupan toda la ventana: vuelve a sus terminales
         self.lista.connect("row-activated", lambda *_: self.notas.modo == "completo" and self.notas.poner_modo("oculto"))
         # «Agregar proyecto» va justo debajo del último proyecto (dentro de lo que se desplaza)
-        self.boton_agregar = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text="Agregar un proyecto (Ctrl+Shift+N)")
+        self.boton_agregar = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text=teclas("Agregar un proyecto (Ctrl+Shift+N)"))
         caja = Gtk.Box(spacing=8)
         caja.pack_start(Gtk.Image.new_from_icon_name("list-add-symbolic", Gtk.IconSize.BUTTON), False, False, 0)
         caja.pack_start(Gtk.Label(label="Agregar proyecto", xalign=0), True, True, 0)
@@ -369,8 +371,8 @@ class Zonda(Gtk.Application):
         """☰: Ajustes, los atajos, la ayuda y la versión. Todo lo que se configura está en Ajustes (ui/ajustes.py)."""
         menu = Gtk.Menu()
         for texto, accion, tecla in (
-            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, Gdk.ModifierType.CONTROL_MASK)),
-            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, Gdk.ModifierType.CONTROL_MASK)),
+            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
+            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
             (None, None, None),
             ("Manual de uso", self.abrir_manual, (Gdk.KEY_F1, 0)),
             ("Novedades", self.ver_novedades, None),
@@ -1226,10 +1228,26 @@ class Zonda(Gtk.Application):
         return None
 
     def _atajos(self, win, ev):
-        ctrl, shift, alt = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+        ctrl, shift, alt = primario(), Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK  # ctrl: Cmd en Mac
         mods = ev.state & (ctrl | shift | alt)
         k = Gdk.keyval_to_lower(ev.keyval)
         panel, proyecto = self._panel_enfocado(), self.seleccionado()
+        if ES_MAC:
+            if self.notas.tiene_foco() and self.notas.atajo_mac(mods, k):
+                return True
+            if mods == ctrl and k == Gdk.KEY_q:
+                self.win.close()
+                return True
+            if mods == ctrl and k == Gdk.KEY_m:
+                self.win.iconify()
+                return True
+            if self.notas.tiene_foco() and self.notas.usa_el_editor(mods, k):
+                return False
+            if (atajo := atajos.en_linux(ev.state, k)) is None:
+                return False
+            mods, k = atajo
+            if mods == ctrl | shift and k == Gdk.KEY_w and not (panel and panel.con_teclado()):
+                return False  # ⌘W cierra lo que tienes adelante: escribiendo en otro lado, no una terminal
         if mods == ctrl | shift and k == Gdk.KEY_m:
             self.notas.alternar()
             return True

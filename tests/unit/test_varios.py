@@ -102,8 +102,11 @@ def test_la_carpeta_de_datos_de_las_pruebas_no_es_la_real():
 def test_el_entorno_de_las_terminales_trae_el_path_de_tu_bashrc(tmp_path, monkeypatch):
     """git, los agentes y los hooks de husky se buscan con el PATH que arma tu .bashrc (nvm, ~/.local/bin…)."""
     from zonda import sistema
+    from zonda.plataforma import ES_MAC
 
-    (tmp_path / ".bashrc").write_text('echo "hola desde el bashrc"\nexport PATH="/opt/de-prueba/bin:$PATH"\n')
+    # En Mac las terminales son shells de login, que en bash leen ~/.bash_profile
+    archivo = tmp_path / (".bash_profile" if ES_MAC else ".bashrc")
+    archivo.write_text('echo "hola desde el bashrc"\nexport PATH="/opt/de-prueba/bin:$PATH"\n')
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(sistema, "SHELL", "/bin/bash")
     monkeypatch.setattr(sistema, "_ENTORNO", None)
