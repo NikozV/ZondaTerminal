@@ -15,8 +15,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 ### Nuevo
 
 - **Los proyectos arriba**, si lo prefieres: en ☰ → Opciones, «Lista de proyectos arriba, con una barra de íconos a
-  la izquierda» pone tus proyectos en una tira arriba, como pestañas, y los botones del proyecto y tus sesiones en una
-  barra de íconos a la izquierda. Se aplica al momento, y se vuelve a la lista de siempre igual de fácil.
+  la izquierda» pone tus proyectos en una tira arriba, como pestañas, y los botones del proyecto y tu sesión en una
+  barra de íconos a la izquierda (con un punto si algo te espera en otra sesión). Se aplica al momento, y se vuelve a la
+  lista de siempre igual de fácil.
 
 ### Arreglos
 

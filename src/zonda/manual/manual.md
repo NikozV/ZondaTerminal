@@ -397,7 +397,7 @@ Si prefieres la lista de proyectos en horizontal, como pestañas, prende en ☰ 
 
 - **Arriba**, los proyectos de la sesión abierta, en el orden de la lista y cada uno con su aviso; las tareas, al lado de su proyecto. Clic para ir a uno; clic derecho, su menú de siempre (en lugar de subir y bajar, dice a la izquierda y a la derecha). Si no entran, la rueda del mouse corre la tira. El **+** del final agrega un proyecto.
 - **A la izquierda**, la barra del proyecto elegido, con íconos: Terminales y Cambios, la rama (con su nombre corto debajo; clic para cambiarla), un panel nuevo con su agente, una terminal, un comando y una tarea nueva. Con clic derecho, el agente y la terminal te dejan elegir si el panel sale al lado o abajo (y el agente, qué agente usa el proyecto). Al pie, abrir la carpeta, cerrar y quitar de la lista; en una tarea, fusionar y borrar.
-- **Abajo de todo**, tus sesiones, como círculos: la abierta con un aro (clic para el globo de siempre: cambiar, crear, editar o borrar) y las otras con un punto si algo te espera ahí (clic para ir).
+- **Abajo de todo**, tu sesión, en un círculo con un aro: un clic abre el globo de siempre para cambiar de sesión, crear, editar o borrar. Si algo te espera en otra sesión, el círculo lleva un punto: verde si un agente terminó, naranja si alguno pide permiso (el tooltip dice dónde).
 
 Pasa el mouse por un ícono para ver qué hace. El explorador, el Vault y las notas adhesivas quedan donde estaban.
 

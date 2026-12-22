@@ -141,8 +141,9 @@ class BarraSesiones:
         self.boton.connect("clicked", lambda *_: self.abrir_menu())
         self.caja.pack_start(self.otras, False, False, 0)
         self.caja.pack_start(self.boton, False, False, 0)
-        # Las mismas sesiones como círculos, para el pie de la barra de íconos (☰ → Opciones, ui/arriba.py)
+        # La sesión como un círculo, para el pie de la barra de íconos (☰ → Opciones, ui/arriba.py)
         self.iconos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.icono = None
 
     def pendientes(self):
         estados = ((self.app.sesion_de(p), p.clave, p.estado()[0]) for p in self.app.todos())
@@ -179,40 +180,37 @@ class BarraSesiones:
         self._llenar_iconos(pendientes, cantidad)
 
     def _llenar_iconos(self, pendientes, cantidad):
-        """Un círculo por sesión, en su orden: la abierta con un aro (un clic abre el globo de siempre) y las otras con
-        un punto si algo te espera ahí (un clic te lleva)."""
+        """El círculo de la sesión abierta, con su aro: un clic abre el globo de siempre para elegir otra. Uno solo,
+        para que el pie de la barra no crezca con cada sesión; si algo te espera en otra, lleva un punto (naranja si
+        alguno pide permiso)."""
         app = self.app
+        nombre = app.sesion_actual
         for hijo in self.iconos.get_children():
             hijo.destroy()
-        for nombre in app.sesiones:
-            actual = nombre == app.sesion_actual
-            boton = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False, halign=Gtk.Align.CENTER)
-            boton.get_style_context().add_class("sesion-icono")
-            boton.nombre = nombre
-            capa = Gtk.Overlay()
-            avatar = Avatar(26)
-            avatar.poner(nombre, *apariencia(app, nombre))
-            capa.add(avatar)
-            lista = pendientes.get(nombre)
-            if actual:
-                boton.get_style_context().add_class("actual")
-                boton.set_tooltip_text(
-                    f"Sesión «{nombre}» · {plural(cantidad, 'proyecto')}. Clic para cambiar de sesión, crear otra o "
-                    "editarla (Ctrl+Shift+S pasa a la siguiente)."
-                )
-                boton.connect("clicked", lambda b: self.abrir_menu(junto_a=b, posicion=Gtk.PositionType.RIGHT))
-            else:
-                que = f": {sesiones.describir(lista)}" if lista else ""
-                boton.set_tooltip_text(f"Sesión «{nombre}»{que}. Clic para ir.")
-                boton.connect("clicked", lambda _b, n=nombre: app.cambiar_sesion(n))
-            if lista:
-                punto = Gtk.Box(halign=Gtk.Align.END, valign=Gtk.Align.START)
-                punto.get_style_context().add_class("insignia")
-                if any(e == "atencion" for _p, e in lista):
-                    punto.get_style_context().add_class("permiso")
-                capa.add_overlay(punto)
-            boton.add(capa)
-            self.iconos.pack_start(boton, False, False, 0)
+        boton = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False, halign=Gtk.Align.CENTER)
+        boton.get_style_context().add_class("sesion-icono")
+        boton.get_style_context().add_class("actual")
+        boton.nombre = nombre
+        capa = Gtk.Overlay()
+        avatar = Avatar(26)
+        avatar.poner(nombre, *apariencia(app, nombre))
+        capa.add(avatar)
+        otras = [(s, pendientes[s]) for s in app.sesiones if pendientes.get(s)]  # en el orden de las sesiones
+        que = "".join(f"\n{s}: {sesiones.describir(lista)}." for s, lista in otras)
+        boton.set_tooltip_text(
+            f"Sesión «{nombre}» · {plural(cantidad, 'proyecto')}. Clic para cambiar de sesión, crear otra o editarla "
+            f"(Ctrl+Shift+S pasa a la siguiente).{que}"
+        )
+        boton.connect("clicked", lambda b: self.abrir_menu(junto_a=b, posicion=Gtk.PositionType.RIGHT))
+        if otras:
+            punto = Gtk.Box(halign=Gtk.Align.END, valign=Gtk.Align.START)
+            punto.get_style_context().add_class("insignia")
+            if any(e == "atencion" for _s, lista in otras for _p, e in lista):
+                punto.get_style_context().add_class("permiso")
+            capa.add_overlay(punto)
+        boton.add(capa)
+        self.iconos.pack_start(boton, False, False, 0)
+        self.icono = boton
         self.iconos.show_all()
 
     def _tarjeta(self, nombre, lista):

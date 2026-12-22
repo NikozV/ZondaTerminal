@@ -138,27 +138,44 @@ def pasos(e):
     e.verificar(not barra.terminales.get_mapped() and not barra.rama.get_mapped(), "sin pestañas ni rama")
     e.verificar(not barra.tarea.get_mapped() and barra.agente.get_mapped(), "sin nueva tarea, con el agente")
 
-    e.seccion("Las sesiones, con íconos al pie")
-    iconos = app.barra_sesiones.iconos.get_children()
-    e.verificar([b.nombre for b in iconos] == ["Principal", "Otra"], "una por sesión, en su orden", [b.nombre for b in iconos])
-    e.verificar(iconos[0].get_style_context().has_class("actual"), "la abierta, con su aro")
-    e.verificar(not e.widgets(iconos[1], Gtk.Overlay)[0].get_children()[1:], "la otra, sin punto: nada te espera")
+    e.seccion("La sesión, con un ícono al pie")
+
+    def iconos():
+        return app.barra_sesiones.iconos.get_children()
+
+    def punto():
+        hijos = e.widgets(iconos()[0], Gtk.Overlay)[0].get_children()[1:]
+        return hijos[0] if hijos else None
+
+    e.verificar([b.nombre for b in iconos()] == ["Principal"], "solo la abierta, aunque haya otras", [b.nombre for b in iconos()])
+    e.verificar(iconos()[0].get_style_context().has_class("actual"), "con su aro")
+    e.verificar(punto() is None, "sin punto: nada te espera en otra sesión")
     docs.no_visto = True  # su agente terminó mientras estabas en otra sesión
     app.barra_sesiones.actualizar()
     e.bombear(0.3)
-    iconos = app.barra_sesiones.iconos.get_children()
-    punto = e.widgets(iconos[1], Gtk.Overlay)[0].get_children()[1:]
-    e.verificar(punto and punto[0].get_style_context().has_class("insignia"), "con un punto si algo te espera ahí")
-    e.verificar("te espera" in iconos[1].get_tooltip_text(), "y lo dice", iconos[1].get_tooltip_text())
-    _, by = iconos[-1].translate_coordinates(app.win, 0, 0)
+    e.verificar(punto() and punto().get_style_context().has_class("insignia"), "con un punto si algo te espera en otra")
+    e.verificar(not punto().get_style_context().has_class("permiso"), "verde: un agente terminó")
+    ayuda = iconos()[0].get_tooltip_text()
+    e.verificar("Otra: docs te espera" in ayuda, "y el tooltip dice dónde", ayuda)
+    _, by = iconos()[0].translate_coordinates(app.win, 0, 0)
     e.verificar(by > app.win.get_allocated_height() * 0.75, "abajo de todo", by)
-    e.clic(iconos[1])
-    e.esperar(lambda: app.sesion_actual == "Otra" and fichas() == ["docs"], "un clic cambia de sesión, y la tira con ella")
+    e.clic(iconos()[0])
+    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.globo.get_visible(), "un clic abre el globo de siempre")
+    e.verificar(app.barra_sesiones.globo.get_relative_to() is iconos()[0], "junto a su círculo")
+    e.verificar(list(app.barra_sesiones.filas) == ["Principal", "Otra"], "con todas las sesiones para elegir")
+    e.clic(app.barra_sesiones.filas["Otra"])
+    e.esperar(lambda: app.sesion_actual == "Otra" and fichas() == ["docs"], "elegir otra cambia de sesión, y la tira con ella")
     e.verificar(app.seleccionado() is docs, "con su proyecto elegido")
-    actual = next(b for b in app.barra_sesiones.iconos.get_children() if b.nombre == "Otra")
-    e.clic(actual)
-    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.globo.get_visible(), "la abierta abre el globo de siempre")
-    e.verificar(app.barra_sesiones.globo.get_relative_to() is actual, "junto a su círculo")
+    e.esperar(lambda: [b.nombre for b in iconos()] == ["Otra"], "el círculo pasa a ser el de la nueva")
+    e.verificar(punto() is None, "y ya no hay punto: lo que te esperaba era de esta")
+    api.estado = lambda: ("atencion", "● necesita tu permiso")  # su agente pide permiso (sin un agente de verdad)
+    app.barra_sesiones.actualizar()
+    e.bombear(0.3)
+    e.verificar(punto() and punto().get_style_context().has_class("permiso"), "naranja si en otra alguno pide permiso")
+    e.verificar("Principal: api necesita tu permiso" in iconos()[0].get_tooltip_text(), "y lo dice")
+    del api.estado
+    e.clic(iconos()[0])
+    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.globo.get_visible(), "el globo, otra vez")
     e.clic(app.barra_sesiones.filas["Principal"])
     e.esperar(lambda: app.sesion_actual == "Principal" and app.seleccionado() is api, "desde ahí se vuelve, al que tenías")
 
