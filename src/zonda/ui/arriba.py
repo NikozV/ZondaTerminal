@@ -142,7 +142,8 @@ class ProyectosArriba:
         self.barra.actualizar(elegido)
 
     def _tomar(self, p):
-        """La ficha de un proyecto: lo de su fila (sin la ruta, que va en el tooltip) dentro de un botón."""
+        """La ficha de un proyecto, como una pestaña: lo de su fila en una sola línea (el nombre, lo que cambió si es una
+        tarea, y el aviso en corto) dentro de un botón. La ruta y el aviso entero van en el tooltip."""
         ficha = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False)
         ficha.proyecto = p
         ctx = ficha.get_style_context()
@@ -156,17 +157,20 @@ class ProyectosArriba:
             caja.get_parent().remove(caja)
         caja.set_valign(Gtk.Align.CENTER)
         ficha.add(caja)
-        # Una tarea muestra lo que cambió (+6 −1 · 1 commit); un proyecto, solo su nombre y su aviso
-        if not p.padre:
-            mostrar(p.lbl_ruta, False)
+        mostrar(p.lbl_ruta, False)
         p.lbl_nombre.set_max_width_chars(ANCHO_NOMBRE)
         p.punto.set_tooltip_text(None)  # en la tira, un clic en el avatar elige el proyecto (el color, con clic derecho)
-        ficha.set_tooltip_text(f"tarea {p.nombre} · rama {p.rama} ← {p.base}" if p.padre else bonita(p.ruta))
+        ficha.ayuda = f"tarea {p.nombre} · rama {p.rama} ← {p.base}" if p.padre else bonita(p.ruta)
+        ficha.set_tooltip_text(ficha.ayuda)
         ficha.connect("clicked", lambda *_: self.elegir(p))
         ficha.connect("button-press-event", self._al_apretar)
         self.caja_fichas.pack_start(ficha, False, False, 0)
         ficha.show()
         self.fichas[p] = p.ficha = ficha
+        p.poner_nombre_fila()
+        p.detalle_ficha.set_visible(bool(p.padre and p.resumen_git))  # una tarea: +6 −1 · 1 commit
+        p.aplicar_color()
+        p.refrescar_fila()
         return ficha
 
     def _devolver(self, p):
@@ -178,8 +182,13 @@ class ProyectosArriba:
         p.caja_fila.set_valign(Gtk.Align.FILL)
         p.fila.add(p.caja_fila)
         mostrar(p.lbl_ruta, True)
+        p.detalle_ficha.hide()
+        p.aviso_ficha.hide()
         p.lbl_nombre.set_max_width_chars(-1)
         p.punto.set_tooltip_text("Elegir un color para identificarlo")
+        p.poner_nombre_fila()
+        p.aplicar_color()
+        p.refrescar_fila()
 
     def elegir(self, p):
         """Un clic en una ficha: como un clic en su fila (si el Vault ocupa toda la ventana, vuelve a sus terminales)."""
