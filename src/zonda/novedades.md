@@ -12,6 +12,12 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ## Sin publicar
 
+### Nuevo
+
+- **Los proyectos arriba**, si lo prefieres: en ☰ → Opciones, «Lista de proyectos arriba, con una barra de íconos a
+  la izquierda» pone tus proyectos en una tira arriba, como pestañas, y los botones del proyecto y tus sesiones en una
+  barra de íconos a la izquierda. Se aplica al momento, y se vuelve a la lista de siempre igual de fácil.
+
 ### Arreglos
 
 - En el panel de Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados.

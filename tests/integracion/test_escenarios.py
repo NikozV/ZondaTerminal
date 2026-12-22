@@ -223,6 +223,27 @@ def test_sesiones(tmp_path):
     correr("sesiones.py", tmp_path, carpetas[3])
 
 
+def test_proyectos_arriba(tmp_path):
+    r = RepoDePrueba(tmp_path / "web")
+    r.commit("inicio", **{"a.txt": "hola\n"})
+    tarea = tmp_path / "tareas" / "web" / "login"
+    r.git("worktree", "add", "-q", "-b", "login", str(tarea))
+    for nombre in ("api", "docs"):
+        (tmp_path / nombre).mkdir()
+    datos_tarea = {"nombre": "login", "ruta": str(tarea), "rama": "login", "base": "main", "worktree": str(tarea)}
+    datos_tarea["paneles"] = [""]
+    configurar(
+        tmp_path,
+        [
+            {"nombre": "web", "ruta": str(r.ruta), "paneles": [""], "tareas": [datos_tarea], "sesion": "Principal"},
+            {"nombre": "api", "ruta": str(tmp_path / "api"), "paneles": [""], "sesion": "Principal"},
+            {"nombre": "docs", "ruta": str(tmp_path / "docs"), "paneles": [""], "sesion": "Otra"},
+        ],
+        opciones={"proyectos_arriba": True},
+    )
+    correr("arriba.py", tmp_path)
+
+
 def test_opciones(tmp_path, monkeypatch):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()

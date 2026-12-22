@@ -176,7 +176,8 @@ class Proyecto:
         caja.pack_start(flecha, False, False, 0)
         return caja
 
-    def _menu_agente(self, boton):
+    def _menu_agente(self, boton, al_costado=False):
+        """El menú del agente: dónde sale el panel y qué agente usa. Debajo del botón, o al_costado (barra de íconos)."""
         menu = Gtk.Menu()
         actual = self.nombre_agente()
         for etiqueta, o in (
@@ -212,7 +213,8 @@ class Proyecto:
                 menu.append(item)
         menu.show_all()
         menu.attach_to_widget(boton, None)
-        menu.popup_at_widget(boton, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        ancla = Gdk.Gravity.NORTH_EAST if al_costado else Gdk.Gravity.SOUTH_WEST
+        menu.popup_at_widget(boton, ancla, Gdk.Gravity.NORTH_WEST, None)
         self.menu_agente = menu
 
     def _crear_widgets(self):
@@ -262,6 +264,7 @@ class Proyecto:
         self.caja_fila.pack_start(caja, True, True, 0)
         self.fila.add(self.caja_fila)
         self.menu_fila = None
+        self.ficha = None  # con la lista de proyectos arriba, lo de la fila va en una ficha de la tira (ui/arriba.py)
 
         # Página
         self.botones_barra = []  # los que pasan a ícono si la barra no entra
@@ -373,6 +376,7 @@ class Proyecto:
         )
         recorte.add(barra)
         recorte.connect("size-allocate", lambda w, a: self._ajustar_barra(a.width))
+        self.recorte_barra = recorte  # con la lista de proyectos arriba se oculta: sus botones van a la barra de íconos
         self.pagina.pack_start(recorte, False, False, 0)
         self.pagina.pack_start(self.contenido, True, True, 0)
 
@@ -434,6 +438,7 @@ class Proyecto:
             pass
         else:
             GLib.idle_add(self.enfocar)
+        self.app.arriba.actualizar()  # la marca de Terminales / Cambios en la barra de íconos
         self.app.sesion_cambiada()
 
     def actualizar_titulo_cambios(self):
@@ -502,6 +507,7 @@ class Proyecto:
         caja.show_all()
         pop.add(caja)
         boton.set_popover(pop)
+        self.pop_comando = pop  # también lo abre la barra de íconos (ui/arriba.py)
         return boton
 
     # --- color para identificarlo ---
@@ -589,7 +595,8 @@ class Proyecto:
         self.app._guardar_proyectos()
 
     def elegir_color(self, junto_a):
-        pop = Gtk.Popover(relative_to=junto_a, position=Gtk.PositionType.RIGHT)
+        # En la tira de arriba, debajo; en la lista, al costado
+        pop = Gtk.Popover(relative_to=junto_a, position=Gtk.PositionType.BOTTOM if self.ficha else Gtk.PositionType.RIGHT)
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=10)
         titulo = Gtk.Label(xalign=0)
         titulo.set_markup(f"<b>Color de {GLib.markup_escape_text(self.nombre)}</b>")
@@ -635,10 +642,11 @@ class Proyecto:
         menu = Gtk.Menu()
         hermanos = self.app.hermanos(self)
         posicion = hermanos.index(self) if self in hermanos else 0
+        antes, despues = ("Mover a la izquierda", "Mover a la derecha") if self.ficha else ("Subir", "Bajar")
         opciones = [
             ("Color…", lambda *_: GLib.idle_add(lambda: self.elegir_color(self.punto) and False), True),
-            ("Subir   (Ctrl+Shift+RePág)", lambda *_: self.app.mover(self, -1), posicion > 0),
-            ("Bajar   (Ctrl+Shift+AvPág)", lambda *_: self.app.mover(self, 1), posicion < len(hermanos) - 1),
+            (f"{antes}   (Ctrl+Shift+RePág)", lambda *_: self.app.mover(self, -1), posicion > 0),
+            (f"{despues}   (Ctrl+Shift+AvPág)", lambda *_: self.app.mover(self, 1), posicion < len(hermanos) - 1),
             ("Abrir", lambda *_: self.abrir(), not self.abierto),
             ("Cerrar", lambda *_: self.cerrar(confirmar=True), self.abierto),
         ]
@@ -659,7 +667,7 @@ class Proyecto:
         if not self.padre:
             menu.insert(self._menu_sesiones(), 3)
         menu.show_all()
-        menu.attach_to_widget(self.fila, None)
+        menu.attach_to_widget(self.ficha or self.fila, None)
         menu.popup_at_pointer(ev)
         self.menu_fila = menu
 
@@ -1306,8 +1314,9 @@ class Proyecto:
         return "", ""
 
     def refrescar_fila(self):
-        ctx = self.fila.get_style_context()
-        (ctx.remove_class if self.abierto else ctx.add_class)("cerrado")
+        for fila in (self.fila, self.ficha) if self.ficha else (self.fila,):
+            ctx = fila.get_style_context()
+            (ctx.remove_class if self.abierto else ctx.add_class)("cerrado")
         clave, texto = self.estado()
         ectx = self.lbl_estado.get_style_context()
         for c in ("atencion", "listo", "trabajando", "actividad"):

@@ -65,6 +65,21 @@ CSS = b"""
 .visor { border-left: 1px solid alpha(@theme_fg_color, 0.1); }
 .visor .cabecera-panel { padding: 3px 6px 3px 10px; }
 .visor textview.numeros text { color: alpha(@theme_fg_color, 0.45); }
+.tira-proyectos { padding: 4px 6px; border-bottom: 1px solid alpha(@theme_fg_color, 0.08); }
+.tira-proyectos .ficha { padding: 3px 12px 3px 6px; margin: 0 1px; border-radius: 0; }
+.tira-proyectos .ficha.elegido { background: alpha(@theme_selected_bg_color, 0.22);
+                                 box-shadow: inset 0 -2px 0 @theme_selected_bg_color; }
+.barra-iconos { padding: 6px 4px 8px 4px; border-right: 1px solid alpha(@theme_fg_color, 0.08); }
+.barra-iconos button { min-width: 36px; min-height: 36px; padding: 0; margin: 1px 0; border-radius: 0; }
+.barra-iconos button.activo { background: alpha(@theme_selected_bg_color, 0.2); box-shadow: inset 2px 0 0 @theme_selected_bg_color; }
+.barra-iconos button.accion { color: @theme_selected_bg_color; }
+.barra-iconos .glifo { font-size: 15px; }
+.barra-iconos .rotulo { font-size: 8px; opacity: 0.75; }
+.barra-iconos .linea { background: alpha(@theme_fg_color, 0.1); min-height: 1px; margin: 6px 8px; }
+.barra-iconos button.sesion-icono { border-radius: 99px; min-width: 34px; min-height: 34px; margin: 2px 1px; }
+.barra-iconos button.sesion-icono.actual { box-shadow: inset 0 0 0 2px @theme_selected_bg_color; }
+.barra-iconos .insignia { min-width: 9px; min-height: 9px; border-radius: 99px; background: #57e389; }
+.barra-iconos .insignia.permiso { background: #ffa348; }
 """
 
 
@@ -182,6 +197,22 @@ window.brisa infobar, window.brisa infobar > revealer > box { background: #1f1f2
 window.brisa infobar .texto-aviso { color: #e7e5f0; }
 window.brisa infobar button label { color: #d9d6e6; }
 window.brisa infobar button.suggested-action label { color: #19142b; }
+window.brisa .tira-proyectos { background: #121218; border-bottom: 1px solid #262631; padding: 6px 8px; }
+window.brisa .tira-proyectos .ficha { padding: 4px 12px 4px 6px; margin: 0 2px; }
+window.brisa .tira-proyectos .ficha:hover { background: alpha(#ffffff, 0.045); }
+window.brisa .tira-proyectos .ficha.elegido { background: alpha(#a78bfa, 0.2); box-shadow: inset 0 -2px 0 #a78bfa; }
+window.brisa .tira-proyectos .ficha.elegido .nombre { color: #e2d7ff; }
+window.brisa .barra-iconos { background: #121218; border-right: 1px solid #262631; padding: 8px 7px 12px 7px; }
+window.brisa .barra-iconos button { min-width: 38px; min-height: 38px; padding: 0; margin: 2px 0; color: #9894ab; }
+window.brisa .barra-iconos button:hover { background: alpha(#ffffff, 0.06); color: #e7e5f0; }
+window.brisa .barra-iconos button.activo { background: alpha(#a78bfa, 0.16); color: #e2d7ff; box-shadow: inset 2px 0 0 #a78bfa; }
+window.brisa .barra-iconos button.accion { color: #a78bfa; }
+window.brisa .barra-iconos button.accion:hover { background: alpha(#a78bfa, 0.16); color: #baa4fc; }
+window.brisa .barra-iconos .rotulo { color: #9894ab; opacity: 1; }
+window.brisa .barra-iconos .linea { background: #262631; margin: 8px 8px; }
+window.brisa .barra-iconos button.sesion-icono { border-radius: 99px; min-width: 34px; min-height: 34px; margin: 2px; }
+window.brisa .barra-iconos button.sesion-icono.actual { box-shadow: inset 0 0 0 2px #a78bfa; }
+window.brisa .barra-iconos .insignia { box-shadow: 0 0 0 2px #121218; }
 popover.background { background: #1e1e27; border: 1px solid #30303c; border-radius: 0; box-shadow: 0 6px 20px alpha(black, 0.45); }
 popover.background button { border-radius: 0; }
 menu, .menu, .context-menu { background: #1e1e27; padding: 6px; border-radius: 0; border: 1px solid #30303c; }

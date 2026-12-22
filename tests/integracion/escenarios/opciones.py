@@ -55,10 +55,11 @@ def pasos(e):
     e.seccion("Dejar de guardar lo que muestra cada terminal")
     menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton)).get_popup()
     sub = next(i for i in menu.get_children() if i.get_label() == "Opciones").get_submenu()
-    items = {i.get_label(): i for i in sub.get_children()}
+    items = {i.get_label(): i for i in sub.get_children() if not isinstance(i, Gtk.SeparatorMenuItem)}
     e.verificar(
         set(items)
         == {
+            "Lista de proyectos arriba, con una barra de íconos a la izquierda",
             "Guardar lo que muestra cada terminal",
             "Al abrir, volver a correr los comandos de los paneles",
             "Cargar las imágenes de internet en las notas",
@@ -124,6 +125,7 @@ def pasos(e):
             "costo_hoy": True,
             "sonido_recordatorios": True,
             "zumbido_recordatorios": False,
+            "proyectos_arriba": False,
         },
         "las opciones quedan en la sesión",
         guardadas,
