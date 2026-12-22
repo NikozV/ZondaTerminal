@@ -4,6 +4,7 @@ import os
 
 from zonda.colores import tono
 from zonda.git import git_ok
+from zonda.ui.arriba import prestar_globo
 from zonda.ui.gtk import GLib, Gtk, Pango
 
 # ---------------------------------------------------------------------------
@@ -26,6 +27,7 @@ class SelectorRamas:
         self.pop = Gtk.Popover()
         self.boton.set_popover(self.pop)
         self.boton.connect("toggled", lambda b: b.get_active() and self._llenar())
+        self.rama = ""  # la que se muestra (o el commit, si no estás en una rama)
 
         contenido = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.aviso_tarea = Gtk.Label(xalign=0, wrap=True, max_width_chars=40)
@@ -68,11 +70,16 @@ class SelectorRamas:
             self.boton.hide()
             return
         rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
-        texto = rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or 'sin commits'})"
+        texto = self.rama = rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or 'sin commits'})"
         if self.etiqueta.get_text() != f"⎇ {texto}":
             self.etiqueta.set_markup(f"<b>⎇ {GLib.markup_escape_text(texto)}</b>")
         self.boton.set_no_show_all(False)
         self.boton.show_all()
+
+    def abrir_junto_a(self, widget):
+        """Abre el globo de las ramas junto a otro botón (la barra de íconos de ui/arriba.py)."""
+        prestar_globo(self.pop, widget)
+        self._llenar()
 
     def _llenar(self):
         for fila in self.lista.get_children():

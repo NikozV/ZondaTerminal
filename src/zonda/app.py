@@ -43,6 +43,7 @@ from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_en
 from zonda.textos import bonita, plural
 from zonda.ui.actualizacion import Actualizaciones
 from zonda.ui.adhesivas import PRUEBA_SEG, ColumnaAdhesivas
+from zonda.ui.arriba import ProyectosArriba
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte
@@ -162,6 +163,7 @@ class Zonda(Gtk.Application):
             self._guardar_proyectos()  # los de antes (o de zt) quedan en la sesión abierta
         self.mtime_proyectos = self._mtime(PROYECTOS)
         self.lista.invalidate_filter()
+        self.arriba.pedir()
 
         guardada = sesion.get("proyectos", {})
         for p in list(self.todos()):
@@ -186,6 +188,7 @@ class Zonda(Gtk.Application):
         elegido = next((p for p in self.todos() if p.clave == sesion.get("seleccionado")), None)
         self._elegir_en_sesion(elegido)
         self.barra_sesiones.actualizar()
+        self.arriba.poner(OPCIONES["proyectos_arriba"])
         if self.explorador_al_inicio:
             self.boton_explorador.set_active(True)
         self.notas.restaurar(ventana.get("notas") or {})
@@ -349,8 +352,12 @@ class Zonda(Gtk.Application):
         self.actualizaciones = Actualizaciones(self)
         todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         todo.pack_start(self.actualizaciones.barra, False, False, 0)
+        # ☰ → Opciones: los proyectos en una tira arriba y una barra de íconos a la izquierda (ocultas si no)
+        self.arriba = ProyectosArriba(self)
+        todo.pack_start(self.arriba.tira, False, False, 0)
         # Y a la derecha de todo, las notas adhesivas: quedan a la vista también con Cambios o el Vault
         ancho = Gtk.Box()
+        ancho.pack_start(self.arriba.barra.caja, False, False, 0)
         ancho.pack_start(self.division, True, True, 0)
         ancho.pack_start(self.adhesivas.caja, False, False, 0)
         todo.pack_start(ancho, True, True, 0)
@@ -406,6 +413,7 @@ class Zonda(Gtk.Application):
         sub = Gtk.Menu()
         self.items_opcion = {}
         for clave, texto in (
+            ("proyectos_arriba", "Lista de proyectos arriba, con una barra de íconos a la izquierda"),
             ("guardar_pantallas", "Guardar lo que muestra cada terminal"),
             ("correr_comandos", "Al abrir, volver a correr los comandos de los paneles"),
             ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
@@ -417,6 +425,8 @@ class Zonda(Gtk.Application):
             item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
             sub.append(item)
             self.items_opcion[clave] = item
+            if clave == "proyectos_arriba":
+                sub.append(Gtk.SeparatorMenuItem())  # la de cómo se ve, aparte de las demás
         probar = Gtk.MenuItem(label=f"Probar un recordatorio en {PRUEBA_SEG} segundos")
         probar.connect("activate", lambda *_: self.adhesivas.probar())
         sub.append(probar)
@@ -578,6 +588,7 @@ class Zonda(Gtk.Application):
 
     def orden_cambiado(self):
         self.lista.invalidate_sort()
+        self.arriba.pedir()
         self._guardar_proyectos()
         self.sesion_cambiada()
 
@@ -603,12 +614,14 @@ class Zonda(Gtk.Application):
         p.contenido.set_visible_child_name("abierto" if p.abierto else "cerrado")
         p.refrescar_fila()
         p.aplicar_tema()
+        self.arriba.pedir()
 
     def _ocultar(self, p):
         if self.seleccionado() is p:
             self.lista.unselect_row(p.fila)
         self.lista.remove(p.fila)
         self.paginas.remove(p.pagina)
+        self.arriba.pedir()
 
     def _cargar_proyecto(self, datos):
         p = Proyecto(self, datos)
@@ -1018,6 +1031,7 @@ class Zonda(Gtk.Application):
         self._deseleccionar()  # la fila elegida va a quedar oculta: que no siga elegida
         self.sesion_actual = nombre
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._elegir_en_sesion()
         self.barra_sesiones.actualizar()
         self.sesion_cambiada()
@@ -1043,6 +1057,7 @@ class Zonda(Gtk.Application):
         self.elegidos[nombre] = p.clave  # al ir a esa sesión, te recibe él
         self._guardar_proyectos()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         if estaba_elegido:
             self._elegir_en_sesion()
         self._actualizar_vacio()
@@ -1112,6 +1127,7 @@ class Zonda(Gtk.Application):
             self.sesion_actual = nuevo
         self._guardar_proyectos()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._actualizar_vacio()
 
     PASARLOS, QUITARLOS = 1, 2  # lo que contestas al borrar una sesión que tiene proyectos
@@ -1139,6 +1155,7 @@ class Zonda(Gtk.Application):
         if suyos:
             self._guardar_proyectos()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._actualizar_vacio()
         if not self.seleccionado():
             self._elegir_en_sesion()
@@ -1186,6 +1203,7 @@ class Zonda(Gtk.Application):
             if nombre not in actuales:
                 self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._actualizar_vacio()
         self.barra_sesiones.actualizar()
 
@@ -1506,6 +1524,8 @@ class Zonda(Gtk.Application):
             for archivo in guardadas:
                 archivo.unlink(missing_ok=True)
         OPCIONES[clave] = valor
+        if clave == "proyectos_arriba":
+            self.arriba.poner(valor)
         if clave == "costo_hoy":
             self.costo.actualizar()
             self.uso_plan.opcion_cambiada()
@@ -1634,6 +1654,7 @@ class Zonda(Gtk.Application):
             if p.padre and p.abierto and self.segundos % 5 == 0:
                 p.actualizar_git()
         self.barra_sesiones.actualizar()  # lo que te espera en las otras sesiones (solo se rehace si cambió)
+        self.arriba.actualizar()  # la rama y lo demás de la barra de íconos, si está a la vista (idem)
         if self.segundos % 5 == 0:
             self.explorador.refrescar_estados()
             sel = self.seleccionado()

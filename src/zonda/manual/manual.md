@@ -52,6 +52,8 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
 - **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
+Si prefieres los proyectos en una tira arriba, como pestañas, mira [Los proyectos arriba](#los-proyectos-arriba).
+
 **La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
@@ -387,10 +389,23 @@ En claro, Fósforo y Ámbar son papel de impresora, con tinta de su color, y Tur
 
 Las terminales, el diff y las notas siguen el tema y el modo que elijas.
 
+### Los proyectos arriba
+
+Si prefieres la lista de proyectos en horizontal, como pestañas, prende en ☰ → **Opciones** la de **Lista de proyectos arriba, con una barra de íconos a la izquierda**. Se aplica al momento, en cualquier tema; si la apagas, vuelves a la lista de siempre, con el mismo orden y el mismo proyecto elegido.
+
+![Los proyectos arriba, con la barra de íconos](img/proyectos-arriba.png)
+
+- **Arriba**, los proyectos de la sesión abierta, en el orden de la lista y cada uno con su aviso; las tareas, al lado de su proyecto. Clic para ir a uno; clic derecho, su menú de siempre (en lugar de subir y bajar, dice a la izquierda y a la derecha). Si no entran, la rueda del mouse corre la tira. El **+** del final agrega un proyecto.
+- **A la izquierda**, la barra del proyecto elegido, con íconos: Terminales y Cambios, la rama (con su nombre corto debajo; clic para cambiarla), un panel nuevo con su agente, una terminal, un comando y una tarea nueva. Con clic derecho, el agente y la terminal te dejan elegir si el panel sale al lado o abajo (y el agente, qué agente usa el proyecto). Al pie, abrir la carpeta, cerrar y quitar de la lista; en una tarea, fusionar y borrar.
+- **Abajo de todo**, tus sesiones, como círculos: la abierta con un aro (clic para el globo de siempre: cambiar, crear, editar o borrar) y las otras con un punto si algo te espera ahí (clic para ir).
+
+Pasa el mouse por un ícono para ver qué hace. El explorador, el Vault y las notas adhesivas quedan donde estaban.
+
 ## Opciones
 
 En ☰ → **Opciones**:
 
+- **Lista de proyectos arriba, con una barra de íconos a la izquierda.** Ver [Los proyectos arriba](#los-proyectos-arriba).
 - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágala: también se borra lo que ya estaba guardado.
 - **Al abrir, volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si la apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
 - **Mostrar arriba el uso de tu plan de Claude.** La barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).

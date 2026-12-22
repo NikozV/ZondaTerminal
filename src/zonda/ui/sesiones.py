@@ -141,6 +141,8 @@ class BarraSesiones:
         self.boton.connect("clicked", lambda *_: self.abrir_menu())
         self.caja.pack_start(self.otras, False, False, 0)
         self.caja.pack_start(self.boton, False, False, 0)
+        # Las mismas sesiones como círculos, para el pie de la barra de íconos (☰ → Opciones, ui/arriba.py)
+        self.iconos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
 
     def pendientes(self):
         estados = ((self.app.sesion_de(p), p.clave, p.estado()[0]) for p in self.app.todos())
@@ -174,6 +176,44 @@ class BarraSesiones:
                 self.otras.pack_start(tarjeta, False, False, 0)
                 tarjeta.show_all()
         self.otras.set_visible(bool(self.otras.get_children()))
+        self._llenar_iconos(pendientes, cantidad)
+
+    def _llenar_iconos(self, pendientes, cantidad):
+        """Un círculo por sesión, en su orden: la abierta con un aro (un clic abre el globo de siempre) y las otras con
+        un punto si algo te espera ahí (un clic te lleva)."""
+        app = self.app
+        for hijo in self.iconos.get_children():
+            hijo.destroy()
+        for nombre in app.sesiones:
+            actual = nombre == app.sesion_actual
+            boton = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False, halign=Gtk.Align.CENTER)
+            boton.get_style_context().add_class("sesion-icono")
+            boton.nombre = nombre
+            capa = Gtk.Overlay()
+            avatar = Avatar(26)
+            avatar.poner(nombre, *apariencia(app, nombre))
+            capa.add(avatar)
+            lista = pendientes.get(nombre)
+            if actual:
+                boton.get_style_context().add_class("actual")
+                boton.set_tooltip_text(
+                    f"Sesión «{nombre}» · {plural(cantidad, 'proyecto')}. Clic para cambiar de sesión, crear otra o "
+                    "editarla (Ctrl+Shift+S pasa a la siguiente)."
+                )
+                boton.connect("clicked", lambda b: self.abrir_menu(junto_a=b, posicion=Gtk.PositionType.RIGHT))
+            else:
+                que = f": {sesiones.describir(lista)}" if lista else ""
+                boton.set_tooltip_text(f"Sesión «{nombre}»{que}. Clic para ir.")
+                boton.connect("clicked", lambda _b, n=nombre: app.cambiar_sesion(n))
+            if lista:
+                punto = Gtk.Box(halign=Gtk.Align.END, valign=Gtk.Align.START)
+                punto.get_style_context().add_class("insignia")
+                if any(e == "atencion" for _p, e in lista):
+                    punto.get_style_context().add_class("permiso")
+                capa.add_overlay(punto)
+            boton.add(capa)
+            self.iconos.pack_start(boton, False, False, 0)
+        self.iconos.show_all()
 
     def _tarjeta(self, nombre, lista):
         """«Trabajo te espera →»: otra sesión donde un agente terminó (en verde) o pide permiso (en naranja)."""
@@ -196,11 +236,12 @@ class BarraSesiones:
         boton.connect("clicked", lambda *_: self.app.cambiar_sesion(nombre))
         return boton
 
-    def abrir_menu(self):
+    def abrir_menu(self, junto_a=None, posicion=Gtk.PositionType.TOP):
         """El globo de la sesión: las sesiones (la abierta marcada) y crear, editar o borrar. Un globo y no un menú:
-        se dibuja dentro de la ventana, como el de «Hoy US$»."""
+        se dibuja dentro de la ventana, como el de «Hoy US$». Sale sobre la sesión del pie de la lista, o junto_a otro
+        botón (el círculo de la barra de íconos)."""
         app = self.app
-        pop = Gtk.Popover(relative_to=self.boton, position=Gtk.PositionType.TOP)
+        pop = Gtk.Popover(relative_to=junto_a or self.boton, position=posicion)
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin=6, width_request=260)
         pendientes = self.pendientes()
 

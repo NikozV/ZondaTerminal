@@ -106,18 +106,33 @@ class Escenario:
         return out
 
     # --- mouse ---
+    @staticmethod
+    def ventana_bajo(ventana, x, y):
+        """La ventana de GDK que recibe un clic en (x, y) de `ventana`: la hija visible de más arriba que tiene ese
+        punto, y dentro de ella lo mismo (como hace GDK con un clic de verdad). Un botón tiene una así, encima."""
+        for hija in ventana.get_children():  # de la de más arriba a la de más abajo
+            if hija.is_visible():
+                hx, hy, ancho, alto = hija.get_geometry()
+                if hx <= x < hx + ancho and hy <= y < hy + alto:
+                    return Escenario.ventana_bajo(hija, x - hx, y - hy)
+        return ventana
+
     def mouse(self, tipo, widget, boton=1, dx=0, dy=0):
         """Un evento del mouse en el medio del widget (corrido dx, dy), repartido por GTK como uno de verdad: le llega
         al dueño de la ventana que está debajo del puntero, que puede no ser el widget. Así se prueba que el clic llega,
-        y no solo lo que hace."""
+        y no solo lo que hace. Mientras el botón está apretado, todo le llega a la ventana donde se apretó."""
         ventana, a = widget.get_window(), widget.get_allocation()
         x, y = (0, 0) if widget.get_has_window() else (a.x, a.y)
         x, y = x + a.width / 2 + dx, y + a.height / 2 + dy
+        _, rx, ry = ventana.get_origin()
+        if tipo == Gdk.EventType.BUTTON_PRESS:
+            self.agarre = self.ventana_bajo(ventana, x, y)
+        destino = getattr(self, "agarre", None) or ventana
+        _, ox, oy = destino.get_origin()
         ev = Gdk.Event.new(tipo)
         parte = ev.motion if tipo == Gdk.EventType.MOTION_NOTIFY else ev.button
-        parte.window, parte.send_event, parte.time = ventana, False, Gtk.get_current_event_time()
-        parte.x, parte.y = x, y
-        _, rx, ry = ventana.get_origin()
+        parte.window, parte.send_event, parte.time = destino, False, Gtk.get_current_event_time()
+        parte.x, parte.y = rx + x - ox, ry + y - oy
         parte.x_root, parte.y_root = rx + x, ry + y
         if tipo == Gdk.EventType.MOTION_NOTIFY:
             parte.state = Gdk.ModifierType.BUTTON1_MASK
@@ -125,6 +140,8 @@ class Escenario:
             parte.button = boton
         ev.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
         Gtk.main_do_event(ev)
+        if tipo == Gdk.EventType.BUTTON_RELEASE:
+            self.agarre = None
         self.bombear(0.05)
 
     def clic(self, widget, boton=1):
