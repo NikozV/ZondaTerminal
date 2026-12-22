@@ -43,6 +43,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Renombrar una nota cambiando solo mayúsculas (`ideas` → `Ideas`) ya no pisa otra nota que se llame así.
 - Escribir `zonda` (o `zonda-beta`) en una terminal de Zonda ya no abre otra Zonda aparte sobre los mismos proyectos:
   trae al frente la que ya está, y la Beta usa sus propios datos.
+- Un proyecto o una tarea ya no se puede llamar «..», «.algo» o «-algo» (una tarea de un proyecto «..» quedaba fuera
+  de la carpeta de tareas), ni tener más de 64 caracteres. Lo mismo con `zt agregar`.
 
 ## 0.19.0 · 2026-12-18
 

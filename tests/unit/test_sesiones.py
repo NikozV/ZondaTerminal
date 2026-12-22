@@ -113,3 +113,21 @@ def test_zt_agrega_en_una_sesion(tmp_path):
     assert "[la abierta]" in lista and "[Mi trabajo]" in lista
     r = zt(cfg, "agregar", "otro", str(tmp_path / "web"), "-s", "   ")
     assert r.returncode == 1 and "entre 1 y 30" in r.stderr + r.stdout
+
+
+def test_nombres_que_no_sirven_para_un_proyecto(tmp_path):
+    """«..» sacaba las tareas de zonda-tareas, «-x» se lee como una opción, y zt dejaba pasar «web\\n»."""
+    from zonda.config import problema_con_nombre
+
+    for bueno in ("web", "tienda-web", "v1.2", "año_2026", "a" * 64):
+        assert problema_con_nombre(bueno) is None, bueno
+    malos = {".": "empezar", "..": "empezar", ".oculto": "empezar", "-x": "empezar", "--help": "empezar", "a" * 65: "64"}
+    malos |= {"web\n": "solo puede", "con espacio": "solo puede", "a/b": "solo puede", "": "Escribe"}
+    for malo, motivo in malos.items():
+        assert motivo in (problema_con_nombre(malo) or ""), malo
+    (tmp_path / "web").mkdir()
+    cfg = tmp_path / "cfg"
+    for malo in ("..", "-x", "web\n", "a" * 65):
+        r = zt(cfg, "agregar", "--", malo, str(tmp_path / "web"))  # con -- llega hasta la revisión de zt
+        assert r.returncode == 1 and "solo puede tener" in r.stdout + r.stderr, malo
+    assert not (cfg / "proyectos.json").exists()

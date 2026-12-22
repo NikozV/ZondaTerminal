@@ -39,7 +39,25 @@ TAREAS = _tareas()
 SCRIPT = Path(sys.argv[0]).resolve()
 AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "autostart" / f"zonda{SUFIJO}.desktop"
 
-NOMBRE_VALIDO = re.compile(r"^[\w.-]+$")
+# Un nombre de proyecto o de tarea es también una carpeta (zonda-tareas/proyecto/tarea) y una rama: «..» sacaba la tarea
+# de zonda-tareas, y uno que empieza con «-» se lee como una opción. \Z y no $, que deja pasar un salto de línea al final.
+NOMBRE_VALIDO = re.compile(r"^(?![.-])[\w.-]+\Z")
+LARGO_NOMBRE = 64
+
+
+def problema_con_nombre(nombre):
+    """Por qué no sirve un nombre de proyecto o de tarea, o None si sirve."""
+    if not nombre:
+        return "Escribe un nombre."
+    if len(nombre) > LARGO_NOMBRE:
+        return f"El nombre puede tener hasta {LARGO_NOMBRE} caracteres."
+    if nombre[0] in ".-":
+        return "El nombre no puede empezar con «.» ni con «-»."
+    if not NOMBRE_VALIDO.match(nombre):
+        return "El nombre solo puede tener letras, números, '.', '-' y '_'."
+    return None
+
+
 LINEAS_GUARDADAS = 3000
 PREPARACION = [  # si el proyecto tiene este archivo, se sugiere este comando para preparar cada tarea
     ("pnpm-lock.yaml", "pnpm install"),

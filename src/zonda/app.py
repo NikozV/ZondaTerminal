@@ -26,7 +26,6 @@ from zonda.config import (
     AUTOSTART,
     DIR,
     HOME,
-    NOMBRE_VALIDO,
     OPCIONES,
     PROYECTOS,
     SCROLL,
@@ -36,6 +35,7 @@ from zonda.config import (
     escribir_json,
     leer_json,
     leer_proyectos,
+    problema_con_nombre,
     proyectos_de_la_estable,
     respaldar,
     sugerir_preparacion,
@@ -707,8 +707,8 @@ class Zonda(Gtk.Application):
             ruta, n = carpeta.get_filename(), nombre.get_text().strip()
             if not ruta or not os.path.isdir(ruta):
                 error.set_text("Elige una carpeta.")
-            elif not NOMBRE_VALIDO.match(n):
-                error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+            elif problema_con_nombre(n):
+                error.set_text(problema_con_nombre(n))
             elif any(p.nombre == n for p in self.proyectos):
                 error.set_text(f"Ya hay un proyecto llamado «{n}».")
             elif claude.get_active() and not ruta_agente(cuentas.separar(cual.get_active_id())[0], refrescar=True):
@@ -805,8 +805,8 @@ class Zonda(Gtk.Application):
         d.show_all()
         while d.run() == Gtk.ResponseType.OK:
             n = nombre.get_text().strip()
-            if not NOMBRE_VALIDO.match(n):
-                error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+            if problema_con_nombre(n):
+                error.set_text(problema_con_nombre(n))
             elif any(t.nombre == n for t in padre.tareas):
                 error.set_text(f"Ya hay una tarea llamada «{n}» en este proyecto.")
             elif git_ok(padre.git_top, "check-ref-format", "--branch", n) is None:

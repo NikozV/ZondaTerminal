@@ -28,7 +28,7 @@ TERM_LOG = DIR / "terminator.log"
 USER_TERM_CONF = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "terminator" / "config"
 LAYOUT = "zonda"
 PANELES_POR_DEFECTO = ["claude"]
-NOMBRE_VALIDO = re.compile(r"^[\w.-]+$")
+NOMBRE_VALIDO = re.compile(r"^(?![.-])[\w.-]{1,64}\Z")  # como en Zonda: ni «..» ni «-x», y hasta 64
 
 
 # ---------- guardado ----------
@@ -72,7 +72,10 @@ def describir_panel(cmd):
 
 def cmd_agregar(a):
     if not NOMBRE_VALIDO.match(a.nombre):
-        salir("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+        salir(
+            "El nombre solo puede tener letras, números, '.', '-' y '_', no puede empezar con «.» ni con «-» "
+            "y tiene hasta 64 caracteres."
+        )
     ruta = Path(a.ruta).expanduser().resolve()
     if not ruta.is_dir():
         salir(f"La carpeta no existe: {ruta}")
