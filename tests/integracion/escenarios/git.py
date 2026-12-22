@@ -250,5 +250,25 @@ def pasos(e):
         "reset (mixto): la rama vuelve atrás y los cambios quedan en la carpeta",
     )
 
+    e.seccion("Ramas con nombres que parecen opciones")
+    # git acepta refs así (update-ref, o un remoto ajeno): antes, cambiar a «--detach» corría git switch --detach
+    sh("stash", "push", "-u", "-q", "-m", "prueba")
+    rama = sh("branch", "--show-current")
+    for ref in ("refs/heads/--detach", "refs/remotes/origin/--orphan=x", "refs/heads/-malo"):
+        sh("update-ref", ref, "HEAD")
+    n = len(e.dialogos)
+    p.cambiar_rama("--detach")
+    p.cambiar_rama("origin/--orphan=x", remota=True)
+    e.esperar_git()
+    avisos = e.dialogos_desde(n)
+    e.verificar(sum("no sirve como nombre de rama" in t for t in avisos) == 2, "no cambia a esas ramas: avisa", avisos)
+    e.verificar(sh("branch", "--show-current") == rama, "y la carpeta sigue en su rama, sin HEAD separado ni huérfana")
+    acc.borrar_rama("-malo")
+    e.esperar_git()
+    e.verificar(sh("rev-parse", "-q", "--verify", "refs/heads/-malo") == "", "borrar una rama «-malo» la borra a ella")
+    for ref in ("refs/heads/--detach", "refs/remotes/origin/--orphan=x"):
+        sh("update-ref", "-d", ref)
+    sh("stash", "pop", "-q")
+
 
 sys.exit(Escenario().correr(pasos))

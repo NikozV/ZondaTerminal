@@ -834,9 +834,9 @@ class Zonda(Gtk.Application):
             raise ErrorGit(f"Ya existe la carpeta {bonita(worktree)}.")
         worktree.parent.mkdir(parents=True, exist_ok=True)
         if git_ok(top, "rev-parse", "--verify", "--quiet", f"refs/heads/{nombre}") is not None:
-            git(top, "worktree", "add", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
+            git(top, "worktree", "add", "--end-of-options", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
         else:
-            git(top, "worktree", "add", "-b", nombre, str(worktree), base)
+            git(top, "worktree", "add", "-b", nombre, "--end-of-options", str(worktree), base)
         # Si el proyecto es una subcarpeta del repo, la tarea trabaja en la misma subcarpeta.
         relativa = os.path.relpath(os.path.realpath(padre.ruta), os.path.realpath(top))
         ruta = worktree if relativa == "." else worktree / relativa

@@ -49,6 +49,11 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Al borrar una tarea cuya rama base ya no existe, «Borrar también la rama» ya no viene marcada: Zonda cuenta los
   commits que no están en ninguna otra rama y te avisa (antes los daba por fusionados y se podían perder).
 
+### Seguridad
+
+- Una rama con un nombre que parece una opción de git (`--detach`, `--orphan=x`, que puede traer un repo ajeno) ya no
+  se lee como opción: Zonda no cambia a ella y te avisa, y borrarla o fusionarla actúa sobre esa rama.
+
 ## 0.19.0 · 2026-12-18
 
 ### Nuevo

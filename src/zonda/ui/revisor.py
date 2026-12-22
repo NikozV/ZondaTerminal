@@ -574,10 +574,14 @@ class Revisor:
         raiz = self.raiz()
         if not raiz or not os.path.isdir(raiz):
             return self._mensaje("La carpeta no existe.")
-        self.ref = (git_ok(raiz, "merge-base", self.p.base, "HEAD") or self.p.base) if self.p.padre else ref_sin_commitear(raiz)
+        self.ref = (
+            (git_ok(raiz, "merge-base", "--end-of-options", self.p.base, "HEAD") or self.p.base)
+            if self.p.padre
+            else ref_sin_commitear(raiz)
+        )
         try:
-            numstat = git(raiz, "diff", "--numstat", "-z", "-M", self.ref)
-            estados = git(raiz, "diff", "--name-status", "-z", "-M", self.ref)
+            numstat = git(raiz, "diff", "--numstat", "-z", "-M", "--end-of-options", self.ref)
+            estados = git(raiz, "diff", "--name-status", "-z", "-M", "--end-of-options", self.ref)
             nuevos = git(raiz, "ls-files", "--others", "--exclude-standard", "-z")
         except ErrorGit as e:
             return self._mensaje(f"No se pudo leer git:\n{e}")
@@ -623,10 +627,12 @@ class Revisor:
         p = self.p
 
         def leer():  # en un hilo: son 4 comandos de git y no hace falta trabar la ventana
-            ref = (git_ok(raiz, "merge-base", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
+            ref = (
+                (git_ok(raiz, "merge-base", "--end-of-options", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
+            )
             firma = (
-                salida_de(["git", "-C", raiz, "diff", "--numstat", "-z", "-M", ref]),
-                salida_de(["git", "-C", raiz, "diff", "--name-status", "-z", "-M", ref]),
+                salida_de(["git", "-C", raiz, "diff", "--numstat", "-z", "-M", "--end-of-options", ref]),
+                salida_de(["git", "-C", raiz, "diff", "--name-status", "-z", "-M", "--end-of-options", ref]),
                 salida_de(["git", "-C", raiz, "ls-files", "--others", "--exclude-standard", "-z"]),
                 tuple(sorted(estado_index(raiz).items())),
             )
@@ -947,7 +953,9 @@ class Revisor:
             salida = salida_de(["git", "-C", raiz, "diff", "--no-index", "--no-color", "--", "/dev/null", a["ruta"]])
         else:
             rutas = [a["viejo"], a["ruta"]] if a["viejo"] else [a["ruta"]]
-            salida = salida_de(["git", "-C", raiz, "diff", "--no-color", "--no-ext-diff", "-M", self.ref, "--", *rutas])
+            salida = salida_de(
+                ["git", "-C", raiz, "diff", "--no-color", "--no-ext-diff", "-M", "--end-of-options", self.ref, "--", *rutas]
+            )
         titulo = a["ruta"] if not a["viejo"] else f"{a['viejo']} → {a['ruta']}"
         self.lbl_archivo.set_markup(
             f"<b>{GLib.markup_escape_text(titulo)}</b>  <small>{NOMBRES_ESTADO.get(a['estado'], '')}</small>"

@@ -1025,7 +1025,7 @@ class Proyecto:
                     f"No sé en qué rama fusionar «{self.rama}». En la carpeta principal, cámbiate a la rama que quieres "
                     f"y fusiona desde una terminal con git merge {self.rama}.",
                 )
-            n = int(git(top, "rev-list", "--count", f"{self.base}..{self.rama}") or 0)
+            n = int(git(top, "rev-list", "--count", "--end-of-options", f"{self.base}..{self.rama}") or 0)
             if not n:
                 return app.aviso(
                     "No hay nada para fusionar", f"La rama {self.rama} no tiene commits que no estén en {self.base}."
@@ -1051,7 +1051,7 @@ class Proyecto:
         ):
             return
         try:
-            git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", self.rama)
+            git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", "--end-of-options", self.rama)
         except ErrorGit as e:
             conflictos = "\n".join(en_conflicto(top))
             if conflictos:
@@ -1073,14 +1073,24 @@ class Proyecto:
         if self.padre:
             return self.app.aviso("Las tareas no cambian de rama", "Cada tarea trabaja siempre en su rama. Crea otra tarea.")
         raiz = self.raiz_repo()
+        # Los nombres de las ramas remotas los pone quien maneja el remoto: con una llamada «--orphan=x», git switch
+        # la leía como una opción. Por eso --end-of-options, y no se usa un nombre que git no acepte para una rama.
+        destino = rama.split("/", 1)[1] if remota and "/" in rama else rama
+        if git_ok(raiz, "check-ref-format", "--branch", destino) is None:
+            return self.app.aviso(
+                f"«{destino}» no sirve como nombre de rama", "Cámbiate a esa rama desde una terminal, si es la que quieres."
+            )
         if nueva:
-            destino, argv = rama, ["git", "switch", "-c", rama]
+            argv = ["git", "switch", "-c", rama]
         elif remota:
-            destino = rama.split("/", 1)[1] if "/" in rama else rama
             existe = git_ok(raiz, "rev-parse", "--verify", "--quiet", f"refs/heads/{destino}") is not None
-            argv = ["git", "switch", destino] if existe else ["git", "switch", "-c", destino, "--track", rama]
+            argv = (
+                ["git", "switch", "--end-of-options", destino]
+                if existe
+                else ["git", "switch", "-c", destino, "--track", "--end-of-options", rama]
+            )
         else:
-            destino, argv = rama, ["git", "switch", rama]
+            argv = ["git", "switch", "--end-of-options", rama]
         cambios = (git_ok(raiz, "status", "--porcelain") or "").splitlines()
         trabajando = any(x.estado == "trabajando" for x in self.paneles)
         ojo = "\n\n⚠ Hay un agente trabajando en este proyecto: va a ver los archivos de la otra rama." if trabajando else ""
@@ -1233,7 +1243,14 @@ class Proyecto:
             argv = ["git", "push"]
         else:
             remoto = "origin" if "origin" in e["remotos"] else e["remotos"][0]
-            argv = ["git", "push", "-u", remoto, e["rama"]]  # primera vez: publica la rama y la deja vinculada
+            argv = [
+                "git",
+                "push",
+                "-u",
+                "--end-of-options",
+                remoto,
+                e["rama"],
+            ]  # primera vez: publica la rama y la deja vinculada
 
         def fin(ok, salida):
             if not ok:
