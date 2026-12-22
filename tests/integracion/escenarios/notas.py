@@ -82,6 +82,28 @@ def pasos(e):
     e.verificar(n.renombrar("ideas.md", "Ideas") is None, "si no hay otra, se renombra")
     e.esperar(lambda: os.path.exists(os.path.join(VAULT, "Ideas.md")), "el archivo cambió de nombre")
 
+    e.seccion("Una nota que no está en UTF-8 no se reescribe")
+    latin = os.path.join(VAULT, "latin.md")
+    original = "# Latin\n\n- [ ] acción pendiente\n".encode("latin-1")
+    with open(latin, "wb") as f:
+        f.write(original)
+    with open(os.path.join(VAULT, os.fsdecode(b"caf\xe9.md")), "w") as f:
+        f.write("un nombre que no es UTF-8\n")
+    n.boveda.i = n.boveda.escanear()
+    e.verificar("latin.md" in n.boveda.i.notas, "se lee", list(n.boveda.i.notas)[:5])
+    e.verificar(all("\udce9" not in r for r in n.boveda.i.notas), "y el nombre que GTK no puede mostrar se saltea")
+    abrir("latin.md", "latin")
+    n_dialogos = len(e.dialogos)
+    n.poner_edicion(True)
+    e.verificar(not n.editando, "no se abre para editar")
+    n.marcar_tarea("latin.md", 2)
+    e.bombear(0.3)
+    avisos = e.dialogos_desde(n_dialogos)
+    e.verificar(avisos == ["Esta nota no se puede editar acá", "No se puede tildar acá"], "y lo explica", avisos)
+    with open(latin, "rb") as f:
+        e.verificar(f.read() == original, "el archivo queda como estaba")
+    os.remove(os.path.join(VAULT, os.fsdecode(b"caf\xe9.md")))
+
     e.seccion("Buscar en todo el vault")
     n.buscar.set_text("timeout")
     e.esperar(

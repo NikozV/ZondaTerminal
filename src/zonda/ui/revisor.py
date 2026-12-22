@@ -850,7 +850,7 @@ class Revisor:
         raiz = self.raiz()
         completa = os.path.join(raiz, ruta)
         try:
-            partes = partes_conflicto(leer_texto(completa))
+            partes = partes_conflicto(leer_texto(completa, estricto=True))  # se reescribe: no puede cambiar nada más
         except OSError as e:
             return self.app.aviso("No se pudo leer el archivo", str(e))
         if indice >= len(partes) or not isinstance(partes[indice], dict):

@@ -54,6 +54,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Un `comandos.json` con un error ya no se reemplaza por una lista vacía: queda como está, con una copia al lado,
   hasta que lo arregles.
 - Un error al guardar la sesión ya no apaga el guardado automático hasta reiniciar Zonda.
+- Zonda ya no estropea los archivos que no están en UTF-8 (Latin-1, por ejemplo): una nota así se lee pero no se edita
+  ni se tilda acá, y un conflicto en un archivo así se resuelve con tu editor. Antes se guardaban con � en lugar de
+  los caracteres que no entendía.
+- Un archivo cuyo nombre no es UTF-8 ya no rompe el explorador ni Cambios: se ve con �.
 
 ### Seguridad
 

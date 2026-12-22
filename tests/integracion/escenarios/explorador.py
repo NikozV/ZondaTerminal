@@ -38,6 +38,8 @@ def pasos(e):
     e.verificar("M" in raiz["a.txt"][5], "un archivo cambiado lleva M", raiz["a.txt"][5])
     e.verificar("U" in raiz["nuevo.txt"][5], "uno nuevo lleva U", raiz["nuevo.txt"][5])
     e.verificar(type(raiz["src"][0]).__name__ in ("Pixbuf", "ThemedIcon"), "cada fila tiene ícono")
+    raros = [(f[1], f[2]) for f in ex.modelo if "caf�.txt" in f[1]]
+    e.verificar(len(raros) == 1 and raros[0][1] == "", "un nombre que no es UTF-8 se ve con �, y no se abre", raros)
     ex.arbol.expand_row(ex.modelo.get_path(raiz["src"].iter), False)
     e.bombear(0.3)
     e.verificar(list(filas(ex.modelo, raiz["src"].iter)) == ["main.py"], "abrir una carpeta muestra su contenido")

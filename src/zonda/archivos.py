@@ -8,14 +8,46 @@ import stat
 import tempfile
 
 
-def leer_texto(ruta, tope=None):
+class NoEsUtf8(OSError):
+    """El archivo no es texto UTF-8 (Latin-1, por ejemplo): reescribirlo cambiaría sus caracteres raros por �."""
+
+    def __init__(self, ruta):
+        super().__init__(errno.EILSEQ, "no está en UTF-8", str(ruta))
+
+    def __str__(self):
+        return (
+            f"«{nombre_visible(os.path.basename(self.filename))}» no está en UTF-8: Zonda no lo reescribe, para no "
+            "cambiarle los caracteres que no entiende. Ábrelo con tu editor."
+        )
+
+
+def leer_texto(ruta, tope=None, estricto=False):
     """El texto de un archivo tal cual (sin convertir los saltos de línea, para no cambiarlos al guardar).
-    tope: cuántos caracteres leer como mucho."""
+    tope: cuántos caracteres leer como mucho. estricto: NoEsUtf8 si no es UTF-8, en vez de mostrar � donde no
+    entiende; lo que se lee para volver a escribirlo se lee así."""
     # Sin esperar: una tubería (FIFO) con el nombre de un archivo dejaría la lectura esperando para siempre
-    with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), encoding="utf-8", errors="replace", newline="") as f:
+    errores = "strict" if estricto else "replace"
+    with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), encoding="utf-8", errors=errores, newline="") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
             raise OSError(errno.EINVAL, "no es un archivo común", str(ruta))
-        return f.read(tope if tope is not None else -1)
+        try:
+            return f.read(tope if tope is not None else -1)
+        except UnicodeDecodeError:
+            raise NoEsUtf8(ruta) from None
+
+
+def es_utf8(ruta):
+    """Si el archivo se puede leer como UTF-8 (False si no se puede leer)."""
+    try:
+        leer_texto(ruta, estricto=True)
+        return True
+    except OSError:
+        return False
+
+
+def nombre_visible(nombre):
+    """Un nombre de archivo que GTK puede mostrar: los que no son UTF-8 llegan con «surrogates» y GTK falla al verlos."""
+    return os.fsencode(nombre).decode("utf-8", "replace")
 
 
 def escribir_texto(ruta, texto):

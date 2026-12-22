@@ -352,6 +352,7 @@ def test_explorador(tmp_path):
     r.escribir("node_modules/paquete/index.js", "")
     (r.ruta / "logo.svg").write_bytes((REPO / "src" / "zonda" / "icono" / "zonda.svg").read_bytes())  # para el visor
     (r.ruta / "dato.bin").write_bytes(b"\x00\x01binario")
+    (r.ruta / os.fsdecode(b"caf\xe9.txt")).write_text("un nombre en Latin-1\n")  # GTK no lo puede mostrar tal cual
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],
