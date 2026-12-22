@@ -67,6 +67,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   negros sobre azul y casi no se leían.
 - Un aviso del escritorio con un mensaje larguísimo de un agente se recorta a 200 caracteres: antes tapaba media
   pantalla.
+- «Acerca de» ya no muestra caracteres raros en la versión de un agente, y no corre cada agente cada vez que lo abres.
 
 ### Seguridad
 
