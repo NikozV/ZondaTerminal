@@ -100,8 +100,7 @@ class Explorador:
             self._recordar_expandidas()
             self.p = proyecto
             self.modelo.clear()
-            if self.visible:
-                self.actualizar()
+            self.actualizar()
 
     def raiz_git(self):
         if not self.p:
@@ -109,7 +108,11 @@ class Explorador:
         return self.p.worktree if self.p.padre else self.p.git_top
 
     def actualizar(self):
-        if not self.visible or not self.p:
+        if not self.visible:
+            return
+        if not self.p:  # una sesión vacía: antes quedaba la ruta del proyecto anterior
+            self.lbl_raiz.set_text("")
+            self.modelo.clear()
             return
         self.lbl_raiz.set_text(bonita(self.p.ruta))
         self._cargar_arbol()

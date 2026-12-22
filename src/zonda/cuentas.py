@@ -199,7 +199,7 @@ def guardar(lista, archivo=None):
                 vistas.add(valida["id"])
     salida = [{"id": c["id"], "nombre": c["nombre"], "agente": c["agente"], "dir": bonita(c["dir"])} for c in lista] + otras
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    escribir_texto(ruta, json.dumps({"version": 1, "cuentas": salida}, indent=2, ensure_ascii=False) + "\n")
+    escribir_texto(ruta, json.dumps({"version": 1, "cuentas": salida}, indent=2, ensure_ascii=False) + "\n", privado=True)
 
 
 def carpetas(cuentas=None, agente="claude"):

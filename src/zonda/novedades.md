@@ -61,6 +61,25 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Un archivo cuyo nombre no es UTF-8 ya no rompe el explorador ni Cambios: se ve con �.
 - En una ventana angosta, lo que no entra en la barra del proyecto pasa a un botón de tres puntitos, siempre a la
   vista en el borde derecho. Antes la barra se cortaba y Carpeta, Cerrar o Quitar no se podían usar.
+- En las notas, una imagen o un enlace escritos en HTML con una dirección de internet (`<img src="https://…">`) ya no
+  salen rotos, y los videos y audios del vault que incrustas (`![[clase.mp4]]`) se reproducen.
+- En los temas retro, «Sesión 34 %» y los íconos de la barra de título van del color de la barra: en Turbo claro eran
+  negros sobre azul y casi no se leían.
+- Un aviso del escritorio con un mensaje larguísimo de un agente se recorta a 200 caracteres: antes tapaba media
+  pantalla.
+- «Acerca de» ya no muestra caracteres raros en la versión de un agente, y no corre cada agente cada vez que lo abres.
+- El visor dice «No tienes permiso para leerlo» en vez de «Ya no está», y un archivo en Latin-1 (uno viejo de Windows)
+  se ve con sus tildes, con «Latin-1» abajo.
+- En una sesión sin proyectos, el explorador ya no muestra la carpeta del proyecto anterior.
+- Con Ctrl+AvPág, Ctrl+RePág o Alt+número, la lista de proyectos se desplaza hasta el que eliges (antes quedaba
+  elegido uno que no se veía).
+- Buscar en una terminal ya no aplasta a las de al lado: en un panel angosto, la barra de búsqueda se recorta (Enter
+  igual busca) y la × queda a la vista.
+- Buscar en una terminal que quedó detrás de otra maximizada ya no cierra Zonda de golpe: la búsqueda maximiza la
+  terminal donde buscas.
+- Si cierras una por una todas las terminales de un proyecto, el cartel ya no promete que vuelve todo como lo dejaste:
+  dice que arranca como la primera vez.
+- La terminal que tenías maximizada vuelve maximizada al reabrir Zonda (y al volver a abrir el proyecto).
 
 ### Seguridad
 
@@ -73,6 +92,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   imagen): lo que arma una consulta no carga imágenes de internet; las que están escritas en tus notas se ven como
   siempre.
 - Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
+- Los archivos de datos de Zonda (proyectos, sesión, cuentas, notas adhesivas, avisos de los agentes, registro) quedan
+  solo para ti (0600). Antes la carpeta era privada, pero los archivos de adentro no.
 
 ## 0.19.0 · 2026-12-18
 

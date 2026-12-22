@@ -88,6 +88,11 @@ def pasos(e):
     e.bombear(0.3)
     e.verificar(hexa(panel.term.get_color_background_for_draw()) == "#c0c0c0", "Turbo claro: los diálogos grises")
     e.verificar(fondo_ventana() == "#aaaaaa", "y la ventana también", fondo_ventana())
+    # «Sesión 34 %» va sobre la barra de título azul: antes salía negro (el color de los botones planos) y no se leía
+    color_sesion = hexa(app.uso_plan.etiqueta.get_style_context().get_color(Gtk.StateFlags.NORMAL))
+    color_titulo = hexa(app.uso_plan.titulo.get_style_context().get_color(Gtk.StateFlags.NORMAL))
+    colores_sesion = (color_sesion, color_titulo)
+    e.verificar(color_sesion == color_titulo == "#ffffff", "«Sesión 34 %» en blanco sobre la barra azul", colores_sesion)
     app.alternar_modo()
     app.aplicar_tema("rustico")
     e.bombear(0.3)

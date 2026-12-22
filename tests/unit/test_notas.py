@@ -5,7 +5,7 @@ import pytest
 
 from zonda.archivos import leer_texto
 from zonda.notas.boveda import Boveda
-from zonda.notas.markdown import Markdown
+from zonda.notas.markdown import Markdown, politica_nota
 from zonda.notas.texto import frontmatter, lineas_md, reescribir_enlaces, seccion
 
 
@@ -210,3 +210,13 @@ def test_un_enlace_a_un_archivo_de_afuera_no_entra_al_vault(tmp_path):
     b = Boveda(str(vault))
     b.i = b.escanear()
     assert sorted(b.i.notas) == ["nota.md", "otra.md"]
+
+
+def test_el_html_con_direcciones_de_internet_no_sale_roto(tmp_path):
+    """La dirección de <img src="https://…"> se volvía un enlace dentro del atributo: la imagen salía rota (src="0"),
+    y lo mismo un <a href>. Y una dirección justo antes de </b> se comía la etiqueta."""
+    md = Markdown(vault_con(tmp_path, n="hola"), "n.md")
+    assert atributos(md.inline('<img src="https://fotos.test/a.png">')) == [("img", {"src": "https://fotos.test/a.png"})]
+    assert atributos(md.inline('<a href="https://x.test">ir</a>')) == [("a", {"href": "https://x.test"})]
+    assert md.inline("<b>https://x.test</b>") == '<b><a href="https://x.test">https://x.test</a></b>'
+    assert "media-src file:" in politica_nota("n"), "los videos y audios del vault"

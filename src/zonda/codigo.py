@@ -69,7 +69,7 @@ if HAY_COLORES:
 
 
 def tipo(ruta):
-    """Qué es: "imagen", "markdown", "texto", "binario", "grande", "especial" (no se muestra) o "falta".
+    """Qué es: "imagen", "markdown", "texto", "binario", "grande", "especial" (no se muestra), "sin_permiso" o "falta".
 
     "especial" es lo que no es un archivo común: una tubería (FIFO), un dispositivo, un socket. Abrir una tubería para
     leerla espera a que alguien escriba, y eso colgaba toda la ventana; un repo ajeno puede traer una."""
@@ -90,6 +90,8 @@ def tipo(ruta):
             if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
                 return "especial"
             principio = f.read(8192)
+    except PermissionError:
+        return "sin_permiso"  # está, pero no lo puedes leer: antes decía «Ya no está»
     except OSError:
         return "falta"
     if b"\0" in principio:

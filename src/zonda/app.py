@@ -302,7 +302,7 @@ class Zonda(Gtk.Application):
         win.set_titlebar(self.cabecera)
 
         self.division = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-        lateral = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        lateral = self.lateral = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
         self.lista.set_sort_func(self._ordenar)
         self.lista.set_filter_func(self._filtrar)  # solo los proyectos de la sesión abierta
@@ -537,6 +537,7 @@ class Zonda(Gtk.Application):
         a, b = lista.index(p), lista.index(hermanos[i + delta])  # entre ellos puede haber de otras sesiones
         lista[a], lista[b] = lista[b], lista[a]
         self.orden_cambiado()
+        GLib.idle_add(self._fila_a_la_vista, p.fila)
 
     def ordenar_alfabeticamente(self):
         self.proyectos.sort(key=lambda p: p.nombre.lower())
@@ -567,7 +568,10 @@ class Zonda(Gtk.Application):
         self.paginas.add_named(p.pagina, f"p:{p.clave}")
         p.fila.show_all()
         p.pagina.show_all()
-        p.contenido.set_visible_child_name("abierto" if p.abierto else "cerrado")
+        if p.abierto:
+            p.contenido.set_visible_child_name("abierto")
+        else:
+            p.mostrar_cerrado()
         p.refrescar_fila()
         p.aplicar_tema()
         self.arriba.pedir()
@@ -626,6 +630,7 @@ class Zonda(Gtk.Application):
         """Lo que guardó la sesión de un proyecto: sus paneles, cómo estaban y, si abrir, si estaba abierto."""
         p.guardados = info.get("paneles", [])
         p.disposicion_guardada = info.get("disposicion")  # sesiones viejas no la tienen: van lado a lado
+        p.zoom_guardado = info.get("maximizado")
         p.comentarios = info.get("comentarios", [])
         p.actualizar_titulo_cambios()
         if abrir and info.get("abierto"):
@@ -643,6 +648,7 @@ class Zonda(Gtk.Application):
             self.cabecera.set_subtitle(None)
             return
         p = fila.proyecto
+        GLib.idle_add(self._fila_a_la_vista, fila)  # con Ctrl+AvPág o Alt+N quedaba elegido uno que no se veía
         self.uso_plan.mostrar_cuenta(p.cuenta if p.agente == "claude" else None)
         if self.notas.modo == "completo":
             self.notas.poner_modo("oculto")
@@ -659,6 +665,21 @@ class Zonda(Gtk.Application):
         p.visto()
         GLib.idle_add(p.enfocar)
         self.sesion_cambiada()
+
+    def _fila_a_la_vista(self, fila):
+        """Desplaza la lista lo justo para que se vea la fila (después de que se acomodó, por eso en idle)."""
+        if fila.get_parent() is not self.lista or not fila.get_mapped():
+            return False
+        y = fila.translate_coordinates(self.lista.get_parent(), 0, 0)
+        if y is None:
+            return False
+        arriba, alto = y[1], fila.get_allocated_height()
+        ajuste = self.lateral.get_vadjustment()
+        if arriba < ajuste.get_value():
+            ajuste.set_value(arriba)
+        elif arriba + alto > ajuste.get_value() + ajuste.get_page_size():
+            ajuste.set_value(arriba + alto - ajuste.get_page_size())
+        return False
 
     def mover_seleccion(self, delta):
         filas = self.visibles()
@@ -1379,7 +1400,11 @@ class Zonda(Gtk.Application):
                 self.adhesivas.alternar()
                 return True
             if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
-                destino = panel or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
+                destino = (
+                    panel
+                    or proyecto.zoom
+                    or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
+                )
                 destino.abrir_busqueda()
                 return True
         if mods == alt and proyecto and k in (Gdk.KEY_Left, Gdk.KEY_Right, Gdk.KEY_Up, Gdk.KEY_Down):

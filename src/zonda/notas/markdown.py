@@ -45,6 +45,10 @@ ESTILOS = set(
     max-height min-width min-height display list-style-type""".split()
 )
 
+# Una dirección suelta en una nota: termina donde empieza algo ya armado (un marcador \x00N\x00), si no se lo comía
+# («https://x</b>» dejaba el </b> adentro del enlace)
+URL_NOTA = URL.replace(r"[^\s", r"[^\x00\s")
+
 
 def estilo_seguro(estilo):
     """Las declaraciones de un style="" que no pueden tapar la nota ni cargar nada; "" si no queda ninguna."""
@@ -429,9 +433,11 @@ class Markdown:
         )
         s = re.sub(r"(?<!\])\[([^\[\]]+)\]\(\s*<?([^()<>\s]*(?:\([^()\s]*\)[^()<>\s]*)*)>?(?:\s+\"[^\"]*\")?\s*\)", enlace, s)
         s = re.sub(r"<(https?://[^>\s]+)>", lambda m: guardar(f'<a href="{_attr(m.group(1))}">{_esc(m.group(1))}</a>'), s)
-        s = re.sub(URL, lambda m: guardar(f'<a href="{_attr(m.group(0))}">{_esc(m.group(0))}</a>'), s)
-        s = re.sub(r"\[\^([^\]\s]+)\]", lambda m: guardar(f'<sup class="pie">[{_esc(m.group(1))}]</sup>'), s)
+        # Las etiquetas HTML antes que las direcciones sueltas: si no, la de <img src="https://…"> se volvía un enlace
+        # dentro del atributo, y la imagen salía rota
         s = re.sub(r"<(/?)([A-Za-z][A-Za-z0-9]*)((?:\s[^<>]*)?)/?>", etiqueta, s)
+        s = re.sub(URL_NOTA, lambda m: guardar(f'<a href="{_attr(m.group(0))}">{_esc(m.group(0))}</a>'), s)
+        s = re.sub(r"\[\^([^\]\s]+)\]", lambda m: guardar(f'<sup class="pie">[{_esc(m.group(1))}]</sup>'), s)
         s = re.sub(r"&(?!#?[A-Za-z0-9]+;)", "&amp;", s).replace("<", "&lt;").replace(">", "&gt;")
         # Lo de adentro no cruza otro delimitador igual: con .+? cada ** sin cerrar recorría el resto del párrafo, y una
         # nota con muchos (100 KB) tardaba decenas de segundos con la ventana trabada.
@@ -599,6 +605,7 @@ def politica_nota(nonce, remotas=True):
         "style-src 'unsafe-inline' file:; "
         f"img-src file: data:{' https: http:' if remotas else ''}; "
         "font-src file: data:; "
+        "media-src file:; "  # los videos y audios incrustados (![[clase.mp4]]), que son del vault: sin esto no andaban
         "connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     )
 

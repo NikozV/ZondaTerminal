@@ -49,6 +49,16 @@ def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None):
     return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], pistas, -1))
 
 
+TOPE_AVISO = 200
+
+
+def recortar(texto, tope=TOPE_AVISO):
+    """Lo que entra en un aviso del escritorio: el mensaje de un agente puede tener miles de caracteres, y un aviso así
+    no se puede leer (GNOME lo muestra entero y tapa media pantalla)."""
+    texto = (texto or "").strip()
+    return texto if len(texto) <= tope else texto[: tope - 1].rstrip() + "…"
+
+
 def avisar(titulo, texto, grupo=None, sonido=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
     encuentras uno por proyecto, no una pila.
@@ -63,6 +73,7 @@ def avisar(titulo, texto, grupo=None, sonido=None):
 
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
+    titulo, texto = recortar(titulo, 80), recortar(texto)
     if os.environ.get("ZONDA_DIR"):
         destino = os.environ.get("ZONDA_AVISOS")
         if destino:

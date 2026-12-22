@@ -141,6 +141,18 @@ def test_barra_angosta(tmp_path):
     correr("barra_angosta.py", tmp_path)
 
 
+def test_leves(tmp_path):
+    uno, otros = tmp_path / "uno", tmp_path / "otros"
+    uno.mkdir()
+    otros.mkdir()
+    proyectos = [{"nombre": "uno", "ruta": str(uno), "paneles": ["", ""]}]
+    proyectos += [{"nombre": f"p{i:02}", "ruta": str(otros), "paneles": [""]} for i in range(1, 41)]
+    configurar(tmp_path, proyectos, ancho=1000, alto=600)
+    correr("leves.py", tmp_path, "1")
+    (REPO / "tests" / "salida" / "leves.txt").replace(REPO / "tests" / "salida" / "leves-1.txt")  # la segunda vuelta la pisa
+    correr("leves.py", tmp_path, "2")
+
+
 def test_proyectos_a_mano(tmp_path):
     carpetas = [tmp_path / n for n in "abcd"]
     for c in carpetas:
@@ -361,6 +373,9 @@ def test_explorador(tmp_path):
     r.escribir("node_modules/paquete/index.js", "")
     (r.ruta / "logo.svg").write_bytes((REPO / "src" / "zonda" / "icono" / "zonda.svg").read_bytes())  # para el visor
     (r.ruta / "dato.bin").write_bytes(b"\x00\x01binario")
+    (r.ruta / "secreto.txt").write_text("no lo puedes leer\n")
+    (r.ruta / "secreto.txt").chmod(0)
+    (r.ruta / "viejo.txt").write_bytes("año, café y 5 €\n".encode("cp1252"))
     (r.ruta / os.fsdecode(b"caf\xe9.txt")).write_text("un nombre en Latin-1\n")  # GTK no lo puede mostrar tal cual
     configurar(
         tmp_path,
