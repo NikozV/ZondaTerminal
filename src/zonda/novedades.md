@@ -87,6 +87,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Si abriste Zonda desde una terminal, Push, Pull y Fusionar ya no se quedan esperando la clave de ssh en esa terminal
   (que no ves): usan tu programa de claves, o avisan. Si es la primera vez que te conectas a un servidor, el aviso
   dice qué hacer.
+- En Cambios, cuando el agente escribe y la lista se refresca, el diff que estabas leyendo se queda donde estaba
+  (antes volvía arriba). Y en un repo grande, el refresco ya no traba la ventana.
 
 ### Seguridad
 
