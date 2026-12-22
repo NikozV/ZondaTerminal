@@ -10,7 +10,7 @@ from pathlib import Path
 
 from zonda import cuentas
 from zonda.agentes import AGENTES
-from zonda.plataforma import teclas
+from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.gtk import Gdk, GLib, Gtk
 
@@ -210,7 +210,7 @@ class ProyectosArriba:
         ajuste = self.desplazable.get_hadjustment()
         hay, dx, dy = ev.get_scroll_deltas()
         if hay:
-            paso = (dx + dy) * PASO_RUEDA / 2
+            paso = (dx + dy) * (1 if ES_MAC else PASO_RUEDA / 2)  # en Mac ya vienen en píxeles
         else:
             _, direccion = ev.get_scroll_direction()
             paso = {

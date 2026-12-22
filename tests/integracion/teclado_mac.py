@@ -85,3 +85,60 @@ def apretar(atajo):
             ctypes.c_ushort(codigo),
         )
         mandar(app(), "postEvent:atStart:", None, ctypes.c_void_p(evento), ctypes.c_bool(False))
+
+
+_cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+_cg.CGEventCreateScrollWheelEvent2.restype = ctypes.c_void_p
+_cg.CGEventCreateScrollWheelEvent2.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32] + [ctypes.c_int32] * 3
+_cg.CGEventSetIntegerValueField.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int64]
+_cg.CGEventSetWindowLocation.argtypes = [ctypes.c_void_p, _Punto]
+_VENTANA = 51  # el campo de un evento que dice de qué ventana es
+ENTRA = 8  # NSEventTypeMouseEntered
+
+
+def _nswindow(ventana):
+    """La ventana de AppKit de una de GTK. La rueda le llega aunque otra app esté adelante."""
+    dar = ctypes.CDLL(None).gdk_quartz_window_get_nswindow
+    dar.restype, dar.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+    return dar(hash(ventana.get_window()))
+
+
+def _lugar(widget):
+    """La ventana de AppKit del widget, y dónde está su medio: desde abajo a la izquierda, como cuenta AppKit."""
+    ventana = widget.get_toplevel()
+    x, y = widget.translate_coordinates(ventana, widget.get_allocated_width() // 2, widget.get_allocated_height() // 2)
+    return _nswindow(ventana), _Punto(x, ventana.get_window().get_height() - y)
+
+
+def entrar(widget):
+    """Lleva el puntero al medio del widget, sin mover el de verdad: GDK solo reparte la rueda si lo vio entrar."""
+    ventana, punto = _lugar(widget)
+    evento = mandar(
+        clase("NSEvent"),
+        "enterExitEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:trackingNumber:userData:",
+        ctypes.c_void_p,
+        ctypes.c_ulong(ENTRA),
+        punto,
+        ctypes.c_ulong(0),
+        ctypes.c_double(0),
+        ctypes.c_long(mandar(ventana, "windowNumber", ctypes.c_long)),
+        ctypes.c_void_p(None),
+        ctypes.c_long(0),
+        ctypes.c_long(0),
+        ctypes.c_void_p(None),
+    )
+    mandar(app(), "postEvent:atStart:", None, ctypes.c_void_p(evento), ctypes.c_bool(False))
+
+
+def desplazar(widget, pixeles, de_costado=0):
+    """Un paso de dos dedos en el trackpad sobre el widget, en píxeles: positivo es hacia lo de arriba (o la izquierda).
+    Antes hay que `entrar` en él."""
+    ventana, punto = _lugar(widget)
+    evento = _cg.CGEventCreateScrollWheelEvent2(None, 0, 2, pixeles, de_costado, 0)
+    _cg.CGEventSetIntegerValueField(evento, _VENTANA, mandar(ventana, "windowNumber", ctypes.c_long))
+    lugar = _Punto(punto.x, 0)
+    for _ in range(2):  # acá se cuenta desde arriba de la barra de título: se prueba, y se corrige lo que faltó
+        _cg.CGEventSetWindowLocation(evento, lugar)
+        ns = mandar(clase("NSEvent"), "eventWithCGEvent:", ctypes.c_void_p, ctypes.c_void_p(evento))
+        lugar.y += mandar(ns, "locationInWindow", _Punto).y - punto.y
+    mandar(app(), "postEvent:atStart:", None, ctypes.c_void_p(ns), ctypes.c_bool(False))
