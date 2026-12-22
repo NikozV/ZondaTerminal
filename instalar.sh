@@ -31,11 +31,13 @@ ES_MAC=""
 if [[ "$(uname)" == Darwin ]]; then ES_MAC=1; fi
 PYTHON=/usr/bin/python3  # el mismo con el que arranca Zonda (bin/zonda)
 if [[ -n "$ES_MAC" ]]; then
-    # El Python de Apple no trae GTK ni VTE: se busca uno que sí (el de Homebrew).
+    # El Python de Apple no trae GTK ni VTE: se busca uno que sí (el de Homebrew, o el de MacPorts, que no tiene un
+    # python3 a secas).
     PYTHON=""
-    for candidato in "$(command -v python3 || true)" /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+    for candidato in "$(command -v python3 || true)" /opt/homebrew/bin/python3 /usr/local/bin/python3 \
+        /opt/local/bin/python3.1[1-9]; do
         if [[ -x "$candidato" ]] && "$candidato" -c \
-            'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Vte", "2.91"); from gi.repository import Gtk, Vte' \
+            'import sys; assert sys.version_info >= (3, 11); import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Vte", "2.91"); from gi.repository import Gtk, Vte' \
             2>/dev/null; then
             PYTHON="$candidato"
             break
@@ -135,7 +137,8 @@ PLIST
     } || echo "(no se pudo armar el ícono: la app anda igual)"
   fi
   touch "$APP"
-  echo "Listo: abre «$NOMBRE» desde tus Aplicaciones (o con Spotlight), o ejecuta: zonda$SUFIJO"
+  # Con llaves: el bash de macOS (3.2) toma la » como parte del nombre de la variable
+  echo "Listo: abre «${NOMBRE}» desde tus Aplicaciones (o con Spotlight), o ejecuta: zonda$SUFIJO"
   exit 0
 fi
 

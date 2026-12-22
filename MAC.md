@@ -1,4 +1,4 @@
-# Zonda Terminal en Mac (en prueba)
+# Zonda en Mac (en prueba)
 
 Esta rama (`feature/mac`) adapta Zonda para que ande en Mac además de Linux. Todavía no se probó en un Mac:
 para eso es esta guía. Lleva unos 15 minutos.
@@ -37,18 +37,18 @@ Para usarla de verdad:
 ./instalar.sh
 ```
 
-Deja **Zonda Terminal** en tus Aplicaciones (y en Spotlight), y el comando `zonda`. Ábrela, agrega un proyecto y
+Deja **Zonda** en tus Aplicaciones (y en Spotlight), y el comando `zonda`. Ábrela, agrega un proyecto y
 fíjate en esto:
 
 - [ ] Se abre la ventana y las terminales andan (`ls`, `git status`, `vim`, `htop`).
 - [ ] **Acentos y ñ**: escribe `canción`, `año`, `¿qué?` en una terminal (si hay un problema en Mac, es acá).
-- [ ] **Atajos con Cmd**: Cmd+Shift+T nueva terminal, Cmd+Shift+E dividir, Cmd+C / Cmd+V copiar y pegar en la
-      terminal. Ctrl+C sigue cortando un comando.
+- [ ] **Atajos con Cmd**, como en iTerm: ⌘T nueva terminal, ⌘D y ⇧⌘D dividir, ⌘W cerrar, ⌘C / ⌘V copiar y pegar en
+      la terminal. Ctrl+C sigue cortando un comando. La lista completa está en ☰ → Atajos de teclado.
 - [ ] El título de cada terminal sigue la carpeta cuando haces `cd`.
 - [ ] Un agente (Claude Code, Codex o Gemini) abre en su panel y avisa cuando termina.
 - [ ] Llegan los avisos del escritorio.
 - [ ] Cierra Zonda y ábrela de nuevo: vuelve como estaba.
-- [ ] ☰ → Abrir Zonda Terminal al iniciar sesión: al volver a entrar a la cuenta, se abre sola.
+- [ ] ☰ → Ajustes → General → abrir al iniciar sesión: al volver a entrar a la cuenta, se abre sola.
 - [ ] El Vault: las notas se abren para editar (en Mac no hay vista con formato: falta WebKitGTK).
 
 Anota lo que no ande, o se vea raro, con una foto si se puede.
@@ -62,7 +62,7 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 ## Desinstalar
 
 ```bash
-rm -rf ~/.local/share/zonda ~/.local/bin/zonda ~/.local/bin/zt "$HOME/Applications/Zonda Terminal.app" \
+rm -rf ~/.local/share/zonda ~/.local/bin/zonda ~/.local/bin/zt "$HOME/Applications/Zonda.app" \
   ~/Library/LaunchAgents/ar.zonda.Terminal.plist ~/.config/zonda
 ```
 

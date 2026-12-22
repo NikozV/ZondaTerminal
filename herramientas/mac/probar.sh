@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prueba Zonda Terminal en un Mac y arma un informe para mandar de vuelta.
+# Prueba Zonda en un Mac y arma un informe para mandar de vuelta.
 #
 # No toca tu configuración, tus proyectos ni tus agentes: usa una carpeta de datos temporal con un proyecto de
 # prueba, y no instala nada fuera de una carpeta temporal. Al final deja en el Escritorio:
@@ -31,7 +31,7 @@ paso "1/4 Qué hay instalado"
 } > "$INFORME/sistema.txt" 2>&1
 
 PY=""
-for candidato in "$(command -v python3 || true)" /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+for candidato in "$(command -v python3 || true)" /opt/homebrew/bin/python3 /usr/local/bin/python3 /opt/local/bin/python3.1[1-9]; do
   if [ -n "$candidato" ] && [ -x "$candidato" ] && "$candidato" -c \
     'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Vte", "2.91"); from gi.repository import Gtk, Vte' \
     2>/dev/null; then
@@ -78,7 +78,7 @@ print("   por libproc:", p._carpeta_libproc(hijo.pid), "| por lsof:", p._carpeta
 print("comando de un proceso (tiene que empezar con sleep):", p.comando_de(hijo.pid))
 print("¿lo encuentra entre los de su sesión?", hijo.pid in p.procesos_de_sesion(os.getsid(hijo.pid)))
 hijo.kill()
-r = subprocess.run(p.comando_aviso("Zonda Terminal", "Prueba de aviso: si ves esto, los avisos andan", "Zonda", "x"),
+r = subprocess.run(p.comando_aviso("Zonda", "Prueba de aviso: si ves esto, los avisos andan"),
                    capture_output=True, text=True)
 print("aviso del escritorio:", "enviado" if r.returncode == 0 else f"falló: {r.stderr.strip()}")
 print("atajo de ejemplo:", p.teclas("Ctrl+Shift+T"))
