@@ -84,6 +84,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - La terminal que tenías maximizada vuelve maximizada al reabrir Zonda (y al volver a abrir el proyecto).
 - Cerrar una terminal (o Zonda) también cierra un programa que no se dejaba cerrar, como un agente colgado: a los 3
   segundos se lo corta. Antes quedaba corriendo sin terminal.
+- Si abriste Zonda desde una terminal, Push, Pull y Fusionar ya no se quedan esperando la clave de ssh en esa terminal
+  (que no ves): usan tu programa de claves, o avisan. Si es la primera vez que te conectas a un servidor, el aviso
+  dice qué hacer.
 
 ### Seguridad
 

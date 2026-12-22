@@ -43,7 +43,7 @@ from zonda.config import (
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
 from zonda.plataforma import ES_MAC, teclas
-from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
+from zonda.sistema import entorno_interactivo, entorno_sin_preguntas, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
@@ -1483,9 +1483,7 @@ class Zonda(Gtk.Application):
     def correr(self, cwd, argv, al_terminar, entrada=None, extra_env=None, solo_stdout=False):
         """Ejecuta git o un agente sin congelar la ventana. al_terminar(ok, salida) se llama al final.
         solo_stdout: la salida es solo lo que imprime en stdout (lo de stderr se agrega solo si falla)."""
-        entorno = dict(entorno_interactivo())
-        entorno["GIT_TERMINAL_PROMPT"] = "0"  # que falle con un mensaje en vez de quedarse esperando una clave
-        entorno.update(extra_env or {})
+        entorno = entorno_sin_preguntas(extra_env)
         banderas = Gio.SubprocessFlags.STDOUT_PIPE | (
             Gio.SubprocessFlags.STDERR_PIPE if solo_stdout else Gio.SubprocessFlags.STDERR_MERGE
         )
@@ -1527,6 +1525,11 @@ class Zonda(Gtk.Application):
         ):
             extra = (extra + "\n" if extra else "") + (
                 "Git necesita tu usuario/contraseña o tu clave. Hazlo una vez en una terminal y queda guardado para las próximas."
+            )
+        elif "Host key verification failed" in salida:
+            extra = (extra + "\n" if extra else "") + (
+                "Es la primera vez que te conectas a ese servidor (o cambió su huella). Conéctate una vez desde una terminal "
+                "para aceptarla, y después funciona desde acá."
             )
         d = Gtk.MessageDialog(
             transient_for=self.win, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text=titulo
