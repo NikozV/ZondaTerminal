@@ -270,7 +270,7 @@ def test_proyectos_arriba(tmp_path):
     correr("arriba.py", tmp_path)
 
 
-def test_opciones(tmp_path, monkeypatch):
+def test_ajustes(tmp_path, monkeypatch):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
     # Una carpeta de Claude Code de prueba, con una respuesta de hoy (nunca se leen tus conversaciones)
@@ -291,7 +291,7 @@ def test_opciones(tmp_path, monkeypatch):
         [{"nombre": "uno", "ruta": str(carpeta), "paneles": ["echo corrio-$((40+2))"]}],
         opciones={"correr_comandos": False},
     )
-    correr("opciones.py", tmp_path)
+    correr("ajustes.py", tmp_path)
 
 
 def test_uso_del_plan(tmp_path, monkeypatch):

@@ -168,7 +168,7 @@ def test_el_vault_no_lee_lo_que_no_es_un_archivo(boveda, vault):
     assert "Inicio.md" in i.notas
 
 
-# --- imágenes de internet en las notas (☰ → Opciones) ---
+# --- imágenes de internet en las notas (☰ → Ajustes → Notas y recordatorios) ---
 @pytest.fixture
 def sin_imagenes_remotas():
     from zonda.config import OPCIONES

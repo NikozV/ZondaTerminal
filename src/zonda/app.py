@@ -44,7 +44,7 @@ from zonda.git import ErrorGit, git, git_ok, rama_principal
 from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui.actualizacion import Actualizaciones
-from zonda.ui.adhesivas import PRUEBA_SEG, ColumnaAdhesivas
+from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
@@ -77,6 +77,7 @@ class Zonda(Gtk.Application):
         )
         self.win = None
         self.ventana_novedades = None  # el cartel de novedades, si está abierto
+        self.ajustes = None  # ☰ → Ajustes, si está abierta (ui/ajustes.py)
         self.proyectos = []  # solo los de primer nivel; cada uno tiene sus .tareas
         self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
         self.sesion_actual = sesiones.PRIMERA
@@ -353,7 +354,7 @@ class Zonda(Gtk.Application):
         self.actualizaciones = Actualizaciones(self)
         todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         todo.pack_start(self.actualizaciones.barra, False, False, 0)
-        # ☰ → Opciones: los proyectos en una tira arriba y una barra de íconos a la izquierda (ocultas si no)
+        # ☰ → Ajustes: los proyectos en una tira arriba y una barra de íconos a la izquierda (ocultas si no)
         self.arriba = ProyectosArriba(self)
         todo.pack_start(self.arriba.tira, False, False, 0)
         # Y a la derecha de todo, las notas adhesivas: quedan a la vista también con Cambios o el Vault
@@ -365,101 +366,44 @@ class Zonda(Gtk.Application):
         win.add(todo)
 
     def _menu_principal(self):
+        """☰: Ajustes, los atajos, la ayuda y la versión. Todo lo que se configura está en Ajustes (ui/ajustes.py)."""
         menu = Gtk.Menu()
-        auto = Gtk.CheckMenuItem(label=f"Abrir {NOMBRE} al iniciar sesión")
-        auto.set_active(AUTOSTART.exists())
-        auto.connect("toggled", lambda item: self._autoarranque(item.get_active()))
-        comandos = Gtk.MenuItem(label="Comandos personalizados…")
-        comandos.connect("activate", lambda *_: self.editar_comandos())
-        atajos = Gtk.MenuItem(label="Atajos de teclado")
-        atajos.connect("activate", lambda *_: self._mostrar_atajos())
-        carpeta = Gtk.MenuItem(label="Abrir carpeta de datos")
-        carpeta.connect("activate", lambda *_: Gtk.show_uri_on_window(self.win, DIR.as_uri(), Gtk.get_current_event_time()))
-        alfabetico = Gtk.MenuItem(label="Ordenar proyectos de la A a la Z")
-        alfabetico.connect("activate", lambda *_: self.ordenar_alfabeticamente())
-        tema = Gtk.MenuItem(label="Tema")
-        temas = Gtk.Menu()
-        grupo = None
-        self.items_tema = {}
-        for clave, datos in TEMAS.items():
-            if datos.get("retro") and not any(TEMAS[c].get("retro") for c in self.items_tema):
-                temas.append(Gtk.SeparatorMenuItem())  # los modernos arriba, los retro abajo
-            item = Gtk.RadioMenuItem.new_with_label_from_widget(grupo, datos["nombre"])
-            grupo = grupo or item
-            item.set_active(clave == TEMA["actual"])
-            item.connect("toggled", lambda i, c=clave: i.get_active() and self.aplicar_tema(c))
-            temas.append(item)
-            self.items_tema[clave] = item
-        tema.set_submenu(temas)
-        agente = Gtk.MenuItem(label="Agente por defecto")
-        agentes = Gtk.Menu()
-        grupo = None
-        self.items_agente = {}
-        for clave, datos in AGENTES.items():
-            item = Gtk.RadioMenuItem.new_with_label_from_widget(grupo, datos["largo"])
-            grupo = grupo or item
-            item.set_active(clave == AGENTE["defecto"])
-            item.connect("toggled", lambda i, c=clave: i.get_active() and self.poner_agente_defecto(c))
-            agentes.append(item)
-            self.items_agente[clave] = item
-        agente.set_submenu(agentes)
-        agente.connect(
-            "activate",
-            lambda *_: [
-                i.set_label(AGENTES[c]["largo"] + ("" if ruta_agente(c, refrescar=True) else "   (no instalado)"))
-                for c, i in self.items_agente.items()
-            ],
-        )
-        opciones = Gtk.MenuItem(label="Opciones")
-        sub = Gtk.Menu()
-        self.items_opcion = {}
-        for clave, texto in (
-            ("proyectos_arriba", "Lista de proyectos arriba, con una barra de íconos a la izquierda"),
-            ("guardar_pantallas", "Guardar lo que muestra cada terminal"),
-            ("correr_comandos", "Al abrir, volver a correr los comandos de los paneles"),
-            ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
-            ("costo_hoy", "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"),
-            ("sonido_recordatorios", "Sonido en los recordatorios"),
-            ("zumbido_recordatorios", "Zumbido en los recordatorios (tiembla la ventana, o su ícono si estás en otra cosa)"),
+        for texto, accion, tecla in (
+            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, Gdk.ModifierType.CONTROL_MASK)),
+            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, Gdk.ModifierType.CONTROL_MASK)),
+            (None, None, None),
+            ("Manual de uso", self.abrir_manual, (Gdk.KEY_F1, 0)),
+            ("Novedades", self.ver_novedades, None),
+            ("Buscar actualizaciones", lambda: self.actualizaciones.buscar(a_mano=True), None),
+            (None, None, None),
+            (f"Acerca de {NOMBRE}", self.acerca_de, None),
         ):
-            item = Gtk.CheckMenuItem(label=texto, active=OPCIONES[clave])
-            item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
-            sub.append(item)
-            self.items_opcion[clave] = item
-            if clave == "proyectos_arriba":
-                sub.append(Gtk.SeparatorMenuItem())  # la de cómo se ve, aparte de las demás
-        probar = Gtk.MenuItem(label=f"Probar un recordatorio en {PRUEBA_SEG} segundos")
-        probar.connect("activate", lambda *_: self.adhesivas.probar())
-        sub.append(probar)
-        opciones.set_submenu(sub)
-        buscar_version = Gtk.MenuItem(label="Buscar actualizaciones")
-        buscar_version.connect("activate", lambda *_: self.actualizaciones.buscar(a_mano=True))
-        manual = Gtk.MenuItem(label="Manual de uso   (F1)")
-        manual.connect("activate", lambda *_: self.abrir_manual())
-        ver_novedades = Gtk.MenuItem(label="Novedades")
-        ver_novedades.connect("activate", lambda *_: self.ver_novedades())
-        acerca = Gtk.MenuItem(label=f"Acerca de {NOMBRE}")
-        acerca.connect("activate", lambda *_: self.acerca_de())
-        for item in (
-            tema,
-            agente,
-            Gtk.SeparatorMenuItem(),
-            alfabetico,
-            Gtk.SeparatorMenuItem(),
-            auto,
-            opciones,
-            comandos,
-            atajos,
-            carpeta,
-            Gtk.SeparatorMenuItem(),
-            manual,
-            ver_novedades,
-            buscar_version,
-            acerca,
-        ):
+            if texto is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            item = Gtk.MenuItem(label=texto)
+            if tecla:
+                item.get_child().set_accel(*tecla)
+            item.connect("activate", lambda _i, a=accion: a())
             menu.append(item)
         menu.show_all()
         return Gtk.MenuButton(popup=menu, image=Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+
+    def abrir_ajustes(self, seccion=None):
+        """☰ → Ajustes (Ctrl+,), en esa sección (apariencia, agentes, terminales, notas, general o atajos)."""
+        from zonda.ui.ajustes import VentanaAjustes
+
+        if self.ajustes:
+            if seccion:
+                self.ajustes.ir(seccion)
+            self.ajustes.win.present()
+        else:
+            self.ajustes = VentanaAjustes(self, seccion or "apariencia")
+        return self.ajustes
+
+    def padre_dialogos(self):
+        """Sobre qué ventana van los diálogos: Ajustes si está abierta (es modal), si no la principal."""
+        return self.ajustes.win if self.ajustes else self.win
 
     def alternar_modo(self):
         """Claro ↔ oscuro, al momento: estilos, terminales, diffs, grafo y notas."""
@@ -472,7 +416,6 @@ class Zonda(Gtk.Application):
         if clave == AGENTE["defecto"]:
             return
         if not ruta_agente(clave, refrescar=True):
-            GLib.idle_add(lambda: self.items_agente[AGENTE["defecto"]].set_active(True) and False)
             return self.ofrecer_instalar(clave)
         AGENTE["defecto"] = clave
         for p in self.proyectos:
@@ -484,7 +427,7 @@ class Zonda(Gtk.Application):
         """El agente no está instalado: cómo se instala, con la opción de dejar el comando escrito en una terminal."""
         a = AGENTES[agente]
         d = Gtk.MessageDialog(
-            transient_for=self.win,
+            transient_for=self.padre_dialogos(),
             modal=True,
             message_type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.NONE,
@@ -552,9 +495,8 @@ class Zonda(Gtk.Application):
             self.explorador.actualizar()
         self.notas.aplicar_tema()
         self.adhesivas.aplicar_tema()
-        item = getattr(self, "items_tema", {}).get(TEMA["actual"])
-        if item and not item.get_active():
-            item.set_active(True)
+        if self.ajustes:
+            self.ajustes.aplicar_tema()
         self.sesion_cambiada()
 
     # --- orden de la lista ---
@@ -1294,6 +1236,12 @@ class Zonda(Gtk.Application):
         if not mods and k == Gdk.KEY_F1:
             self.abrir_manual()
             return True
+        if mods == ctrl and k == Gdk.KEY_comma:
+            self.abrir_ajustes()
+            return True
+        if mods & ctrl and k == Gdk.KEY_question:  # el ? lleva Shift en casi todos los teclados
+            self.abrir_ajustes("atajos")
+            return True
         if self.notas.tiene_foco() and self.notas.atajo(mods, k):
             return True
         if mods == ctrl | shift:
@@ -1409,37 +1357,6 @@ class Zonda(Gtk.Application):
         self.ventana_novedades = novedades.todas(self)
         return self.ventana_novedades
 
-    def _mostrar_atajos(self):
-        texto = (
-            "Ctrl+Shift+N   agregar proyecto\n"
-            "Ctrl+Shift+B   nueva tarea (rama + worktree)\n"
-            "Ctrl+Shift+D   ver Terminales / Cambios (diff)\n"
-            "Enter o doble clic en el diff   comentar líneas\n"
-            "Ctrl+Shift+E   dividir: terminal al lado\n"
-            "Ctrl+Shift+O   dividir: terminal abajo\n"
-            "Ctrl+Shift+X   maximizar / restaurar el panel\n"
-            "Ctrl+Shift+F   buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)\n"
-            "Ctrl+Shift+L   mostrar / ocultar el explorador\n"
-            "Ctrl+Shift+M   vault (tus notas de Obsidian)\n"
-            "Ctrl+Shift+S   pasar a la siguiente sesión\n"
-            "Ctrl+Shift+A   notas adhesivas y recordatorios (Esc: volver a la terminal)\n"
-            "  en las notas: Ctrl+E leer / editar · Ctrl+O buscar · Ctrl+N nueva\n"
-            "  Alt+← / Alt+→ atrás / adelante · [[ para enlazar otra nota\n"
-            "Alt+flechas   pasar al panel de al lado\n"
-            "Ctrl+Shift+T   nueva terminal\n"
-            "Ctrl+Shift+W   cerrar el panel\n"
-            "Ctrl+Shift+C / V   copiar / pegar\n"
-            "Clic derecho en la terminal   copiar, pegar y tus comandos personalizados\n"
-            "Ctrl+RePág / AvPág   anterior / siguiente\n"
-            "Ctrl+Shift+RePág / AvPág   subir / bajar el proyecto en la lista\n"
-            "Arrastrar un proyecto en la lista   cambiar su lugar\n"
-            "Alt+1 … Alt+9   ir al elemento N de la lista\n"
-            "Ctrl + / − / 0   tamaño de letra\n"
-            "Ctrl+clic   abrir un enlace\n"
-            "F1   manual de uso"
-        )
-        self.aviso("Atajos de teclado", texto, mono=True)
-
     def correr(self, cwd, argv, al_terminar, entrada=None, extra_env=None, solo_stdout=False):
         """Ejecuta git o un agente sin congelar la ventana. al_terminar(ok, salida) se llama al final.
         solo_stdout: la salida es solo lo que imprime en stdout (lo de stderr se agrega solo si falla)."""
@@ -1551,7 +1468,11 @@ class Zonda(Gtk.Application):
 
     def aviso(self, titulo, detalle, mono=False):
         d = Gtk.MessageDialog(
-            transient_for=self.win, modal=True, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK, text=titulo
+            transient_for=self.padre_dialogos(),
+            modal=True,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text=titulo,
         )
         if mono:
             d.format_secondary_markup(f"<tt>{GLib.markup_escape_text(detalle)}</tt>")
@@ -1561,7 +1482,8 @@ class Zonda(Gtk.Application):
         d.destroy()
 
     def poner_opcion(self, clave, valor):
-        """☰ → Opciones. Dejar de guardar las pantallas borra lo que ya estaba guardado (primero pregunta)."""
+        """☰ → Ajustes. Dejar de guardar las pantallas borra lo que ya estaba guardado (primero pregunta: si dices que no,
+        no cambia nada)."""
         if OPCIONES.get(clave) == valor:
             return
         if clave == "guardar_pantallas" and not valor:
@@ -1572,7 +1494,6 @@ class Zonda(Gtk.Application):
                 "Al volver a abrir, las terminales empiezan vacías.",
                 "Dejar de guardar",
             ):
-                self.items_opcion[clave].set_active(True)
                 return
             for archivo in guardadas:
                 archivo.unlink(missing_ok=True)
@@ -1584,6 +1505,8 @@ class Zonda(Gtk.Application):
             self.uso_plan.opcion_cambiada()
         if clave == "imagenes_remotas" and self.notas.rel and not self.notas.editando and self.notas.disco:
             self.notas.render(frac=self.notas.frac)  # la nota abierta, con o sin sus imágenes de internet
+        if self.ajustes:
+            self.ajustes.aplicar_tema()  # la forma de la lista, elegida en sus tarjetas
         self.sesion_cambiada()
 
     def abrir_enlace(self, uri, tiempo=None):
@@ -1611,7 +1534,11 @@ class Zonda(Gtk.Application):
 
     def confirmar(self, titulo, detalle, accion, destructivo=True):
         d = Gtk.MessageDialog(
-            transient_for=self.win, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE, text=titulo
+            transient_for=self.padre_dialogos(),
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text=titulo,
         )
         d.format_secondary_text(detalle)
         d.add_button("Cancelar", Gtk.ResponseType.CANCEL)

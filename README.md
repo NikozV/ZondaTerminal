@@ -35,7 +35,7 @@ el viento de la cordillera.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
   renombrar y mover arreglando los enlaces, buscar.
 - **Notas adhesivas** de colores en una columna a la derecha, del proyecto o generales, con recordatorios que avisan
-  en el escritorio, con una campanita y un zumbido como el del viejo Messenger (se apagan en ☰ → **Opciones**).
+  en el escritorio, con una campanita y un zumbido como el del viejo Messenger (se apagan en ☰ → **Ajustes**).
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
 - **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
@@ -111,7 +111,7 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones. |
 | `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
-| `scroll/` | Lo que había en pantalla en cada terminal (se puede apagar en ☰ → **Opciones**). |
+| `scroll/` | Lo que había en pantalla en cada terminal (se puede apagar en ☰ → **Ajustes** → Terminales). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | Errores que no cortan la app pero conviene poder ver. |
 

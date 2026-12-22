@@ -44,7 +44,7 @@ AGENTES = {
         "web": "https://geminicli.com",
     },
 }
-AGENTE = {"defecto": "claude"}  # el de los proyectos que no eligieron otro (menú ☰ → Agente por defecto)
+AGENTE = {"defecto": "claude"}  # el de los proyectos que no eligieron otro (☰ → Ajustes → Agentes)
 GIRANDO = set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⠁⠂⠄⡀⢀⠠⠐⠈")
 
 

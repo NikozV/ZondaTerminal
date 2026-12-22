@@ -165,7 +165,7 @@ class UsoDelPlan:
             self.consultar()
 
     def opcion_cambiada(self):
-        """Se prendió o apagó en ☰ → Opciones."""
+        """Se prendió o apagó en ☰ → Ajustes → Agentes."""
         self._poner_arriba()
         if OPCIONES["costo_hoy"]:
             self.consultar()
@@ -242,7 +242,7 @@ class UsoDelPlan:
         nota = _tenue(
             Gtk.Label(
                 label="La rayita marca cuánto pasó de cada período: si la barra va detrás, te sobra. Es lo mismo que "
-                "muestra /usage en Claude Code; se consulta cada 5 minutos. Se oculta en ☰ → Opciones.",
+                "muestra /usage en Claude Code; se consulta cada 5 minutos. Se oculta en ☰ → Ajustes → Agentes.",
                 xalign=0,
                 wrap=True,
                 max_width_chars=48,

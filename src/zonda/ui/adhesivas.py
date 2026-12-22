@@ -442,7 +442,8 @@ class ColumnaAdhesivas:
                 papel.refrescar_hora(ahora)
 
     def _avisar(self, notas):
-        """En el escritorio, con su sonido y su zumbido (☰ → Opciones): uno solo, aunque lleguen varios juntos."""
+        """En el escritorio, con su sonido y su zumbido (☰ → Ajustes → Notas y recordatorios): uno solo, aunque lleguen
+        varios juntos."""
         sonido = SONIDO_RECORDATORIO if OPCIONES["sonido_recordatorios"] else None
         if OPCIONES["zumbido_recordatorios"]:
             zumbar(self.app.win)
@@ -456,7 +457,7 @@ class ColumnaAdhesivas:
             sonido = None
 
     def probar(self):
-        """☰ → Opciones → Probar un recordatorio: uno de mentira, con el sonido y el zumbido como los tengas."""
+        """☰ → Ajustes → Notas y recordatorios → Probar: uno de mentira, con el sonido y el zumbido como los tengas."""
 
         def llego():
             self._avisar([adhesivas.Nota(texto="Así te avisa una nota adhesiva", id="prueba")])

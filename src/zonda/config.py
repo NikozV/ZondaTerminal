@@ -168,7 +168,7 @@ def carpeta_privada(carpeta):
     return carpeta
 
 
-# ☰ → Opciones (se guardan en la sesión)
+# ☰ → Ajustes (se guardan en la sesión)
 OPCIONES = {
     "proyectos_arriba": False,  # la lista de proyectos en una tira arriba y una barra de íconos a la izquierda (ui/arriba.py)
     "guardar_pantallas": True,  # guardar lo que muestra cada terminal, para verlo al volver a abrir

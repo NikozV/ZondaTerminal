@@ -120,7 +120,7 @@ def pasos(e):
     e.verificar("12 % usado" in textos(), "y deja el último dato")
     plan.boton.set_active(False)
 
-    e.seccion("Se oculta desde ☰ → Opciones")
+    e.seccion("Se oculta desde ☰ → Ajustes")
     app.poner_opcion("costo_hoy", False)
     e.verificar(not plan.boton.get_visible() and not app.costo.boton.get_visible(), "no se ve nada arriba")
     app.poner_opcion("costo_hoy", True)
