@@ -105,8 +105,10 @@ h1 span {
   box-shadow: 0 8px 30px rgba(139, 108, 246, .35);
 }
 .boton.principal:hover { background: linear-gradient(180deg, #c4b1fd, #9779f7); }
+/* El de Mac: con su sello de la Beta, del color de la Beta */
+.boton.mac { display: inline-flex; align-items: center; gap: 10px; border-color: #24414a; }
+.boton.mac .sello { font-size: 11.5px; }
 .chico { font-size: 14px; color: var(--apagado); margin-top: 18px; }
-.chico a { white-space: nowrap; }
 
 .captura-portada {
   position: relative; max-width: var(--ancho); margin: 64px auto 0; padding: 0;
