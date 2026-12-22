@@ -679,6 +679,14 @@ def escenas():
         app.aplicar_tema("brisa")
         guardar(grilla(capturas), "temas-retro.png")
 
+        print("— los proyectos arriba", flush=True)
+        app.lista.select_row(web.fila)
+        app.items_opcion["proyectos_arriba"].set_active(True)
+        bombear(1.5)
+        foto("proyectos-arriba.png")
+        app.items_opcion["proyectos_arriba"].set_active(False)
+        bombear(0.5)
+
         print("— acerca de", flush=True)
         acerca = app.acerca_de()
         esperar(lambda: "buscando" not in acerca.texto(), "las versiones de los agentes", 15)
