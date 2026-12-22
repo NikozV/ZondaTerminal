@@ -36,6 +36,20 @@ def leer_texto(ruta, tope=None, estricto=False):
             raise NoEsUtf8(ruta) from None
 
 
+def leer_para_mostrar(ruta):
+    """(texto, codificación) de un archivo que solo se muestra: UTF-8 o, si no lo es, Windows-1252 (Latin-1 con € y
+    comillas), que es lo que suele ser un archivo viejo de Windows. Antes se veía con � en cada tilde. Nunca para algo
+    que se vuelve a escribir: eso se lee con leer_texto(estricto=True)."""
+    try:
+        return leer_texto(ruta, estricto=True), "UTF-8"
+    except NoEsUtf8:
+        pass
+    with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise OSError(errno.EINVAL, "no es un archivo común", str(ruta))
+        return f.read().decode("cp1252", errors="replace"), "Latin-1"
+
+
 def es_utf8(ruta):
     """Si el archivo se puede leer como UTF-8 (False si no se puede leer)."""
     try:
