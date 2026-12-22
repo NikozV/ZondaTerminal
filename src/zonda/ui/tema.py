@@ -80,6 +80,31 @@ CSS = b"""
 .barra-iconos button.sesion-icono.actual { box-shadow: inset 0 0 0 2px @theme_selected_bg_color; }
 .barra-iconos .insignia { min-width: 9px; min-height: 9px; border-radius: 99px; background: #57e389; }
 .barra-iconos .insignia.permiso { background: #ffa348; }
+/* Ajustes (ui/ajustes.py): con los colores del tema de GTK; Brisa le pone los suyos mas abajo */
+.ajustes .costado { border-right: 1px solid alpha(currentColor, 0.12); }
+.ajustes .costado list { background: transparent; }
+.ajustes .costado row { padding: 7px 10px; margin: 1px 8px; border-radius: 8px; }
+.ajustes .costado row label { font-size: 13.5px; }
+.ajustes .costado entry { margin: 10px 8px 8px 8px; }
+.ajustes .titulo-pagina { font-size: 22px; font-weight: 800; margin: 4px 0 2px 0; }
+.ajustes .bajada-pagina { opacity: 0.6; margin-bottom: 6px; }
+.ajustes .grupo-ajuste { font-weight: 700; font-size: 13px; opacity: 0.85; margin: 18px 2px 4px 2px; }
+.ajustes .nota-grupo { opacity: 0.6; font-size: 12px; margin: 0 2px 8px 2px; }
+.ajustes list.lista-ajustes { border: 1px solid alpha(currentColor, 0.13); border-radius: 10px; }
+.ajustes list.lista-ajustes row { padding: 11px 14px; border-bottom: 1px solid alpha(currentColor, 0.08); }
+.ajustes list.lista-ajustes row:last-child { border-bottom: none; }
+.ajustes .titulo-ajuste { font-size: 13.5px; }
+.ajustes .sub-ajuste { font-size: 12px; opacity: 0.62; }
+.ajustes .comando, .ajustes .teclas { font-family: monospace; font-size: 12px; }
+.ajustes .teclas { opacity: 0.75; }
+.ajustes .tarjeta { padding: 6px; border-radius: 10px; border: 2px solid alpha(currentColor, 0.1); }
+.ajustes .tarjeta:checked { border-color: @theme_selected_bg_color; background: alpha(@theme_selected_bg_color, 0.1); }
+.ajustes .tarjeta label { font-size: 12.5px; margin-top: 4px; }
+.ajustes .marca { color: @theme_selected_bg_color; font-weight: 900; }
+.ajustes .glifo-agente { font-size: 17px; min-width: 26px; }
+.ajustes .estado-ok { color: #2ec27e; font-size: 12px; }
+.ajustes .agregar { padding: 9px; color: @theme_selected_bg_color; }
+.error-ajuste { color: #e5534b; }
 """
 
 
@@ -224,6 +249,29 @@ tooltip label { color: #ece9f5; }
 messagedialog.background, dialog.background { background: #1b1b23; }
 messagedialog button, dialog button, dialog entry, dialog combobox button { border-radius: 0; }
 messagedialog button.suggested-action, dialog button.suggested-action { background: #a78bfa; background-image: none; color: #19142b; border: none; }
+window.brisa.ajustes { background: #121218; }
+window.brisa.ajustes .costado { background: #101016; border-right: 1px solid #262631; }
+window.brisa.ajustes .costado row:selected { background: alpha(#a78bfa, 0.2); color: #e2d7ff; }
+window.brisa.ajustes .costado row:hover:not(:selected) { background: alpha(#ffffff, 0.04); }
+window.brisa.ajustes .costado entry { background: #17171e; border: 1px solid #262631; border-radius: 8px; color: #e7e5f0; box-shadow: none; }
+window.brisa.ajustes list.lista-ajustes { background: #17171e; border: 1px solid #262631; }
+window.brisa.ajustes list.lista-ajustes row { border-bottom: 1px solid #1f1f29; background: transparent; }
+window.brisa.ajustes button.tarjeta { background: #17171e; border: 2px solid #262631; border-radius: 10px; padding: 6px; }
+window.brisa.ajustes button.tarjeta:hover { border-color: #30303c; }
+window.brisa.ajustes button.tarjeta:checked { border-color: #a78bfa; background: alpha(#a78bfa, 0.1); color: #e7e5f0; }
+window.brisa.ajustes .marca, window.brisa.ajustes .agregar { color: #a78bfa; }
+window.brisa.ajustes switch { background: #30303c; border: none; border-radius: 99px; min-height: 22px; }
+window.brisa.ajustes switch:checked { background: #a78bfa; }
+window.brisa.ajustes switch slider { background: #e7e5f0; border: none; border-radius: 99px; min-width: 20px; min-height: 20px; margin: 2px; box-shadow: none; }
+window.brisa.ajustes .linked button { background: #17171e; border: 1px solid #262631; padding: 6px 16px; border-radius: 0; }
+window.brisa.ajustes .linked button:first-child { border-radius: 8px 0 0 8px; }
+window.brisa.ajustes .linked button:last-child { border-radius: 0 8px 8px 0; }
+window.brisa.ajustes .linked button:checked { background: alpha(#a78bfa, 0.25); border-color: #a78bfa; color: #e2d7ff; }
+window.brisa.ajustes button.boton-ajuste { background: #1f1f29; border: 1px solid #30303c; padding: 5px 14px; border-radius: 7px; }
+window.brisa.ajustes button.boton-ajuste:hover { background: #262631; }
+window.brisa.ajustes button.icono-ajuste { padding: 5px; border-radius: 7px; color: #9894ab; }
+window.brisa.ajustes radio { background: #1f1f29; background-image: none; border: 1px solid #30303c; color: transparent; min-width: 16px; min-height: 16px; }
+window.brisa.ajustes radio:checked { background: #a78bfa; border-color: #a78bfa; color: #19142b; }
 """
 BOTONES_TEMA = []  # botones que en Brisa muestran un ícono en vez de su texto
 

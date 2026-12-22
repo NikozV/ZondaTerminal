@@ -1,5 +1,5 @@
 """La cifra de arriba: lo que llevas hoy en Claude Code, a precio de la API (costo.py). Un clic muestra el detalle
-por modelo. Se actualiza cada minuto, leyendo en un hilo; se oculta en ☰ → Opciones.
+por modelo. Se actualiza cada minuto, leyendo en un hilo; se oculta en ☰ → Ajustes → Agentes.
 
 Es para quien usa Claude con una clave de API: si una cuenta tiene un plan (Pro, Max…), en su lugar se ve cuánto
 llevas del plan (ui/uso.py), y esta cifra queda tapada."""
@@ -88,7 +88,7 @@ class CostoDeHoy:
         self.detalle.pack_start(grilla, False, False, 0)
         nota = Gtk.Label(
             label=f"Estimado a precio de la API (precios de {PRECIOS_DE}), con lo que Claude Code guarda en tu PC. "
-            "Se oculta en ☰ → Opciones.",
+            "Se oculta en ☰ → Ajustes → Agentes.",
             xalign=0,
             wrap=True,
             max_width_chars=60,

@@ -141,7 +141,7 @@ class BarraSesiones:
         self.boton.connect("clicked", lambda *_: self.abrir_menu())
         self.caja.pack_start(self.otras, False, False, 0)
         self.caja.pack_start(self.boton, False, False, 0)
-        # La sesión como un círculo, para el pie de la barra de íconos (☰ → Opciones, ui/arriba.py)
+        # La sesión como un círculo, para el pie de la barra de íconos (☰ → Ajustes → Apariencia, ui/arriba.py)
         self.iconos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.icono = None
 

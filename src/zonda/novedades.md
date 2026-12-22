@@ -14,8 +14,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Nuevo
 
-- **Los proyectos arriba**, si lo prefieres: en ☰ → Opciones, «Lista de proyectos arriba, con una barra de íconos a
-  la izquierda» pone tus proyectos en una tira arriba, como pestañas, y los botones del proyecto y tu sesión en una
+- **Ajustes**: ☰ → Ajustes (o `Ctrl+,`) junta en una ventana todo lo que se configura, con un buscador. El tema se elige con una foto de cada uno y se aplica al momento; también el modo claro u oscuro, la forma de la lista de proyectos, el agente por defecto, las terminales, los recordatorios y los atajos. El menú ☰ quedó corto.
+- **Tus cuentas, sin escribir `cuentas.json`**: en Ajustes → Agentes las agregas, les cambias el nombre o la carpeta y las quitas.
+- **Los proyectos arriba**, si lo prefieres: en ☰ → Ajustes → Apariencia, «Arriba, con barra de íconos» pone tus proyectos en una tira arriba, como pestañas, y los botones del proyecto y tu sesión en una
   barra de íconos a la izquierda (con un punto si algo te espera en otra sesión). Se aplica al momento, y se vuelve a la
   lista de siempre igual de fácil.
 

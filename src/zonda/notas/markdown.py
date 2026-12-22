@@ -469,7 +469,7 @@ class Markdown:
             texto = alt.strip() or urlsplit(limpiar(url)).netloc
             return (
                 f'<a class="imagen-remota" href="{_attr(self._href(url))}" title="Imagen de internet: no se carga '
-                f'(☰ → Opciones)">🖼 {_esc(texto)}</a>'
+                f'(☰ → Ajustes → Notas y recordatorios)">🖼 {_esc(texto)}</a>'
             )
         tam = f' width="{ancho.strip()}"' if ancho.strip().isdigit() else ""
         return f'<img src="{_attr(self._src(url))}" alt="{_attr(alt)}"{tam}>'

@@ -52,15 +52,11 @@ def pasos(e):
     e.verificar(not app.win.get_style_context().has_class("brisa"), "Rústico la desmarca")
 
     e.seccion("Temas retro")
-    menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton)).get_popup()
-    submenu = next(i for i in menu.get_children() if i.get_label() == "Tema").get_submenu()
-    items = submenu.get_children()
-    e.verificar(
-        [i.get_label() for i in items if not isinstance(i, Gtk.SeparatorMenuItem)]
-        == ["Rústico", "Brisa", "Solaris", "Fósforo", "Ámbar", "Turbo"],
-        "están en ☰ → Tema",
-    )
-    e.verificar(isinstance(items[2], Gtk.SeparatorMenuItem), "separados de los modernos")
+    preferencias = app.abrir_ajustes()
+    temas = list(preferencias.radios_tema)
+    e.verificar(temas == list(colores.TEMAS), "están en ☰ → Ajustes → Apariencia", temas)
+    nombres = [w.get_text() for w in e.widgets(preferencias.pila.get_child_by_name("apariencia"), Gtk.Label)]
+    e.verificar("Solaris · retro" in nombres and "Brisa" in nombres, "los retro, marcados como retro", nombres[:12])
 
     def fondo_ventana():
         return hexa(app.win.get_style_context().get_property("background-color", Gtk.StateFlags.NORMAL))
@@ -73,12 +69,12 @@ def pasos(e):
             prueba.load_from_data(css_retro(clave, modo))
     e.verificar(not errores, "GTK entiende su CSS, en claro y en oscuro", errores)
     for clave in ("solaris", "fosforo", "ambar", "turbo"):
-        items[[i.get_label() for i in items].index(colores.TEMAS[clave]["nombre"])].set_active(True)
+        e.clic(preferencias.radios_tema[clave])
         e.bombear(0.3)
         ctx = app.win.get_style_context()
         e.verificar(
             colores.TEMA["actual"] == clave and ctx.has_class("retro") and not ctx.has_class("brisa"),
-            f"{colores.TEMAS[clave]['nombre']} se elige desde el menú",
+            f"{colores.TEMAS[clave]['nombre']} se elige en Ajustes",
         )
         e.verificar(
             hexa(panel.term.get_color_background_for_draw()) == colores.TEMAS[clave]["fondo"],
@@ -86,6 +82,8 @@ def pasos(e):
             hexa(panel.term.get_color_background_for_draw()),
         )
         e.verificar(fondo_ventana() == variables(clave, "oscuro")["fondo"], "y su ventana", fondo_ventana())
+        e.verificar(preferencias.win.get_style_context().has_class("retro"), "y Ajustes también")
+    preferencias.cerrar()
     app.alternar_modo()
     e.bombear(0.3)
     e.verificar(hexa(panel.term.get_color_background_for_draw()) == "#c0c0c0", "Turbo claro: los diálogos grises")
@@ -130,7 +128,7 @@ def pasos(e):
     e.seccion("Manual y «Acerca de»")
     menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton)).get_popup()
     textos = [i.get_label() for i in menu.get_children() if isinstance(i, Gtk.MenuItem) and i.get_label()]
-    e.verificar("Manual de uso   (F1)" in textos and "Acerca de Zonda" in textos, "están en el menú ☰", textos[-2:])
+    e.verificar("Manual de uso" in textos and "Acerca de Zonda" in textos, "están en el menú ☰", textos[-2:])
     abiertos = []
     app.abrir_con_el_sistema = abiertos.append  # en la prueba no se abre tu visor de PDF: se anota qué abriría
     tecla = Gdk.Event.new(Gdk.EventType.KEY_PRESS)

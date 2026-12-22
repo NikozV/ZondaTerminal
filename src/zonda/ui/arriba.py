@@ -1,4 +1,4 @@
-"""☰ → Opciones → «Lista de proyectos arriba»: los proyectos de la sesión abierta pasan a una tira bajo la barra de
+"""☰ → Ajustes → Apariencia → «Arriba, con barra de íconos»: los proyectos de la sesión abierta pasan a una tira bajo la barra de
 título, y lo de la barra de cada proyecto (y las sesiones) a una barra angosta de íconos a la izquierda, como la barra
 lateral de Firefox. Se aplica al momento y se puede volver a la lista de siempre sin perder nada.
 
