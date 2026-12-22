@@ -1396,7 +1396,11 @@ class Zonda(Gtk.Application):
                 self.adhesivas.alternar()
                 return True
             if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
-                destino = panel or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
+                destino = (
+                    panel
+                    or proyecto.zoom
+                    or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
+                )
                 destino.abrir_busqueda()
                 return True
         if mods == alt and proyecto and k in (Gdk.KEY_Left, Gdk.KEY_Right, Gdk.KEY_Up, Gdk.KEY_Down):

@@ -199,7 +199,7 @@ class Panel:
         self.entrada_busqueda = Gtk.SearchEntry(placeholder_text="Buscar en esta terminal", width_chars=6)
         self.entrada_busqueda.connect("search-changed", lambda *_: self._programar_busqueda())
         self.entrada_busqueda.connect("key-press-event", self._tecla_busqueda)
-        self.lbl_coincidencias = Gtk.Label(margin_start=4, margin_end=4)
+        self.lbl_coincidencias = Gtk.Label(margin_start=4, margin_end=4, ellipsize=Pango.EllipsizeMode.END)
         self.lbl_coincidencias.get_style_context().add_class("info-git")
         anterior = Gtk.Button.new_from_icon_name("go-up-symbolic", Gtk.IconSize.MENU)
         anterior.set_tooltip_text("Anterior, más arriba (Enter)")
@@ -215,10 +215,19 @@ class Panel:
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
         cerrar.set_tooltip_text("Cerrar la búsqueda (Esc)")
         cerrar.connect("clicked", lambda *_: self.cerrar_busqueda())
-        caja.pack_start(self.entrada_busqueda, True, True, 0)
-        caja.pack_start(self.lbl_coincidencias, False, False, 0)
+        # Todo menos la «×» va en algo que se puede recortar: abierta, la barra pedía 356 px y el panel empujaba a los de
+        # al lado hasta dejarlos en 160. Ahora, en un panel angosto, se corta por la derecha (Enter y Shift+Enter igual
+        # buscan) y cerrar queda siempre a la vista.
+        interior = Gtk.Box(spacing=4)
+        interior.pack_start(self.entrada_busqueda, True, True, 0)
+        interior.pack_start(self.lbl_coincidencias, False, False, 0)
         for w in (anterior, siguiente, self.btn_mayusculas, self.btn_regex):
-            caja.pack_start(w, False, False, 0)
+            interior.pack_start(w, False, False, 0)
+        recorte = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.EXTERNAL, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True
+        )
+        recorte.add(interior)
+        caja.pack_start(recorte, True, True, 0)
         caja.pack_end(cerrar, False, False, 0)
         self.buscador.add(caja)
         # Cerrada, la barra se oculta del todo: un Revealer cerrado igual pide el ancho de lo que tiene adentro, y
@@ -231,6 +240,8 @@ class Panel:
 
     def abrir_busqueda(self):
         self.proyecto.mostrar_vista("terminales")
+        if self.proyecto.zoom and self.proyecto.zoom is not self:
+            self.proyecto.alternar_zoom(self)  # otro estaba maximizado: se maximiza este, que es donde buscas
         self.buscador.show()
         self.buscador.set_reveal_child(True)
         self.entrada_busqueda.grab_focus()
@@ -277,8 +288,9 @@ class Panel:
             self.lbl_coincidencias.set_text("sin resultados")
             return False
         self.lbl_coincidencias.set_text("" if n is None else (f"{n}+" if n >= 9999 else plural(n, "resultado")))
-        self.term.unselect_all()
-        self.term.search_find_previous()  # el más reciente: desde abajo hacia arriba
+        if self.term.get_realized():  # en una terminal que no está en pantalla, VTE aborta todo Zonda al marcar
+            self.term.unselect_all()
+            self.term.search_find_previous()  # el más reciente: desde abajo hacia arriba
         return False
 
     def _contar(self, mayus):
@@ -302,6 +314,8 @@ class Panel:
             return
         if not self.term.search_get_regex():
             self._buscar_ahora()
+            return
+        if not self.term.get_realized():
             return
         encontrado = self.term.search_find_previous() if direccion < 0 else self.term.search_find_next()
         if not encontrado:

@@ -73,6 +73,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - En una sesión sin proyectos, el explorador ya no muestra la carpeta del proyecto anterior.
 - Con Ctrl+AvPág, Ctrl+RePág o Alt+número, la lista de proyectos se desplaza hasta el que eliges (antes quedaba
   elegido uno que no se veía).
+- Buscar en una terminal ya no aplasta a las de al lado: en un panel angosto, la barra de búsqueda se recorta (Enter
+  igual busca) y la × queda a la vista.
+- Buscar en una terminal que quedó detrás de otra maximizada ya no cierra Zonda de golpe: la búsqueda maximiza la
+  terminal donde buscas.
 
 ### Seguridad
 
