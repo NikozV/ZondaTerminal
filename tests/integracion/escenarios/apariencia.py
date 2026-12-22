@@ -42,6 +42,11 @@ def pasos(e):
     e.bombear(0.3)
     e.verificar(app.win.get_style_context().has_class("brisa"), "Brisa marca la ventana")
     e.verificar(hexa(panel.term.get_color_background_for_draw()) == "#15151c", "terminal con el fondo de Brisa")
+    menu = panel.menu_contextual()  # sin nada marcado, «Copiar» está apagado
+    texto = [i.get_child() for i in menu.get_children()[:2]]
+    copiar, pegar = (t.get_style_context().get_color(t.get_state_flags()) for t in texto)
+    apagado = copiar.alpha < 0.6 and pegar.alpha == 1
+    e.verificar(apagado, "en los menús, lo que no se puede elegir se ve apagado", (copiar.to_string(), pegar.to_string()))
     app.aplicar_tema("rustico")
     e.bombear(0.3)
     e.verificar(not app.win.get_style_context().has_class("brisa"), "Rústico la desmarca")
