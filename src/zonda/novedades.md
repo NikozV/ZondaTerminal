@@ -70,6 +70,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - «Acerca de» ya no muestra caracteres raros en la versión de un agente, y no corre cada agente cada vez que lo abres.
 - El visor dice «No tienes permiso para leerlo» en vez de «Ya no está», y un archivo en Latin-1 (uno viejo de Windows)
   se ve con sus tildes, con «Latin-1» abajo.
+- En una sesión sin proyectos, el explorador ya no muestra la carpeta del proyecto anterior.
 
 ### Seguridad
 
