@@ -71,6 +71,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - El visor dice «No tienes permiso para leerlo» en vez de «Ya no está», y un archivo en Latin-1 (uno viejo de Windows)
   se ve con sus tildes, con «Latin-1» abajo.
 - En una sesión sin proyectos, el explorador ya no muestra la carpeta del proyecto anterior.
+- Con Ctrl+AvPág, Ctrl+RePág o Alt+número, la lista de proyectos se desplaza hasta el que eliges (antes quedaba
+  elegido uno que no se veía).
 
 ### Seguridad
 
