@@ -9,6 +9,7 @@ import signal
 import threading
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import gi
 
@@ -1643,9 +1644,13 @@ class Zonda(Gtk.Application):
         if que == "nada":
             log.warning("enlace con código, no se abre: %.80s", uri)
             return False
+        archivo = enlaces.esquema(uri) == "file"
         if que == "preguntar" and not self.confirmar(
-            "¿Abrir este enlace?",
-            f"{enlaces.limpiar(uri)}\n\nNo es una página web: se abre con el programa que tenga asignado tu sistema, "
+            "¿Abrir este archivo?" if archivo else "¿Abrir este enlace?",
+            f"{bonita(unquote(urlsplit(uri).path))}\n\nSe abre con el programa que tenga asignado tu sistema para ese tipo de "
+            "archivo, y eso puede ejecutar algo (un script, un lanzador). Ábrelo solo si sabes qué es."
+            if archivo
+            else f"{enlaces.limpiar(uri)}\n\nNo es una página web: se abre con el programa que tenga asignado tu sistema, "
             "y eso puede ejecutar algo. Ábrelo solo si sabes qué es.",
             "Abrir",
             destructivo=False,

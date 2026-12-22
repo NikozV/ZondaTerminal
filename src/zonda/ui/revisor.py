@@ -1063,7 +1063,7 @@ class Revisor:
         if self.archivo and self.raiz():
             ruta = Path(self.raiz()) / self.archivo
             if ruta.exists():
-                Gtk.show_uri_on_window(self.app.win, ruta.as_uri(), Gtk.get_current_event_time())
+                self.app.abrir_enlace(ruta.as_uri())  # pregunta si lo que se abre puede ejecutar algo
 
     # --- comentarios ---
     def _tecla(self, vista, ev):

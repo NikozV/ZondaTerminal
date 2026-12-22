@@ -104,6 +104,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
 - Los archivos de datos de Zonda (proyectos, sesión, cuentas, notas adhesivas, avisos de los agentes, registro) quedan
   solo para ti (0600). Antes la carpeta era privada, pero los archivos de adentro no.
+- «Abrir con su programa» (en el explorador y en Cambios) pregunta antes de abrir un archivo que puede ejecutar algo,
+  como un lanzador .desktop o un script, igual que los enlaces de las notas. Los PDF, las imágenes y los documentos se
+  abren directo.
 
 ## 0.19.0 · 2026-12-18
 
