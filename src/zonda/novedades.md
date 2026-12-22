@@ -41,6 +41,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   dentro de otra, miles de notas incrustadas o una expresión regular de Dataview como `(a+)+`. Las expresiones que
   pueden tardar para siempre no se corren y la consulta dice por qué.
 - Renombrar una nota cambiando solo mayúsculas (`ideas` → `Ideas`) ya no pisa otra nota que se llame así.
+- Escribir `zonda` (o `zonda-beta`) en una terminal de Zonda ya no abre otra Zonda aparte sobre los mismos proyectos:
+  trae al frente la que ya está, y la Beta usa sus propios datos.
 
 ## 0.19.0 · 2026-12-18
 

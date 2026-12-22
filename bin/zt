@@ -19,7 +19,9 @@ VERSION = "0.1"
 HOME = Path.home()
 # Hasta que abras Zonda por primera vez (que muda los datos), siguen en la carpeta de Orquesta.
 _VIEJA, _NUEVA = HOME / ".config" / "orquesta", HOME / ".config" / "zonda"
-DIR = Path(os.environ.get("ZONDA_DIR") or (_VIEJA if _VIEJA.is_dir() and not _NUEVA.exists() else _NUEVA))
+# ZONDA_DATOS: la carpeta de la Zonda en cuya terminal estás (la Beta tiene la suya)
+_DEFECTO = _VIEJA if _VIEJA.is_dir() and not _NUEVA.exists() else _NUEVA
+DIR = Path(os.environ.get("ZONDA_DIR") or os.environ.get("ZONDA_DATOS") or _DEFECTO)
 DB = DIR / "proyectos.json"
 TERM_CONF = DIR / "terminator.conf"
 TERM_LOG = DIR / "terminator.log"

@@ -2,7 +2,10 @@ import json
 import os
 import pty
 import signal
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 from zonda import config, revision, sistema
 from zonda import divisiones as d
@@ -109,3 +112,20 @@ def test_el_entorno_de_las_terminales_trae_el_path_de_tu_bashrc(tmp_path, monkey
     monkeypatch.setattr(sistema, "_ENTORNO", None)
     entorno = sistema.entorno_interactivo()
     assert entorno["PATH"].startswith("/opt/de-prueba/bin:/"), entorno["PATH"][:60]
+
+
+def test_una_zonda_abierta_desde_una_terminal_usa_sus_datos(tmp_path):
+    """Las terminales le pasan la carpeta de datos a los hooks como ZONDA_DATOS: antes era ZONDA_DIR, y `zonda` escrito
+    en una terminal abría otra Zonda aparte («modo prueba») sobre los mismos proyectos."""
+    entorno = {k: v for k, v in os.environ.items() if not k.startswith("ZONDA_")}
+    entorno |= {"HOME": str(tmp_path), "ZONDA_DATOS": str(tmp_path / "del-panel")}
+    codigo = "import sys; sys.path.insert(0, sys.argv[1]); sys.argv = sys.argv[2:]\nfrom zonda import config; print(config.DIR)"
+    src = str(Path(__file__).resolve().parents[2] / "src")
+
+    def carpeta(*argv):
+        r = subprocess.run([sys.executable, "-I", "-c", codigo, src, *argv], env=entorno, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    assert carpeta("zonda", "--hook") == str(tmp_path / "del-panel")  # el hook escribe donde lo espera su Zonda
+    assert carpeta("zonda") == str(tmp_path / ".config" / "zonda")  # la ventana, en la de siempre
