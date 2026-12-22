@@ -985,6 +985,14 @@ class Proyecto:
                 return app.aviso(
                     "La tarea tiene cambios sin commitear", "Commitéalos primero (o pídeselo a tu agente) y vuelve a intentar."
                 )
+            if git_ok(top, "rev-parse", "--verify", "--quiet", f"refs/heads/{self.base}") is None:
+                # Una tarea vieja creada con HEAD separado (base «HEAD»), o su rama base ya no está: fusionar ahí
+                # dejaría el trabajo fuera de toda rama, y después «Borrar tarea» borraría la única que lo tiene
+                return app.aviso(
+                    f"«{self.base}» no es una rama",
+                    f"No sé en qué rama fusionar «{self.rama}». En la carpeta principal, cámbiate a la rama que quieres "
+                    f"y fusiona desde una terminal con git merge {self.rama}.",
+                )
             n = int(git(top, "rev-list", "--count", f"{self.base}..{self.rama}") or 0)
             if not n:
                 return app.aviso(

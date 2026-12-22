@@ -40,7 +40,7 @@ from zonda.config import (
     respaldar,
     sugerir_preparacion,
 )
-from zonda.git import ErrorGit, git, git_ok
+from zonda.git import ErrorGit, git, git_ok, rama_principal
 from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui.actualizacion import Actualizaciones
@@ -794,12 +794,22 @@ class Zonda(Gtk.Application):
             return self.aviso(
                 "Este proyecto no es un repositorio git", "Las tareas usan git worktree: cada una trabaja en su propia rama."
             )
+        ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
+        if not ramas:  # un repo recién creado: su rama todavía no existe
+            return self.aviso(
+                "Todavía no hay una rama de la cual partir",
+                "Una tarea sale de una rama que ya tiene commits. Haz el primer commit (en Cambios) y vuelve a probar.",
+            )
+        # La base tiene que ser una rama: es adonde vuelve la tarea al fusionarla. Con HEAD separado (un commit suelto)
+        # se guardaba «HEAD», y fusionar dejaba el trabajo fuera de toda rama.
+        actual = git_ok(padre.git_top, "symbolic-ref", "--quiet", "--short", "HEAD")
+        if actual not in ramas:
+            principal = rama_principal(padre.git_top)
+            actual = principal if principal in ramas else ramas[0]
         d, grid, error = self.dialogo(f"Nueva tarea en {padre.nombre}", "Crear tarea")
         nombre = Gtk.Entry(activates_default=True, placeholder_text="login-con-google")
-        actual = git_ok(padre.git_top, "rev-parse", "--abbrev-ref", "HEAD") or "HEAD"
-        ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
         base = Gtk.ComboBoxText()
-        for r in ramas if actual in ramas else [actual] + ramas:
+        for r in ramas:
             base.append(r, r)
         base.set_active_id(base_inicial if base_inicial in ramas else actual)
         instruccion = Gtk.TextView(

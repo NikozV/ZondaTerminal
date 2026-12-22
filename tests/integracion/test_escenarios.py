@@ -150,6 +150,14 @@ def test_proyectos_rotos(tmp_path, modo):
     correr("proyectos_rotos.py", tmp_path, modo, a, b)
 
 
+def test_repo_nuevo(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")  # sin commits
+    r.escribir("LEEME.md", "# Hola\n")
+    r.escribir("src/app.py", "print('hola')\n")
+    configurar(tmp_path, [{"nombre": "nuevo", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("repo_nuevo.py", tmp_path, r.ruta)
+
+
 def test_agentes(tmp_path):
     r = RepoDePrueba(tmp_path / "repo")
     r.commit("inicio", **{"a.txt": "a\n"})

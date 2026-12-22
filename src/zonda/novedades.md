@@ -31,6 +31,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   tiene `<<<<<<<`, «todos» no marca los que chocan, y desmarcar todos ya no deshace la fusión.
 - Un conflicto en un archivo con ñ, tildes o espacios en el nombre se muestra con ⚠ y se puede resolver (antes no
   dejaba terminar la fusión).
+- En un repo recién creado, Cambios muestra los archivos nuevos y puedes hacer el primer commit (antes mostraba un
+  error de git). «Nueva tarea» ahí te explica que primero hace falta ese commit.
+- Una tarea creada con HEAD separado sale de una rama, y una vieja que quedó con base «HEAD» ya no se fusiona en un
+  commit suelto: antes, al fusionarla y borrarla, el trabajo quedaba fuera de toda rama.
 
 ## 0.19.0 · 2026-12-18
 
