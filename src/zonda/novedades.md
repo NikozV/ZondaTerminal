@@ -25,6 +25,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Arreglos
 
+- En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
 - En Mac, los acentos, la ñ y los signos que se hacen con Option se escriben en la terminal, y Option con las flechas salta de palabra en palabra. Si usas Option como Meta en emacs o en el shell, se prende en Ajustes → Terminales.
 - En Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados. Anda en su panel y también si lo abriste escribiendo `claude` en una terminal.
 - En el tema Brisa, lo que no se puede elegir en un menú se ve apagado (antes se veía igual que lo demás).

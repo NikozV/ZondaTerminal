@@ -415,6 +415,16 @@ def test_cmd_mac(tmp_path):
     correr("cmd_mac.py", tmp_path, tmp_path / "llego.bin")
 
 
+@pytest.mark.skipif(not EN_MAC, reason="es el trackpad de Mac")
+def test_scroll_mac(tmp_path):
+    proyectos = []
+    for i in range(12):
+        (carpeta := tmp_path / f"proyecto-largo-{i}").mkdir()
+        proyectos.append({"nombre": carpeta.name, "ruta": str(carpeta), "paneles": [""]})
+    configurar(tmp_path, proyectos, opciones={"proyectos_arriba": True})
+    correr("scroll_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
 @pytest.mark.skipif(not EN_MAC, reason="son los atajos de Mac")
 def test_atajos_mac(tmp_path):
     vault = tmp_path / "vault"

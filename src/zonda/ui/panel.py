@@ -41,7 +41,7 @@ from zonda.hooks import evento_valido
 from zonda.plataforma import BANDERA_SHELL, ES_MAC, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
 from zonda.sistema import SHELL, guarda_claves, programa_al_frente
 from zonda.textos import URL, bonita, plural
-from zonda.ui import atajos
+from zonda.ui import atajos, rueda
 from zonda.ui.comandos import menu_comandos
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte, primario
 from zonda.ui.tema import pintar
@@ -85,6 +85,7 @@ class Panel:
         self._mtime_contexto = None
         self._codex = (None, None, 0.0)  # (conversación, su archivo, cuándo se buscó)
         self._apretado = None  # dónde empezó el arrastre del mouse (para elegir_como_terminal)
+        self._con_rueda = False  # mientras se le da a la terminal un gesto del trackpad (solo en Mac)
         self._con_option = False  # mientras se le da a la terminal una tecla con Option (solo en Mac)
         self._repitiendo = False
         self._eleccion_repetida = False
@@ -175,6 +176,8 @@ class Panel:
         t.connect("key-press-event", self._tecla)
         t.connect("button-press-event", self._click)
         t.connect("button-release-event", self._soltar)
+        if ES_MAC:
+            t.connect("scroll-event", self._rueda)
         if hasattr(Vte, "TERMPROP_XTERM_TITLE"):
             t.connect(
                 "termprop-changed",
@@ -738,6 +741,16 @@ class Panel:
                 self._con_option = False
             return True
         return False
+
+    def _rueda(self, term, ev):
+        if self._con_rueda or not (nuevo := rueda.en_vueltas(ev, term)):
+            return False
+        self._con_rueda = True
+        try:
+            term.event(nuevo)
+        finally:
+            self._con_rueda = False
+        return True
 
     def limpiar(self):
         """⌘K en Mac: vacía la terminal, también lo que quedó arriba. A un shell (o a otra máquina por ssh) se le pide que
