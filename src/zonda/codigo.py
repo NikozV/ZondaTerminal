@@ -6,6 +6,7 @@ muestra igual, sin colores.
 """
 
 import os
+import stat
 
 from zonda.notas.texto import EXT_IMAGEN
 
@@ -68,18 +69,26 @@ if HAY_COLORES:
 
 
 def tipo(ruta):
-    """Qué es: "imagen", "markdown", "texto", "binario", "grande" (no se muestra) o "falta"."""
+    """Qué es: "imagen", "markdown", "texto", "binario", "grande", "especial" (no se muestra) o "falta".
+
+    "especial" es lo que no es un archivo común: una tubería (FIFO), un dispositivo, un socket. Abrir una tubería para
+    leerla espera a que alguien escriba, y eso colgaba toda la ventana; un repo ajeno puede traer una."""
     try:
-        tam = os.path.getsize(ruta)
+        info = os.stat(ruta)
     except OSError:
         return "falta"
+    if not stat.S_ISREG(info.st_mode):
+        return "especial"
     ext = os.path.splitext(ruta)[1].lower()
     if ext in EXT_IMAGEN:
         return "imagen"
-    if tam > TOPE_TEXTO:
+    if info.st_size > TOPE_TEXTO:
         return "grande"
     try:
-        with open(ruta, "rb") as f:
+        # Sin esperar, y mirando otra vez qué es: pudo cambiar por una tubería entre el stat y el open
+        with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), "rb") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                return "especial"
             principio = f.read(8192)
     except OSError:
         return "falta"

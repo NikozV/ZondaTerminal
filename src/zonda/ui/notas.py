@@ -1920,6 +1920,13 @@ class Notas:
             error.set_text(problema)
         d.destroy()
 
+    @staticmethod
+    def _misma(a, b):
+        try:
+            return os.path.samefile(a, b)
+        except OSError:
+            return False
+
     def renombrar(self, viejo, destino):
         """Renombra o mueve una nota y arregla los enlaces que apuntan a ella (como Obsidian). Devuelve el problema o None."""
         destino = destino.strip().strip("/")
@@ -1936,7 +1943,9 @@ class Notas:
             return "Tiene que quedar dentro del vault."
         if nuevo == viejo:
             return None
-        if os.path.exists(b.ruta(nuevo)) and nuevo.lower() != viejo.lower():
+        # Cambiar solo mayúsculas (ideas → Ideas) se deja si el destino es la misma nota (un disco que no distingue
+        # mayúsculas). En Linux ideas.md e Ideas.md pueden ser dos notas: renombrar pisaba la otra sin avisar.
+        if os.path.lexists(b.ruta(nuevo)) and not (nuevo.lower() == viejo.lower() and self._misma(b.ruta(nuevo), b.ruta(viejo))):
             return "Ya hay una nota con ese nombre en esa carpeta."
         unico = not any(os.path.basename(r)[:-3].lower() == nombre.lower() for r in i.notas if r != viejo)
         cambios, total = {}, 0

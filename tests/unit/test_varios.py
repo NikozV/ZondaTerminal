@@ -63,6 +63,38 @@ def test_json_se_escribe_entero(tmp_path):
     assert not list(ruta.parent.glob(".*tmp"))  # no quedan temporales
 
 
+def test_proyectos_json_con_entradas_que_no_sirven(tmp_path):
+    ruta = tmp_path / "proyectos.json"
+    tarea = {"nombre": "t", "ruta": "/r/t", "rama": "t", "base": "main"}
+    bien = {"nombre": "web", "ruta": "/r/web", "paneles": ["claude", ""], "tareas": [tarea, {"nombre": "sin-ruta"}]}
+    malas = [{"nombre": "sin-ruta", "paneles": [""]}, {"ruta": "/r/x"}, {"nombre": 3, "ruta": "/r"}, "api", None]
+    ruta.write_text(json.dumps({"proyectos": [bien, *malas, {"nombre": "api", "ruta": "/r/api", "paneles": "claude"}]}))
+    proyectos, completo = config.leer_proyectos(ruta)
+    assert not completo
+    assert [p["nombre"] for p in proyectos] == ["web", "api"]
+    assert proyectos[0]["tareas"] == [tarea]  # la tarea sin ruta se saltea, la buena queda
+    assert "paneles" not in proyectos[1]  # una plantilla que no es una lista: la de siempre
+
+
+def test_proyectos_json_entero_roto_o_que_falta(tmp_path):
+    ruta = tmp_path / "proyectos.json"
+    assert config.leer_proyectos(ruta) == ([], True)  # todavía no hay: está bien
+    for contenido in ('{"proyectos": [{"nombre": "web", "ru', "[]", '{"proyectos": {"web": 1}}', "\xff"):
+        ruta.write_text(contenido)
+        assert config.leer_proyectos(ruta) == ([], False), contenido
+    ruta.write_text(json.dumps({"proyectos": [{"nombre": "web", "ruta": "/r/web"}]}))
+    assert config.leer_proyectos(ruta) == ([{"nombre": "web", "ruta": "/r/web"}], True)
+
+
+def test_respaldar_un_archivo_roto(tmp_path):
+    ruta = tmp_path / "proyectos.json"
+    ruta.write_text("{roto")
+    copia = config.respaldar(ruta)
+    assert copia.parent == tmp_path and copia.name.startswith("proyectos.json.roto-")
+    assert copia.read_text() == "{roto" and ruta.read_text() == "{roto"
+    assert config.respaldar(tmp_path / "no-existe.json") is None
+
+
 def test_la_carpeta_de_datos_de_las_pruebas_no_es_la_real():
     assert "zonda-pruebas-" in str(config.DIR)
 

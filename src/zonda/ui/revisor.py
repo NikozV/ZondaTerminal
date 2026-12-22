@@ -21,6 +21,7 @@ from zonda.git import (
     git_ok,
     operacion_git,
     parsear_cambios,
+    ref_sin_commitear,
     salida_de,
 )
 from zonda.revision import mensaje_revision, referencia
@@ -407,6 +408,12 @@ class Revisor:
     def _marcar(self, chk, a):
         incluir = chk.get_active() or chk.get_inconsistent()
         raiz = self.raiz()
+        if a["ruta"] in self.conflictos:
+            # Marcar uno que choca es darlo por resuelto: si todavía tiene <<<<<<<, primero se pregunta
+            if incluir:
+                self._dar_por_resuelto(a["ruta"])
+            self.refrescar_marcas()
+            return
         rutas = [r for r in (a.get("viejo"), a["ruta"]) if r]
         try:
             if incluir:
@@ -422,7 +429,26 @@ class Revisor:
 
     def _marcar_todos(self, chk):
         raiz = self.raiz()
-        if chk.get_active() or chk.get_inconsistent():
+        incluir = chk.get_active() or chk.get_inconsistent()
+        if self.op or self.conflictos:
+            # A mitad de una fusión, un cherry-pick…: git add -A marcaría los que chocan con sus <<<<<<< adentro, y
+            # git reset borra MERGE_HEAD (la fusión pasaría a ser un commit común). Uno por uno, sin los que chocan.
+            cambiar = "sin marcar" if incluir else "marcado"
+            rutas = [
+                r
+                for fila in self.lista.get_children()
+                if getattr(fila, "marca", None) and fila.archivo["ruta"] not in self.conflictos
+                if self._estado_de(fila.archivo["ruta"]) in (cambiar, "parcial")
+                for r in (fila.archivo.get("viejo"), fila.archivo["ruta"])
+                if r
+            ]
+            if rutas:
+                accion = ("add", "-A") if incluir else ("restore", "--staged")
+                try:
+                    git(raiz, "--literal-pathspecs", *accion, "--", *rutas)
+                except ErrorGit as e:
+                    self.app.aviso("No se pudo cambiar los archivos del commit", str(e))
+        elif incluir:
             git_ok(raiz, "add", "-A")
         elif git_ok(raiz, "reset", "-q") is None:
             git_ok(raiz, "rm", "-r", "--cached", "-q", ".")
@@ -496,7 +522,7 @@ class Revisor:
         diff = salida_de(["git", "-C", raiz, "diff", "--cached", "--no-color"])
         cuales = "los cambios marcados"
         if not diff.strip():
-            diff = salida_de(["git", "-C", raiz, "diff", "HEAD", "--no-color"])
+            diff = salida_de(["git", "-C", raiz, "diff", ref_sin_commitear(raiz), "--no-color"])
             nuevos = [r for r, xy in estado_index(raiz).items() if xy == "??"]
             if nuevos:
                 diff += "\nArchivos nuevos:\n" + "\n".join(nuevos[:100])
@@ -548,7 +574,7 @@ class Revisor:
         raiz = self.raiz()
         if not raiz or not os.path.isdir(raiz):
             return self._mensaje("La carpeta no existe.")
-        self.ref = (git_ok(raiz, "merge-base", self.p.base, "HEAD") or self.p.base) if self.p.padre else "HEAD"
+        self.ref = (git_ok(raiz, "merge-base", self.p.base, "HEAD") or self.p.base) if self.p.padre else ref_sin_commitear(raiz)
         try:
             numstat = git(raiz, "diff", "--numstat", "-z", "-M", self.ref)
             estados = git(raiz, "diff", "--name-status", "-z", "-M", self.ref)
@@ -597,7 +623,7 @@ class Revisor:
         p = self.p
 
         def leer():  # en un hilo: son 4 comandos de git y no hace falta trabar la ventana
-            ref = (git_ok(raiz, "merge-base", p.base, "HEAD") or p.base) if p.padre else "HEAD"
+            ref = (git_ok(raiz, "merge-base", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
             firma = (
                 salida_de(["git", "-C", raiz, "diff", "--numstat", "-z", "-M", ref]),
                 salida_de(["git", "-C", raiz, "diff", "--name-status", "-z", "-M", ref]),
@@ -849,9 +875,11 @@ class Revisor:
         self.actualizar()
 
     def _marcar_resuelto(self):
-        ruta, raiz = self.archivo, self.raiz()
-        if not ruta:
-            return
+        if self.archivo:
+            self._dar_por_resuelto(self.archivo)
+
+    def _dar_por_resuelto(self, ruta):
+        raiz = self.raiz()
         completa = os.path.join(raiz, ruta)
         try:
             quedan = os.path.isfile(completa) and any(isinstance(p, dict) for p in partes_conflicto(leer_texto(completa)))

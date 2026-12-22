@@ -132,10 +132,11 @@ infobar button label { color: $boton_texto; }  /* el tema de GTK pinta las etiqu
 infobar button.suggested-action label { color: $principal_texto; }
 tooltip.background, tooltip { background: $tooltip; border: 1px solid $tooltip_borde; border-radius: 0; box-shadow: none; }
 tooltip label { color: $tooltip_texto; text-shadow: none; }
-.tira-proyectos { background: $fondo; border-style: solid; border-width: 0 0 $bw 0; border-color: $sombra; padding: 3px 6px; }
-.tira-proyectos .ficha.elegido, .tira-proyectos .ficha.elegido:hover { background: $sel; border-color: $hundido;
-  box-shadow: none; }
-.tira-proyectos .ficha.elegido label { color: $sel_texto; text-shadow: none; }
+.tira-proyectos { background: mix($fondo, $texto, 0.1); border: none; padding: 4px 6px 0 6px; }
+.tira-proyectos .ficha, .tira-proyectos .ficha:hover { border-width: 0; }
+.tira-proyectos .ficha.elegido, .tira-proyectos .ficha.elegido:hover { background: $fondo; border-color: transparent;
+  box-shadow: inset 0 2px $acento; }
+.tira-proyectos .ficha.elegido .nombre { color: $texto; }
 .barra-iconos { background: $fondo; border-style: solid; border-width: 0 $bw 0 0; border-color: $sombra; }
 .barra-iconos button.activo, .barra-iconos button.activo:hover { background: $marcado; color: $marcado_texto;
   border-color: $hundido; box-shadow: none; }

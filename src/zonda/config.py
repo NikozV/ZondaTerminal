@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 from zonda import BETA, SUFIJO
@@ -62,6 +63,72 @@ def escribir_json(ruta, datos):
     tmp = ruta.with_name(f".{ruta.name}.tmp")
     tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(ruta)
+
+
+def _entrada_valida(datos):
+    return isinstance(datos, dict) and all(isinstance(datos.get(k), str) and datos[k] for k in ("nombre", "ruta"))
+
+
+def _limpiar_entrada(datos):
+    """La entrada sin lo que tiene una forma que no sirve, y si hubo que sacar algo."""
+    limpia, completa = dict(datos), True
+    paneles = limpia.get("paneles")
+    if paneles is not None and not (isinstance(paneles, list) and all(isinstance(x, str) for x in paneles)):
+        del limpia["paneles"]  # sin plantilla: abre la de siempre
+        completa = False
+    if "tareas" in limpia:
+        tareas = limpia["tareas"] if isinstance(limpia["tareas"], list) else None
+        buenas = [_limpiar_entrada(t) for t in tareas or [] if _entrada_valida(t)]
+        limpia["tareas"] = [t for t, _ in buenas]
+        completa = completa and tareas is not None and len(buenas) == len(tareas) and all(entera for _, entera in buenas)
+    return limpia, completa
+
+
+def leer_proyectos(ruta=None):
+    """Las entradas de proyectos.json que se pueden usar, y si el archivo se leyó entero.
+
+    Una entrada sin nombre o sin ruta (una edición a mano, un archivo cortado a la mitad) no puede impedir que abran
+    los demás: se saltea. Si el archivo no se leyó entero, quien lo vaya a reescribir guarda antes una copia
+    (respaldar), para que lo que no se pudo leer no se pierda."""
+    ruta = Path(ruta or PROYECTOS)
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [], True
+    except (OSError, ValueError):
+        return [], False
+    lista = datos.get("proyectos", []) if isinstance(datos, dict) else None
+    if not isinstance(lista, list):
+        return [], False
+    proyectos, completo = [], True
+    for d in lista:
+        if not _entrada_valida(d):
+            completo = False
+            continue
+        limpia, entera = _limpiar_entrada(d)
+        proyectos.append(limpia)
+        completo = completo and entera
+    return proyectos, completo
+
+
+def respaldar(ruta):
+    """Una copia de un archivo de datos que no se pudo leer entero, al lado (nombre.roto-AAAAMMDD-HHMMSS). Devuelve
+    dónde quedó, o None si no se pudo copiar."""
+    ruta = Path(ruta)
+    nombre = f"{ruta.name}.roto-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        datos = ruta.read_bytes()
+        for n in range(1, 100):  # dos en el mismo segundo no se pisan
+            copia = ruta.with_name(nombre if n == 1 else f"{nombre}-{n}")
+            try:
+                with open(copia, "xb") as f:
+                    f.write(datos)
+                return copia
+            except FileExistsError:
+                continue
+    except OSError:
+        pass
+    return None
 
 
 def sugerir_preparacion(ruta):

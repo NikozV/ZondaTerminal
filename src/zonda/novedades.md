@@ -16,14 +16,31 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - **Ajustes**: ☰ → Ajustes (o `Ctrl+,`) junta en una ventana todo lo que se configura, con un buscador. El tema se elige con una foto de cada uno y se aplica al momento; también el modo claro u oscuro, la forma de la lista de proyectos, el agente por defecto, las terminales, los recordatorios y los atajos. El menú ☰ quedó corto.
 - **Tus cuentas, sin escribir `cuentas.json`**: en Ajustes → Agentes las agregas, les cambias el nombre o la carpeta y las quitas.
-- **Los proyectos arriba**, si lo prefieres: en ☰ → Ajustes → Apariencia, «Arriba, con barra de íconos» pone tus proyectos en una tira arriba, como pestañas, y los botones del proyecto y tu sesión en una
-  barra de íconos a la izquierda (con un punto si algo te espera en otra sesión). Se aplica al momento, y se vuelve a la
-  lista de siempre igual de fácil.
+- **Los proyectos arriba**, si lo prefieres: en ☰ → Ajustes → Apariencia, «Arriba, con barra de íconos» pone tus proyectos
+  en una tira arriba, como pestañas (la elegida, con una raya de su color, y cada una con su aviso al lado del nombre), y
+  los botones del proyecto y tu sesión en una barra de íconos a la izquierda (con un punto si algo te espera en otra
+  sesión). Se aplica al momento, y se vuelve a la lista de siempre igual de fácil.
 
 ### Arreglos
 
 - En Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados. Anda en su panel y también si lo abriste escribiendo `claude` en una terminal.
 - En el tema Brisa, lo que no se puede elegir en un menú se ve apagado (antes se veía igual que lo demás).
+- Si el archivo de tus proyectos tiene un error (editado a mano, o cortado al guardarse), Zonda abre igual con los que se
+  pueden leer, te avisa y guarda una copia como estaba. Si se rompe con Zonda abierta, ya no desaparecen los
+  proyectos cerrados ni lo que tenían guardado.
+- Abrir una tubería (FIFO) desde el explorador ya no cuelga Zonda: el visor dice que no es un archivo común.
+- A mitad de una fusión, las casillas de Cambios ya no la arruinan: marcar un archivo que choca pregunta si todavía
+  tiene `<<<<<<<`, «todos» no marca los que chocan, y desmarcar todos ya no deshace la fusión.
+- Un conflicto en un archivo con ñ, tildes o espacios en el nombre se muestra con ⚠ y se puede resolver (antes no
+  dejaba terminar la fusión).
+- En un repo recién creado, Cambios muestra los archivos nuevos y puedes hacer el primer commit (antes mostraba un
+  error de git). «Nueva tarea» ahí te explica que primero hace falta ese commit.
+- Una tarea creada con HEAD separado sale de una rama, y una vieja que quedó con base «HEAD» ya no se fusiona en un
+  commit suelto: antes, al fusionarla y borrarla, el trabajo quedaba fuera de toda rama.
+- Una nota hecha para trabar Zonda ya no la traba (ni al volver a abrirla): muchos `**` sin cerrar, citas `>` una
+  dentro de otra, miles de notas incrustadas o una expresión regular de Dataview como `(a+)+`. Las expresiones que
+  pueden tardar para siempre no se corren y la consulta dice por qué.
+- Renombrar una nota cambiando solo mayúsculas (`ideas` → `Ideas`) ya no pisa otra nota que se llame así.
 
 ## 0.19.0 · 2026-12-18
 

@@ -1,5 +1,5 @@
-"""☰ → Opciones → «Lista de proyectos arriba»: la tira de proyectos y la barra de íconos. Arranca prendida (así quedó
-en la sesión), se apaga y se vuelve a prender al momento, sin perder la selección, los avisos ni el orden."""
+"""☰ → Ajustes → Apariencia → «Arriba, con barra de íconos»: la tira de proyectos y la barra de íconos. Arranca así
+(así quedó en la sesión), vuelve a la lista y otra vez arriba al momento, sin perder la selección, los avisos ni el orden."""
 
 import os
 import sys
@@ -48,12 +48,16 @@ def pasos(e):
     px, _ = app.paginas.translate_coordinates(app.win, 0, 0)
     e.verificar(cy < ty < by and bx <= tx < px, "la tira bajo el título, y la barra a la izquierda, debajo", (cy, tx, ty, bx, by))
 
-    e.seccion("Cada ficha: avatar, nombre y aviso, sin la ruta")
+    e.seccion("Cada ficha, como una pestaña: avatar, nombre y aviso en una línea, sin la ruta")
     ficha_web = arriba.fichas[web]
     e.verificar(web.caja_fila.get_parent() is ficha_web, "lo de la fila pasó a la ficha")
     e.verificar("web" in textos(ficha_web) and not web.lbl_ruta.get_mapped(), "con el nombre y sin la ruta", textos(ficha_web))
-    e.verificar(ficha_web.get_tooltip_text().endswith("web"), "la ruta va en el tooltip", ficha_web.get_tooltip_text())
-    e.verificar(login.lbl_ruta.get_mapped(), "una tarea muestra lo que cambió")
+    ayuda = ficha_web.get_tooltip_text()
+    e.verificar(ayuda.split("\n")[0].endswith("web"), "la ruta va en el tooltip", ayuda)
+    e.verificar("<b>" not in web.lbl_nombre.get_label(), "el nombre sin negrita (la pone el tema, solo a la elegida)")
+    e.esperar(lambda: login.detalle_ficha.get_mapped(), "una tarea muestra lo que cambió")
+    e.verificar(login.detalle_ficha.get_text() == login.resumen_git, "lo mismo que en la lista", login.detalle_ficha.get_text())
+    e.verificar(not login.lbl_ruta.get_mapped(), "al lado del nombre, no debajo")
     e.verificar(ficha_web.get_style_context().has_class("elegido"), "la elegida, resaltada")
     e.verificar(arriba.fichas[login].get_style_context().has_class("cerrado"), "una cerrada, apagada como en la lista")
 
@@ -70,8 +74,18 @@ def pasos(e):
     panel = api.paneles[0]
     panel.tipo, panel.agente, panel.estado = "agente", "claude", "listo"  # como si su agente terminara
     api.cambio_estado_agente(panel, "trabajando", "")
-    e.esperar(lambda: api.lbl_estado.get_mapped(), "aparece el aviso en su ficha")
-    e.verificar("te espera" in api.lbl_estado.get_text(), "«te espera»", api.lbl_estado.get_text())
+    e.esperar(lambda: api.aviso_ficha.get_mapped(), "aparece el aviso en su ficha")
+    e.verificar(api.aviso_ficha.get_text() == "● te espera", "en corto: «● te espera»", api.aviso_ficha.get_text())
+    e.verificar(api.aviso_ficha.get_style_context().has_class("estado-listo"), "con el color de siempre")
+    e.verificar(not api.lbl_estado.get_mapped(), "y no en una línea aparte")
+    e.bombear(0.3)
+    nx, ny = api.lbl_nombre.translate_coordinates(app.win, 0, 0)
+    ax, ay = api.aviso_ficha.translate_coordinates(app.win, 0, 0)
+    alto = api.lbl_nombre.get_allocated_height()
+    medio = abs((ay + api.aviso_ficha.get_allocated_height() / 2) - (ny + alto / 2))
+    e.verificar(ax > nx and medio <= 3, "al lado del nombre", (nx, ny, ax, ay))
+    ayuda = arriba.fichas[api].get_tooltip_text()
+    e.verificar("Claude te espera" in ayuda, "y entero, en el tooltip", ayuda)
 
     e.seccion("El clic derecho de la ficha: el menú de siempre")
     e.clic(ficha_web, boton=3)
@@ -159,7 +173,7 @@ def pasos(e):
     _, by = iconos()[0].translate_coordinates(app.win, 0, 0)
     e.verificar(by > app.win.get_allocated_height() * 0.75, "abajo de todo", by)
     e.clic(iconos()[0])
-    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.globo.get_visible(), "un clic abre el globo de siempre")
+    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.filas["Otra"].get_mapped(), "un clic abre el globo")
     e.verificar(app.barra_sesiones.globo.get_relative_to() is iconos()[0], "junto a su círculo")
     e.verificar(list(app.barra_sesiones.filas) == ["Principal", "Otra"], "con todas las sesiones para elegir")
     e.clic(app.barra_sesiones.filas["Otra"])
@@ -173,8 +187,10 @@ def pasos(e):
     e.verificar(punto() and punto().get_style_context().has_class("permiso"), "naranja si en otra alguno pide permiso")
     e.verificar("Principal: api necesita tu permiso" in iconos()[0].get_tooltip_text(), "y lo dice")
     del api.estado
+    app.barra_sesiones.actualizar()  # que el círculo se rehaga ahora y no a mitad del clic
+    e.bombear(0.3)
     e.clic(iconos()[0])
-    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.globo.get_visible(), "el globo, otra vez")
+    e.esperar(lambda: app.barra_sesiones.globo and app.barra_sesiones.filas["Principal"].get_mapped(), "el globo, otra vez")
     e.clic(app.barra_sesiones.filas["Principal"])
     e.esperar(lambda: app.sesion_actual == "Principal" and app.seleccionado() is api, "desde ahí se vuelve, al que tenías")
 
@@ -201,13 +217,17 @@ def pasos(e):
     e.esperar(lambda: ajuste.get_value() > 0, "elegir una que no se ve la trae a la vista")
 
     e.seccion("Cómo se ve, en varios temas")
+    web.poner_color("#e5534b")  # la raya de la pestaña elegida (login, su tarea) toma el color del proyecto
     temas = (("brisa", "oscuro"), ("brisa", "claro"), ("rustico", "claro"), ("rustico", "oscuro"), ("solaris", "claro"))
     for tema, modo in temas:
         if colores.MODO["actual"] != modo:
             app.alternar_modo()
         app.aplicar_tema(tema)
         e.bombear(0.8)
-        dist_ficha, dist_icono = distancias(e, arriba, barra, login, web)
+        dist_ficha, dist_icono, raya = distancias(e, arriba, barra, login)
+        rojo = tuple(int(colores.tono("#e5534b")[i : i + 2], 16) for i in (1, 3, 5))
+        cerca = sum((x - y) ** 2 for x, y in zip(raya, rojo, strict=True)) ** 0.5
+        e.verificar(cerca < 40, f"{tema} {modo}: con una raya arriba, del color del proyecto", (raya, rojo))
         e.verificar(dist_ficha > 30, f"{tema} {modo}: la ficha elegida se distingue de las otras", dist_ficha)
         e.verificar(dist_icono > 30, f"{tema} {modo}: y la vista que se ve, en la barra", dist_icono)
     if colores.MODO["actual"] != "oscuro":
@@ -217,7 +237,7 @@ def pasos(e):
     e.seccion("Volver a la lista de siempre")
     panel.estado = "listo"  # el agente de api termina mientras miras otro
     api.cambio_estado_agente(panel, "trabajando", "")
-    e.esperar(lambda: api.lbl_estado.get_mapped(), "con un aviso en la tira")
+    e.esperar(lambda: api.aviso_ficha.get_mapped(), "con un aviso en la tira")
     orden, elegido, division = fichas(), app.seleccionado(), app.division.get_position()
     ajustes = app.abrir_ajustes()
     e.clic(ajustes.radios_lista[False])
@@ -233,6 +253,8 @@ def pasos(e):
     e.verificar(app.division.get_position() == division, "la lista con el ancho de antes")
     e.verificar(api.lbl_estado.get_mapped() and "te espera" in api.lbl_estado.get_text(), "el aviso, en su fila")
     e.verificar(web.lbl_ruta.get_mapped(), "las rutas otra vez a la vista")
+    e.verificar(not api.aviso_ficha.get_mapped() and not login.detalle_ficha.get_mapped(), "sin lo de al lado del nombre")
+    e.verificar("<b>" in web.lbl_nombre.get_label(), "y el nombre en negrita, como siempre")
     e.clic(web.punto)
     colores_web = lambda: getattr(web, "popover_color", None) and web.popover_color.get_visible()  # noqa: E731
     e.esperar(colores_web, "el avatar vuelve a abrir los colores")
@@ -255,9 +277,9 @@ def pasos(e):
     e.verificar(leer_json(SESION, {})["ventana"]["opciones"]["proyectos_arriba"] is True, "se guarda prendida")
 
 
-def distancias(e, arriba, barra, elegida, otra):
-    """Cuánto difiere (0 a 441) el color de la raya de abajo de la ficha elegida del de otra ficha, y el borde izquierdo
-    del ícono marcado del de uno que no lo está: lo que tiene que saltar a la vista en cada tema."""
+def distancias(e, arriba, barra, elegida):
+    """Cuánto difiere (0 a 441) el color de arriba de la ficha elegida (su raya) del de otra ficha, y el borde izquierdo
+    del ícono marcado del de uno que no lo está: lo que tiene que saltar a la vista en cada tema. Y el color de la raya."""
     import cairo
 
     app = e.app
@@ -279,9 +301,13 @@ def distancias(e, arriba, barra, elegida, otra):
     def distancia(c1, c2):
         return sum((x - y) ** 2 for x, y in zip(c1, c2, strict=True)) ** 0.5
 
-    ficha = distancia(color(arriba.fichas[elegida], 8, -1), color(arriba.fichas[otra], 8, -1))
+    hijos = arriba.caja_fichas.get_children()
+    ficha = arriba.fichas[elegida]
+    otra = hijos[hijos.index(ficha) + 1]  # la de al lado, que también se ve
+    raya = color(ficha, ficha.get_allocated_width() // 2, 1)
+    ficha = distancia(raya, color(otra, otra.get_allocated_width() // 2, 1))
     icono = distancia(color(barra.terminales, 1, 6), color(barra.terminal, 1, 6))
-    return ficha, icono
+    return ficha, icono, raya
 
 
 Escenario().correr(pasos)

@@ -65,10 +65,17 @@ CSS = b"""
 .visor { border-left: 1px solid alpha(@theme_fg_color, 0.1); }
 .visor .cabecera-panel { padding: 3px 6px 3px 10px; }
 .visor textview.numeros text { color: alpha(@theme_fg_color, 0.45); }
-.tira-proyectos { padding: 4px 6px; border-bottom: 1px solid alpha(@theme_fg_color, 0.08); }
-.tira-proyectos .ficha { padding: 3px 12px 3px 6px; margin: 0 1px; border-radius: 0; }
-.tira-proyectos .ficha.elegido { background: alpha(@theme_selected_bg_color, 0.22);
-                                 box-shadow: inset 0 -2px 0 @theme_selected_bg_color; }
+/* La tira de arriba, con pestanas: la elegida, del color de lo de abajo y unida a el, con una raya arriba */
+.tira-proyectos { padding: 6px 8px 0 8px; background: mix(@theme_bg_color, @theme_fg_color, 0.07); }
+.tira-proyectos .ficha { padding: 7px 14px 8px 9px; margin: 0 1px; border: none; border-radius: 7px 7px 0 0;
+                         transition: none; }
+.tira-proyectos .ficha:hover { background: alpha(@theme_fg_color, 0.05); }
+.tira-proyectos .ficha .nombre { font-weight: normal; opacity: 0.75; }
+.tira-proyectos .ficha.elegido { background: @theme_bg_color; box-shadow: inset 0 2px @theme_selected_bg_color; }
+.tira-proyectos .ficha.elegido .nombre { font-weight: bold; opacity: 1; }
+.tira-proyectos .marca-notas { opacity: 0.5; }
+.tira-proyectos .agregar-proyecto { margin: 0 6px 4px 6px; padding: 3px 8px; border-radius: 6px; opacity: 0.55; }
+.tira-proyectos .agregar-proyecto:hover { opacity: 1; }
 .barra-iconos { padding: 6px 4px 8px 4px; border-right: 1px solid alpha(@theme_fg_color, 0.08); }
 .barra-iconos button { min-width: 36px; min-height: 36px; padding: 0; margin: 1px 0; border-radius: 0; }
 .barra-iconos button.activo { background: alpha(@theme_selected_bg_color, 0.2); box-shadow: inset 2px 0 0 @theme_selected_bg_color; }
@@ -222,11 +229,15 @@ window.brisa infobar, window.brisa infobar > revealer > box { background: #1f1f2
 window.brisa infobar .texto-aviso { color: #e7e5f0; }
 window.brisa infobar button label { color: #d9d6e6; }
 window.brisa infobar button.suggested-action label { color: #19142b; }
-window.brisa .tira-proyectos { background: #121218; border-bottom: 1px solid #262631; padding: 6px 8px; }
-window.brisa .tira-proyectos .ficha { padding: 4px 12px 4px 6px; margin: 0 2px; }
-window.brisa .tira-proyectos .ficha:hover { background: alpha(#ffffff, 0.045); }
-window.brisa .tira-proyectos .ficha.elegido { background: alpha(#a78bfa, 0.2); box-shadow: inset 0 -2px 0 #a78bfa; }
-window.brisa .tira-proyectos .ficha.elegido .nombre { color: #e2d7ff; }
+window.brisa .tira-proyectos { background: #0d0d12; border: none; padding: 7px 10px 0 10px; }
+window.brisa .tira-proyectos .ficha { padding: 8px 16px 9px 10px; margin: 0 1px; border-radius: 8px 8px 0 0; background: transparent;
+                                      box-shadow: none; }
+window.brisa .tira-proyectos .ficha:hover { background: alpha(#ffffff, 0.035); }
+window.brisa .tira-proyectos .ficha .nombre { color: #9894ab; opacity: 1; }
+window.brisa .tira-proyectos .ficha.elegido { background: #121218; box-shadow: inset 0 2px #a78bfa; }
+window.brisa .tira-proyectos .ficha.elegido .nombre { color: #e7e5f0; }
+window.brisa .tira-proyectos .agregar-proyecto { margin: 0 6px 5px 6px; padding: 4px 8px; border-radius: 6px; color: #9894ab; }
+window.brisa .tira-proyectos .agregar-proyecto:hover { background: alpha(#ffffff, 0.06); color: #e7e5f0; }
 window.brisa .barra-iconos { background: #121218; border-right: 1px solid #262631; padding: 8px 7px 12px 7px; }
 window.brisa .barra-iconos button { min-width: 38px; min-height: 38px; padding: 0; margin: 2px 0; color: #9894ab; }
 window.brisa .barra-iconos button:hover { background: alpha(#ffffff, 0.06); color: #e7e5f0; }
@@ -333,8 +344,9 @@ def fuente_monoespaciada():
     return "Monospace 11"
 
 
-def pintar(widget, css):
-    """Le da a un widget su propio estilo (por ejemplo, el color de su proyecto). css=None lo quita."""
+def pintar(widget, css, prioridad=1):
+    """Le da a un widget su propio estilo (por ejemplo, el color de su proyecto). css=None lo quita. Con prioridad=2 le
+    gana también al CSS de Brisa y de los temas retro, que van con prioridad 1."""
     ctx = widget.get_style_context()
     anterior = getattr(widget, "_estilo_propio", None)
     if anterior:
@@ -343,5 +355,5 @@ def pintar(widget, css):
     if css:
         estilo = Gtk.CssProvider()
         estilo.load_from_data(tono_css(css).encode())
-        ctx.add_provider(estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        ctx.add_provider(estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + prioridad)
         widget._estilo_propio = estilo

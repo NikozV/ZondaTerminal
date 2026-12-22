@@ -68,6 +68,19 @@ def pasos(e):
     e.verificar(problema is None, "renombra", problema)
     e.esperar(lambda: os.path.exists(os.path.join(VAULT, "proyectos/alfa/td/resueltas/TD-002.md")), "el archivo se movió")
     e.esperar(lambda: n.boveda.i.resolver("TD-002") == "proyectos/alfa/td/resueltas/TD-002.md", "el índice lo encuentra")
+    with open(os.path.join(VAULT, "ideas.md"), "w") as f:
+        f.write("las de ideas\n")
+    with open(os.path.join(VAULT, "Ideas.md"), "w") as f:
+        f.write("las de Ideas\n")
+    n.boveda.i = n.boveda.escanear()
+    problema = n.renombrar("ideas.md", "Ideas")
+    e.verificar(
+        problema == "Ya hay una nota con ese nombre en esa carpeta.", "cambiar solo mayúsculas no pisa otra nota", problema
+    )
+    e.verificar(leer("Ideas.md") == "las de Ideas\n" and leer("ideas.md") == "las de ideas\n", "las dos siguen como estaban")
+    os.remove(os.path.join(VAULT, "Ideas.md"))
+    e.verificar(n.renombrar("ideas.md", "Ideas") is None, "si no hay otra, se renombra")
+    e.esperar(lambda: os.path.exists(os.path.join(VAULT, "Ideas.md")), "el archivo cambió de nombre")
 
     e.seccion("Buscar en todo el vault")
     n.buscar.set_text("timeout")
