@@ -63,6 +63,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   vista en el borde derecho. Antes la barra se cortaba y Carpeta, Cerrar o Quitar no se podían usar.
 - En las notas, una imagen o un enlace escritos en HTML con una dirección de internet (`<img src="https://…">`) ya no
   salen rotos, y los videos y audios del vault que incrustas (`![[clase.mp4]]`) se reproducen.
+- En los temas retro, «Sesión 34 %» y los íconos de la barra de título van del color de la barra: en Turbo claro eran
+  negros sobre azul y casi no se leían.
 
 ### Seguridad
 

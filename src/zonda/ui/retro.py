@@ -31,6 +31,10 @@ headerbar button:hover { background: $titulo_hover; color: $titulo_hover_texto; 
 headerbar button:active, headerbar button:checked { background: $titulo_marcado; color: $titulo_marcado_texto;
   border-color: $titulo_hundido; }
 headerbar button label { text-shadow: none; }
+/* Los botones planos de la barra de título (Sesión, ☰, ☀) van con el color de la barra, no con el de los botones planos
+   de la ventana: en Turbo claro quedaban negros sobre azul */
+headerbar button.flat { color: $titulo_texto; }
+headerbar .info-git { color: alpha($titulo_texto, 0.8); }
 
 button { background: $boton; background-image: none; color: $boton_texto; border-style: solid; border-width: $bw;
   border-color: $relieve; border-radius: 0; box-shadow: $sombra_boton; text-shadow: none; -gtk-icon-shadow: none;
