@@ -147,6 +147,14 @@ def operacion_git(raiz):
     return None
 
 
+def ref_sin_commitear(raiz):
+    """Contra qué comparar lo que no está en un commit: HEAD, o el árbol vacío si el repo todavía no tiene commits (si
+    no, git diff HEAD falla y Cambios no mostraba nada: no se podía hacer el primer commit)."""
+    if git_ok(raiz, "rev-parse", "-q", "--verify", "HEAD^{commit}"):
+        return "HEAD"
+    return git_ok(raiz, "hash-object", "-t", "tree", os.devnull) or "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
 def en_conflicto(raiz):
     """Los archivos que chocaron. Con -z: sin él, git escribe «año.txt» como "a\\303\\261o.txt" y no se lo reconoce."""
     return [r for r in (git_ok(raiz, "diff", "--name-only", "-z", "--diff-filter=U") or "").split("\0") if r]

@@ -21,6 +21,7 @@ from zonda.git import (
     git_ok,
     operacion_git,
     parsear_cambios,
+    ref_sin_commitear,
     salida_de,
 )
 from zonda.revision import mensaje_revision, referencia
@@ -521,7 +522,7 @@ class Revisor:
         diff = salida_de(["git", "-C", raiz, "diff", "--cached", "--no-color"])
         cuales = "los cambios marcados"
         if not diff.strip():
-            diff = salida_de(["git", "-C", raiz, "diff", "HEAD", "--no-color"])
+            diff = salida_de(["git", "-C", raiz, "diff", ref_sin_commitear(raiz), "--no-color"])
             nuevos = [r for r, xy in estado_index(raiz).items() if xy == "??"]
             if nuevos:
                 diff += "\nArchivos nuevos:\n" + "\n".join(nuevos[:100])
@@ -573,7 +574,7 @@ class Revisor:
         raiz = self.raiz()
         if not raiz or not os.path.isdir(raiz):
             return self._mensaje("La carpeta no existe.")
-        self.ref = (git_ok(raiz, "merge-base", self.p.base, "HEAD") or self.p.base) if self.p.padre else "HEAD"
+        self.ref = (git_ok(raiz, "merge-base", self.p.base, "HEAD") or self.p.base) if self.p.padre else ref_sin_commitear(raiz)
         try:
             numstat = git(raiz, "diff", "--numstat", "-z", "-M", self.ref)
             estados = git(raiz, "diff", "--name-status", "-z", "-M", self.ref)
@@ -622,7 +623,7 @@ class Revisor:
         p = self.p
 
         def leer():  # en un hilo: son 4 comandos de git y no hace falta trabar la ventana
-            ref = (git_ok(raiz, "merge-base", p.base, "HEAD") or p.base) if p.padre else "HEAD"
+            ref = (git_ok(raiz, "merge-base", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
             firma = (
                 salida_de(["git", "-C", raiz, "diff", "--numstat", "-z", "-M", ref]),
                 salida_de(["git", "-C", raiz, "diff", "--name-status", "-z", "-M", ref]),
