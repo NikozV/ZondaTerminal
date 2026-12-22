@@ -61,6 +61,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Un archivo cuyo nombre no es UTF-8 ya no rompe el explorador ni Cambios: se ve con �.
 - En una ventana angosta, lo que no entra en la barra del proyecto pasa a un botón de tres puntitos, siempre a la
   vista en el borde derecho. Antes la barra se cortaba y Carpeta, Cerrar o Quitar no se podían usar.
+- En las notas, una imagen o un enlace escritos en HTML con una dirección de internet (`<img src="https://…">`) ya no
+  salen rotos, y los videos y audios del vault que incrustas (`![[clase.mp4]]`) se reproducen.
 
 ### Seguridad
 
