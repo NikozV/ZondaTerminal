@@ -283,15 +283,11 @@ class Proyecto:
         self.botones_barra = []  # los que pasan a ícono si la barra no entra
         self.pagina = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         barra = self.barra = Gtk.Box(spacing=6)
-        barra.get_style_context().add_class("barra-proyecto")
         barra.pack_start(self._boton_agente(), False, False, 0)
-        barra.pack_start(
-            self._boton_dividible("Terminal", "utilities-terminal-symbolic", teclas("Nueva terminal (Ctrl+Shift+T)"), ""),
-            False,
-            False,
-            0,
-        )
-        barra.pack_start(self._boton_comando(), False, False, 0)
+        terminal = self._boton_dividible("Terminal", "utilities-terminal-symbolic", teclas("Nueva terminal (Ctrl+Shift+T)"), "")
+        barra.pack_start(terminal, False, False, 0)
+        comando = self._boton_comando()
+        barra.pack_start(comando, False, False, 0)
 
         if self.padre:
             self.lbl_info = Gtk.Label(xalign=0, margin_start=10)
@@ -319,7 +315,12 @@ class Proyecto:
             self.botones_barra += [borrar, fusionar]
             barra.pack_end(borrar, False, False, 0)
             barra.pack_end(fusionar, False, False, 0)
+            secundarios = [
+                ((borrar,), "Borrar tarea…", borrar.clicked),
+                ((fusionar,), f"Fusionar en {self.base}", fusionar.clicked),
+            ]
         else:
+            secundarios = []
             if self.git_top:
                 tarea = self._boton(
                     "Nueva tarea",
@@ -331,10 +332,12 @@ class Proyecto:
                 tematizar(tarea, "list-add-symbolic", solo_compacto=True)
                 self.botones_barra.append(tarea)
                 barra.pack_start(tarea, False, False, 12)
+                secundarios.append(((tarea,), "Nueva tarea…", tarea.clicked))
             quitar = Gtk.Button.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON)
             quitar.set_tooltip_text("Quitar el proyecto de la lista (la carpeta no se toca)")
             quitar.connect("clicked", lambda *_: self.app.quitar_proyecto(self))
             barra.pack_end(quitar, False, False, 0)
+            secundarios.insert(0, ((quitar,), "Quitar de la lista…", quitar.clicked))
 
         self.btn_cerrar = tematizar(
             Gtk.Button(label="Cerrar", tooltip_text="Cerrar: detiene sus procesos. Al reabrir vuelve todo como estaba."),
@@ -349,6 +352,17 @@ class Proyecto:
         )
         barra.pack_end(self.btn_cerrar, False, False, 0)
         barra.pack_end(carpeta, False, False, 0)
+        # Si la barra no entra ni con íconos, esto se esconde (en este orden) y queda en «⋯»: todo menos el agente
+        self.ocultables = [
+            ((carpeta,), "Abrir la carpeta", carpeta.clicked),
+            secundarios[0],
+            ((self.btn_cerrar,), "Cerrar", self.btn_cerrar.clicked),
+            ((comando,), "Comando…", lambda: self._globo_desde_mas(self.pop_comando)),
+            ((terminal,), "Nueva terminal", terminal.principal.clicked),
+            *secundarios[1:],
+        ]
+        self.ocultos = []  # cuánto ancho liberó cada uno de los escondidos, en el orden en que se escondieron
+        self.pendiente_mas = 0
 
         self.contenido = Gtk.Stack(hhomogeneous=False)
         self.area = Gtk.Box()
@@ -378,11 +392,23 @@ class Proyecto:
             barra.reorder_child(separador, 1)
             # La rama, siempre a la vista, con su menú para cambiar
             self.selector_rama = SelectorRamas(self)
-            barra.pack_start(self.selector_rama.boton, False, False, 0)
-            barra.reorder_child(self.selector_rama.boton, 2)
+            # En su propia caja: el selector se vuelve a mostrar solo cada vez que se actualiza, y si no entra en la
+            # barra lo que se esconde es la caja
+            caja_rama = Gtk.Box()
+            caja_rama.add(self.selector_rama.boton)
+            barra.pack_start(caja_rama, False, False, 0)
+            barra.reorder_child(caja_rama, 2)
             separador2 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
             barra.pack_start(separador2, False, False, 2)
             barra.reorder_child(separador2, 3)
+            self.ocultables += [
+                (
+                    (selector, separador),
+                    teclas("Terminales / Cambios (Ctrl+Shift+D)"),
+                    lambda: self.mostrar_vista("terminales" if self.vistas.get_visible_child_name() == "cambios" else "cambios"),
+                ),
+                ((caja_rama, separador2), "Cambiar de rama…", self._ramas_desde_mas),
+            ]
         self.vistas.connect("notify::visible-child-name", self._al_cambiar_vista)
         self.contenido.add_named(self.vistas, "abierto")
         self.contenido.add_named(cerrado, "cerrado")
@@ -392,8 +418,16 @@ class Proyecto:
         )
         recorte.add(barra)
         recorte.connect("size-allocate", lambda w, a: self._ajustar_barra(a.width))
-        self.recorte_barra = recorte  # con la lista de proyectos arriba se oculta: sus botones van a la barra de íconos
-        self.pagina.pack_start(recorte, False, False, 0)
+        # «⋯» va afuera de lo que se recorta: siempre a la vista, en el borde derecho
+        self.btn_mas = Gtk.MenuButton(tooltip_text="Lo que no entra en la barra", no_show_all=True)
+        self.btn_mas.add(Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.BUTTON))
+        self.btn_mas.get_child().show()
+        fila = self.fila_barra = Gtk.Box(spacing=6)
+        fila.get_style_context().add_class("barra-proyecto")
+        fila.pack_start(recorte, True, True, 0)
+        fila.pack_end(self.btn_mas, False, False, 0)
+        self.recorte_barra = fila  # con la lista de proyectos arriba se oculta: sus botones van a la barra de íconos
+        self.pagina.pack_start(fila, False, False, 0)
         self.pagina.pack_start(self.contenido, True, True, 0)
 
     def abrir_archivo(self, ruta, posicion=None):
@@ -489,6 +523,7 @@ class Proyecto:
         flecha = Gtk.MenuButton(popup=menu, tooltip_text="Elegir si sale al lado o abajo")
         caja.pack_start(principal, False, False, 0)
         caja.pack_start(flecha, False, False, 0)
+        caja.principal = principal  # lo que hace «Nueva terminal» en «⋯» si la barra no entra
         return caja
 
     def _boton_comando(self):
@@ -537,8 +572,61 @@ class Proyecto:
             if necesita > ancho + 2:
                 self.ancho_completo = necesita
                 GLib.idle_add(self._compactar_barra, True)
-        elif ancho >= getattr(self, "ancho_completo", 0) + 16:
+        elif ancho >= getattr(self, "ancho_completo", 0) + 16 and not self.ocultos:
             GLib.idle_add(self._compactar_barra, False)
+        elif not self.pendiente_mas:
+            self.pendiente_mas = GLib.idle_add(self._acomodar_ocultos, ancho)
+
+    def _globo_desde_mas(self, pop):
+        """Abre un globo de un botón escondido (el del comando, el de la rama) debajo de «⋯»; al cerrarse vuelve a su
+        botón."""
+        dueno = pop.get_relative_to()
+        pop.set_relative_to(self.btn_mas)
+
+        def volver(*_):
+            pop.disconnect(ident)
+            GLib.idle_add(lambda: pop.get_visible() or pop.set_relative_to(dueno) and False)
+
+        ident = pop.connect("closed", volver)
+        pop.popup()
+
+    def _ramas_desde_mas(self):
+        self.selector_rama.abrir_junto_a(self.btn_mas)
+        self.selector_rama.pop.set_position(Gtk.PositionType.BOTTOM)  # «⋯» está en el borde derecho: abajo, no al lado
+
+    def _acomodar_ocultos(self, ancho):
+        """Con la barra ya en íconos: esconde lo que todavía no entra (queda en «⋯») o devuelve lo que vuelve a entrar.
+        Antes la barra se cortaba sin avisar y Carpeta, Cerrar y Quitar no se podían usar."""
+        self.pendiente_mas = 0
+        necesita = lambda: self.barra.get_preferred_width()[1]  # noqa: E731
+        antes = len(self.ocultos)
+        # Sin tolerancia: con 2 px de menos la rama ya se recorta a «⎇… in»
+        while necesita() > ancho and len(self.ocultos) < len(self.ocultables):
+            antes_de_esconder = necesita()
+            for w in self.ocultables[len(self.ocultos)][0]:
+                w.set_no_show_all(True)  # que un show_all() de la página no lo vuelva a mostrar
+                w.hide()
+            self.ocultos.append(antes_de_esconder - necesita())
+            self.btn_mas.show()
+        while self.ocultos:
+            # Al volver el último, «⋯» se va y deja su lugar
+            libera = self.btn_mas.get_preferred_width()[1] + self.fila_barra.get_spacing() if len(self.ocultos) == 1 else 0
+            if ancho - necesita() < self.ocultos[-1] - libera + 16:
+                break
+            self.ocultos.pop()
+            for w in self.ocultables[len(self.ocultos)][0]:
+                w.set_no_show_all(False)
+                w.show()
+        self.btn_mas.set_visible(bool(self.ocultos))
+        if len(self.ocultos) != antes:
+            menu = Gtk.Menu()
+            for _widgets, texto, accion in self.ocultables[: len(self.ocultos)]:
+                item = Gtk.MenuItem(label=texto)
+                item.connect("activate", lambda _i, a=accion: a())
+                menu.append(item)
+            menu.show_all()
+            self.btn_mas.set_popup(menu)
+        return False
 
     def _compactar_barra(self, compacta):
         if compacta != getattr(self, "barra_compacta", False):
@@ -595,7 +683,7 @@ class Proyecto:
             )
         elif TEMA["actual"] == "brisa":
             pintar(self.fila, None)
-            pintar(self.barra, None)
+            pintar(self.fila_barra, None)
             tam = 22 if self.padre else 32
             pintar(
                 self.punto,
@@ -610,7 +698,7 @@ class Proyecto:
         else:
             pintar(self.punto, None)
             pintar(self.fila, f"* {{ border-left: 5px solid {c}; }}" if c else None)
-            pintar(self.barra, f"* {{ border-top: 3px solid {c}; }}" if c else None)
+            pintar(self.fila_barra, f"* {{ border-top: 3px solid {c}; }}" if c else None)
             if c:
                 etiqueta.set_markup(f"<span foreground='{tono(c)}'>●</span>")
             else:
@@ -1029,7 +1117,7 @@ class Proyecto:
                     f"No sé en qué rama fusionar «{self.rama}». En la carpeta principal, cámbiate a la rama que quieres "
                     f"y fusiona desde una terminal con git merge {self.rama}.",
                 )
-            n = int(git(top, "rev-list", "--count", f"{self.base}..{self.rama}") or 0)
+            n = int(git(top, "rev-list", "--count", "--end-of-options", f"{self.base}..{self.rama}") or 0)
             if not n:
                 return app.aviso(
                     "No hay nada para fusionar", f"La rama {self.rama} no tiene commits que no estén en {self.base}."
@@ -1055,7 +1143,7 @@ class Proyecto:
         ):
             return
         try:
-            git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", self.rama)
+            git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", "--end-of-options", self.rama)
         except ErrorGit as e:
             conflictos = "\n".join(en_conflicto(top))
             if conflictos:
@@ -1077,14 +1165,24 @@ class Proyecto:
         if self.padre:
             return self.app.aviso("Las tareas no cambian de rama", "Cada tarea trabaja siempre en su rama. Crea otra tarea.")
         raiz = self.raiz_repo()
+        # Los nombres de las ramas remotas los pone quien maneja el remoto: con una llamada «--orphan=x», git switch
+        # la leía como una opción. Por eso --end-of-options, y no se usa un nombre que git no acepte para una rama.
+        destino = rama.split("/", 1)[1] if remota and "/" in rama else rama
+        if git_ok(raiz, "check-ref-format", "--branch", destino) is None:
+            return self.app.aviso(
+                f"«{destino}» no sirve como nombre de rama", "Cámbiate a esa rama desde una terminal, si es la que quieres."
+            )
         if nueva:
-            destino, argv = rama, ["git", "switch", "-c", rama]
+            argv = ["git", "switch", "-c", rama]
         elif remota:
-            destino = rama.split("/", 1)[1] if "/" in rama else rama
             existe = git_ok(raiz, "rev-parse", "--verify", "--quiet", f"refs/heads/{destino}") is not None
-            argv = ["git", "switch", destino] if existe else ["git", "switch", "-c", destino, "--track", rama]
+            argv = (
+                ["git", "switch", "--end-of-options", destino]
+                if existe
+                else ["git", "switch", "-c", destino, "--track", "--end-of-options", rama]
+            )
         else:
-            destino, argv = rama, ["git", "switch", rama]
+            argv = ["git", "switch", "--end-of-options", rama]
         cambios = (git_ok(raiz, "status", "--porcelain") or "").splitlines()
         trabajando = any(x.estado == "trabajando" for x in self.paneles)
         ojo = "\n\n⚠ Hay un agente trabajando en este proyecto: va a ver los archivos de la otra rama." if trabajando else ""
@@ -1237,7 +1335,14 @@ class Proyecto:
             argv = ["git", "push"]
         else:
             remoto = "origin" if "origin" in e["remotos"] else e["remotos"][0]
-            argv = ["git", "push", "-u", remoto, e["rama"]]  # primera vez: publica la rama y la deja vinculada
+            argv = [
+                "git",
+                "push",
+                "-u",
+                "--end-of-options",
+                remoto,
+                e["rama"],
+            ]  # primera vez: publica la rama y la deja vinculada
 
         def fin(ok, salida):
             if not ok:

@@ -1,5 +1,6 @@
 """La aplicación: la ventana principal, la sesión y los atajos."""
 
+import json
 import logging
 import os
 import re
@@ -26,7 +27,6 @@ from zonda.config import (
     AUTOSTART,
     DIR,
     HOME,
-    NOMBRE_VALIDO,
     OPCIONES,
     PROYECTOS,
     SCROLL,
@@ -36,6 +36,7 @@ from zonda.config import (
     escribir_json,
     leer_json,
     leer_proyectos,
+    problema_con_nombre,
     proyectos_de_la_estable,
     respaldar,
     sugerir_preparacion,
@@ -71,6 +72,11 @@ from zonda.ui.uso import UsoDelPlan
 log = logging.getLogger(__name__)
 
 
+def _por_json(datos):
+    """Los datos como quedan al escribirlos y volver a leerlos (tuplas → listas), para compararlos con los del disco."""
+    return json.loads(json.dumps(datos))
+
+
 class Zonda(Gtk.Application):
     def __init__(self):
         prueba = "ZONDA_DIR" in os.environ
@@ -91,6 +97,9 @@ class Zonda(Gtk.Application):
         self.ultimo_scroll = time.time()
         self.mtime_proyectos = 0
         self.mtime_respaldado = None  # el proyectos.json roto del que ya se guardó una copia
+        # Cada proyecto como lo leyó o lo escribió Zonda por última vez: así se distingue lo que cambiaste afuera (zt,
+        # un editor) de lo que cambiaste en la app, y ninguno pisa al otro (ver _sincronizar_proyectos)
+        self.conocidos = {}
         self.sesion_sin_cargar = {}  # lo guardado de proyectos que estaban en un proyectos.json roto
         self.fuente = fuente_monoespaciada()
         self.escala = 1.0
@@ -165,6 +174,8 @@ class Zonda(Gtk.Application):
         self.sesiones, self.sesion_actual, self.elegidos, self.estilos = sesiones.desde_guardado(
             sesion.get("sesiones"), [d.get("sesion") for d in en_disco]
         )
+        self.conocidos = {d["nombre"]: d for d in en_disco}
+        self.mtime_proyectos = self._mtime(PROYECTOS)  # lo que se acaba de leer: no hay nada que sincronizar
         for datos in en_disco:
             self._cargar_proyecto(datos)
         if any(not d.get("sesion") for d in en_disco):
@@ -585,8 +596,12 @@ class Zonda(Gtk.Application):
     def _guardar_proyectos(self):
         if not leer_proyectos()[1]:
             self._respaldar_proyectos()  # lo que había y no se pudo leer no se pierde al reescribirlo
-        escribir_json(PROYECTOS, {"proyectos": [p.a_json() for p in self.proyectos]})
+        # Lo que cambió afuera desde la última vez (un zt agregar de recién) entra antes de reescribir el archivo
+        self._sincronizar_proyectos()
+        lista = [_por_json(p.a_json()) for p in self.proyectos]
+        escribir_json(PROYECTOS, {"proyectos": lista})
         self.mtime_proyectos = self._mtime(PROYECTOS)
+        self.conocidos = {d["nombre"]: d for d in lista}
 
     def _respaldar_proyectos(self):
         """Una copia del proyectos.json que no se pudo leer entero (una sola por cada versión del archivo)."""
@@ -709,8 +724,8 @@ class Zonda(Gtk.Application):
             ruta, n = carpeta.get_filename(), nombre.get_text().strip()
             if not ruta or not os.path.isdir(ruta):
                 error.set_text("Elige una carpeta.")
-            elif not NOMBRE_VALIDO.match(n):
-                error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+            elif problema_con_nombre(n):
+                error.set_text(problema_con_nombre(n))
             elif any(p.nombre == n for p in self.proyectos):
                 error.set_text(f"Ya hay un proyecto llamado «{n}».")
             elif claude.get_active() and not ruta_agente(cuentas.separar(cual.get_active_id())[0], refrescar=True):
@@ -807,8 +822,8 @@ class Zonda(Gtk.Application):
         d.show_all()
         while d.run() == Gtk.ResponseType.OK:
             n = nombre.get_text().strip()
-            if not NOMBRE_VALIDO.match(n):
-                error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+            if problema_con_nombre(n):
+                error.set_text(problema_con_nombre(n))
             elif any(t.nombre == n for t in padre.tareas):
                 error.set_text(f"Ya hay una tarea llamada «{n}» en este proyecto.")
             elif git_ok(padre.git_top, "check-ref-format", "--branch", n) is None:
@@ -836,9 +851,9 @@ class Zonda(Gtk.Application):
             raise ErrorGit(f"Ya existe la carpeta {bonita(worktree)}.")
         worktree.parent.mkdir(parents=True, exist_ok=True)
         if git_ok(top, "rev-parse", "--verify", "--quiet", f"refs/heads/{nombre}") is not None:
-            git(top, "worktree", "add", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
+            git(top, "worktree", "add", "--end-of-options", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
         else:
-            git(top, "worktree", "add", "-b", nombre, str(worktree), base)
+            git(top, "worktree", "add", "-b", nombre, "--end-of-options", str(worktree), base)
         # Si el proyecto es una subcarpeta del repo, la tarea trabaja en la misma subcarpeta.
         relativa = os.path.relpath(os.path.realpath(padre.ruta), os.path.realpath(top))
         ruta = worktree if relativa == "." else worktree / relativa
@@ -867,20 +882,39 @@ class Zonda(Gtk.Application):
         t.actualizar_git()
         return t
 
+    @staticmethod
+    def _sin_fusionar(top, t, hay_base):
+        """Cuántos commits de la rama de la tarea no están en su base o, si la base ya no existe, en ninguna otra rama ni
+        en el remoto: los que se pierden al borrarla. None si git no lo puede contar."""
+        if hay_base:
+            cuenta = git_ok(top, "rev-list", "--count", "--end-of-options", f"{t.base}..refs/heads/{t.rama}")
+        else:
+            otras = (f"--exclude={t.rama}", "--branches", "--tags", "--remotes")  # con --branches, sin refs/heads/
+            cuenta = git_ok(top, "rev-list", "--count", f"refs/heads/{t.rama}", "--not", *otras)
+        try:
+            return int(cuenta)
+        except (TypeError, ValueError):
+            return None
+
     def borrar_tarea(self, t, preguntar=True, borrar_rama=None):
         top = t.padre.git_top
         existe = os.path.isdir(t.worktree)
         sucios = len((git_ok(t.worktree, "status", "--porcelain") or "").splitlines()) if existe else 0
-        try:
-            sin_fusionar = int(git_ok(top, "rev-list", "--count", f"{t.base}..{t.rama}") or 0)
-        except ValueError:
-            sin_fusionar = 0
+        hay_rama = git_ok(top, "rev-parse", "-q", "--verify", f"refs/heads/{t.rama}^{{commit}}") is not None
+        hay_base = git_ok(top, "rev-parse", "-q", "--verify", "--end-of-options", f"{t.base}^{{commit}}") is not None
+        sin_fusionar = self._sin_fusionar(top, t, hay_base) if hay_rama else 0
         if preguntar:
             lineas = [f"Se cierran sus terminales y se borra la carpeta {bonita(t.worktree)}."]
             if sucios:
                 lineas.append(f"⚠ Tiene {plural(sucios, 'archivo')} sin commitear: se pierden.")
-            if sin_fusionar:
-                lineas.append(f"⚠ La rama tiene {plural(sin_fusionar, 'commit')} que no están en «{t.base}».")
+            if sin_fusionar is None:
+                lineas.append("⚠ No pude ver si la rama tiene commits que no están en otra: no la borres sin mirarla.")
+            elif sin_fusionar:
+                estan = f"{plural(sin_fusionar, 'commit')} que no {'está' if sin_fusionar == 1 else 'están'}"
+                if hay_base:
+                    lineas.append(f"⚠ La rama tiene {estan} en «{t.base}».")
+                else:
+                    lineas.append(f"⚠ «{t.base}» ya no existe, y la rama tiene {estan} en ninguna otra.")
             d = Gtk.MessageDialog(
                 transient_for=self.win,
                 modal=True,
@@ -889,11 +923,12 @@ class Zonda(Gtk.Application):
                 text=f"¿Borrar la tarea «{t.nombre}»?",
             )
             d.format_secondary_text("\n".join(lineas))
+            # Marcada solo si se sabe que no se pierde nada (antes, una base borrada contaba como «0 sin fusionar»)
             rama = Gtk.CheckButton(label=f"Borrar también la rama «{t.rama}»", active=sin_fusionar == 0)
-            if sin_fusionar:
+            if sin_fusionar != 0:
                 rama.set_tooltip_text("Si la borras, esos commits se pierden")
             d.get_message_area().pack_start(rama, False, False, 0)
-            rama.show()
+            rama.set_visible(hay_rama)
             d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
             d.add_button("Borrar tarea", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
             respuesta = d.run()
@@ -908,9 +943,9 @@ class Zonda(Gtk.Application):
             git(top, "worktree", "remove", "--force", t.worktree) if existe else git(top, "worktree", "prune")
         except ErrorGit as e:
             errores.append(str(e))
-        if borrar_rama and not errores:
+        if borrar_rama and hay_rama and not errores:
             try:
-                git(top, "branch", "-D", t.rama)
+                git(top, "branch", "-D", "--end-of-options", t.rama)
             except ErrorGit as e:
                 errores.append(str(e))
         try:
@@ -1187,22 +1222,66 @@ class Zonda(Gtk.Application):
             log.warning("proyectos.json no se pudo leer entero: no lo sincronizo hasta que se arregle")
             return
         en_disco = {d["nombre"]: d for d in lista}
+        antes, self.conocidos = self.conocidos, dict(en_disco)
+        sin_aplicar = []
         for p in list(self.proyectos):
-            if p.nombre not in en_disco and not any(x.abierto for x in [p, *p.tareas]):
-                for x in [*p.tareas, p]:
-                    self._ocultar(x)
-                self.proyectos.remove(p)
+            datos, visto = en_disco.get(p.nombre), antes.get(p.nombre)
+            if datos == visto:
+                continue  # afuera no lo tocaron (o es uno que agregaste en Zonda y todavía no se guardó)
+            abierto = any(x.abierto for x in [p, *p.tareas])
+            if datos is None:  # lo quitaste con zt
+                if not abierto:
+                    for x in [*p.tareas, p]:
+                        self._ocultar(x)
+                    self.proyectos.remove(p)
+            elif not abierto and _por_json(p.a_json()) == visto:
+                self._recargar(p, datos)  # lo editaste a mano (zt editar) y en Zonda sigue como estaba
+            else:
+                sin_aplicar.append(p.nombre)
         actuales = {p.nombre for p in self.proyectos}
         for nombre, datos in en_disco.items():
-            if nombre not in actuales:
+            if nombre not in actuales and nombre not in antes:  # si estaba antes, lo quitaste en Zonda recién
                 p = self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
                 for x in [p, *p.tareas]:  # si estaba en un proyectos.json roto al abrir, vuelve como lo dejaste
                     if isinstance(info := self.sesion_sin_cargar.pop(x.clave, None), dict):
                         self._restaurar(x, info, abrir=False)
+        self.lista.invalidate_sort()
         self.lista.invalidate_filter()
         self.arriba.pedir()
         self._actualizar_vacio()
         self.barra_sesiones.actualizar()
+        if sin_aplicar:
+            copia = respaldar(PROYECTOS, "sin-aplicar")
+            log.warning("cambios de proyectos.json sin aplicar (%s); copia en %s", ", ".join(sin_aplicar), copia)
+            GLib.idle_add(self._avisar_sin_aplicar, sin_aplicar, copia)
+
+    def _recargar(self, p, datos):
+        """Vuelve a armar un proyecto cerrado (y sus tareas) con lo que tiene ahora proyectos.json."""
+        sesion = {x.clave: x.a_sesion() for x in [p, *p.tareas]}
+        elegido = self.seleccionado() in [p, *p.tareas]
+        lugar = self.proyectos.index(p)
+        for x in [*p.tareas, p]:
+            self._ocultar(x)
+        self.proyectos.remove(p)
+        nuevo = self._cargar_proyecto(datos)
+        self.proyectos.remove(nuevo)
+        self.proyectos.insert(lugar, nuevo)
+        for x in [nuevo, *nuevo.tareas]:
+            if isinstance(info := sesion.get(x.clave), dict):
+                self._restaurar(x, info, abrir=False)
+            x.actualizar_git()
+        if elegido:
+            self.lista.select_row(nuevo.fila)
+
+    def _avisar_sin_aplicar(self, nombres, copia):
+        cuales = ", ".join(f"«{n}»" for n in nombres)
+        donde = f" Guardé el archivo como lo dejaste en {copia}." if copia else ""
+        self.aviso(
+            "No apliqué lo que cambiaste en proyectos.json",
+            f"{cuales} {'estaba abierto' if len(nombres) == 1 else 'estaban abiertos'} (o también lo cambiaste en Zonda), "
+            f"así que sigue como lo tiene Zonda.{donde} Ciérralo y vuelve a hacer el cambio.",
+        )
+        return False
 
     @staticmethod
     def _mtime(ruta):
@@ -1615,7 +1694,10 @@ class Zonda(Gtk.Application):
 
     def _autoguardar(self):
         if not self.saliendo:
-            self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+            try:
+                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+            except Exception:  # un error (disco lleno, un panel raro) apagaba este reloj: no se guardaba más hasta reiniciar
+                log.exception("error al guardar la sesión")
         return True
 
     def _cada_segundo(self):

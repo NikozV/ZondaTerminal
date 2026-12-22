@@ -5,7 +5,7 @@ import re
 import stat
 from urllib.parse import unquote
 
-from zonda.archivos import leer_texto
+from zonda.archivos import leer_texto, nombre_visible
 from zonda.config import leer_json
 from zonda.notas.texto import (
     RE_CERCADO,
@@ -116,18 +116,22 @@ class Boveda:
         notas, otros, carpetas = {}, [], []
         previas = self.i.notas
         for raiz, dirs, archivos in os.walk(self.raiz):
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in self.SALTEAR]
+            # Sin los nombres que no son UTF-8: GTK no los puede mostrar (ver nombre_visible)
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in self.SALTEAR and nombre_visible(d) == d]
             rel_dir = os.path.relpath(raiz, self.raiz)
             rel_dir = "" if rel_dir == "." else rel_dir
             if rel_dir:
                 carpetas.append(rel_dir)
             for nombre in archivos:
-                if nombre.startswith("."):
+                if nombre.startswith(".") or nombre_visible(nombre) != nombre:
                     continue
                 rel = os.path.join(rel_dir, nombre)
                 if nombre.lower().endswith(".md"):
+                    completa = os.path.join(raiz, nombre)
+                    if os.path.islink(completa) and self.rel_de(completa) is None:
+                        continue  # un enlace a un archivo de afuera del vault (~/.ssh/…): no se lee ni se muestra
                     try:
-                        info = os.stat(os.path.join(raiz, nombre))
+                        info = os.stat(completa)
                     except OSError:
                         continue
                     if not stat.S_ISREG(info.st_mode):

@@ -52,7 +52,7 @@ def casa(tmp_path):
 
 def entorno_de(casa):
     """Tu entorno con el HOME de mentira y sin las carpetas de las pruebas: así cada Zonda elige las suyas."""
-    entorno = {k: v for k, v in os.environ.items() if k not in ("ZONDA_DIR", "ZONDA_TAREAS", "XDG_CONFIG_HOME")}
+    entorno = {k: v for k, v in os.environ.items() if k not in ("ZONDA_DIR", "ZONDA_DATOS", "ZONDA_TAREAS", "XDG_CONFIG_HOME")}
     return entorno | {"HOME": str(casa), "XDG_DATA_HOME": str(casa / ".local" / "share"), "XDG_CACHE_HOME": str(casa / ".cache")}
 
 

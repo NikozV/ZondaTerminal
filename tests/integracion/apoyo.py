@@ -28,7 +28,7 @@ class Escenario:
     def __init__(self):
         self.app = Zonda()
         self.fallas, self.dialogos = [], []
-        self.respuestas = []  # para los MessageDialog, en orden (si no hay: OK, o Cerrar)
+        self.respuestas = []  # para los MessageDialog, en orden (si no hay: OK, o Cerrar); o una función(diálogo) → respuesta
         self.manejadores = []  # (comienzo del título, función) para los Gtk.Dialog con campos
         self.pendientes = 0
         correr_original = self.app.correr
@@ -85,6 +85,8 @@ class Escenario:
                 self.dialogos.append(w.get_property("text"))
                 if self.respuestas:
                     respuesta = self.respuestas.pop(0)
+                    if callable(respuesta):
+                        respuesta = respuesta(w)
                 else:
                     respuesta = Gtk.ResponseType.OK if w.get_widget_for_response(Gtk.ResponseType.OK) else Gtk.ResponseType.CLOSE
                 w.response(respuesta)

@@ -439,7 +439,7 @@ class Panel:
             return
         ruta = self.proyecto.ruta
         cwd = self.cwd if os.path.isdir(self.cwd) else (ruta if os.path.isdir(ruta) else str(HOME))
-        env = [f"ZONDA_PANE={self.id}", f"ZONDA_PROYECTO={self.proyecto.clave}", f"ZONDA_DIR={DIR}"]
+        env = [f"ZONDA_PANE={self.id}", f"ZONDA_PROYECTO={self.proyecto.clave}", f"ZONDA_DATOS={DIR}"]
         if self.agente:
             env += [f"{k}={v}" for k, v in cuentas.entorno(self.cuenta, agente=self.agente).items()]
         if self.agente == "gemini":

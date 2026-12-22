@@ -134,6 +134,22 @@ def test_git(tmp_path):
     correr("git.py", tmp_path, r.ruta)
 
 
+def test_barra_angosta(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("inicio", **{"a.txt": "a\n"})
+    configurar(tmp_path, [{"nombre": "tienda", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("barra_angosta.py", tmp_path)
+
+
+def test_proyectos_a_mano(tmp_path):
+    carpetas = [tmp_path / n for n in "abcd"]
+    for c in carpetas:
+        c.mkdir()
+    a, b, c, _ = carpetas
+    configurar(tmp_path, [{"nombre": n, "ruta": str(r), "paneles": [""]} for n, r in (("uno", a), ("dos", b), ("tres", c))])
+    correr("proyectos_a_mano.py", tmp_path, *carpetas)
+
+
 @pytest.mark.parametrize("modo", ["entrada", "roto"])
 def test_proyectos_rotos(tmp_path, modo):
     a, b = tmp_path / "a", tmp_path / "b"
@@ -345,6 +361,7 @@ def test_explorador(tmp_path):
     r.escribir("node_modules/paquete/index.js", "")
     (r.ruta / "logo.svg").write_bytes((REPO / "src" / "zonda" / "icono" / "zonda.svg").read_bytes())  # para el visor
     (r.ruta / "dato.bin").write_bytes(b"\x00\x01binario")
+    (r.ruta / os.fsdecode(b"caf\xe9.txt")).write_text("un nombre en Latin-1\n")  # GTK no lo puede mostrar tal cual
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],

@@ -32,6 +32,31 @@ def test_la_primera_vez_se_traen_solos_y_despues_son_tuyos(tmp_path, monkeypatch
     assert [c["nombre"] for c in cargar()][0] == "deploy/estado", "ya no se vuelve a importar: manda tu archivo"
 
 
+def test_un_comandos_json_roto_no_se_pisa(tmp_path, monkeypatch):
+    """Antes se reemplazaba por los de Terminator (o por ninguno) y tus comandos se perdían."""
+    archivo = tmp_path / "comandos.json"
+    monkeypatch.setattr(comandos, "ARCHIVO", archivo)
+    monkeypatch.setattr(comandos, "TERMINATOR", TERMINATOR)
+    roto = '{"version": 1, "comandos": [{"nombre": "vpn", "comando": "sudo vpn up"},]}'
+    archivo.write_text(roto)
+    assert cargar() == [] and cargar() == []
+    assert archivo.read_text() == roto, "el archivo queda como estaba"
+    copias = list(tmp_path.glob("comandos.json.roto-*"))
+    assert len(copias) == 1 and copias[0].read_text() == roto, "con una sola copia, aunque se lea muchas veces"
+
+
+def test_escribir_json_no_usa_un_temporal_fijo(tmp_path):
+    """Dos guardados a la vez (dos Zondas) usaban el mismo .nombre.tmp y uno pisaba al otro a medio escribir."""
+    from zonda import config
+
+    destino = tmp_path / "datos.json"
+    (tmp_path / ".datos.json.tmp").symlink_to(tmp_path / "no-tocar")
+    config.escribir_json(destino, {"a": 1})
+    assert config.leer_json(destino, None) == {"a": 1}
+    assert not (tmp_path / "no-tocar").exists(), "no escribe por un enlace con el nombre del temporal de antes"
+    assert sorted(p.name for p in tmp_path.iterdir()) == [".datos.json.tmp", "datos.json"], "y no deja temporales"
+
+
 def test_importar_suma_solo_los_que_faltan():
     lista = [nuevo("saludo", "echo hola-desde-zonda"), nuevo("mio", "make")]
     assert importar_de_terminator(lista, TERMINATOR) == 4

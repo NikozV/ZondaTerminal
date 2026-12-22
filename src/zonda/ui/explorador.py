@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 from zonda.agentes import nombre_agente
+from zonda.archivos import nombre_visible
 from zonda.colores import COLORES_GIT, tono
 from zonda.git import estados_git
 from zonda.textos import bonita
@@ -190,6 +191,12 @@ class Explorador:
 
         entradas.sort(key=lambda e: (not es_carpeta(e), e.name.lower()))
         for e in entradas[: self.MAX_ENTRADAS]:
+            if nombre_visible(e.name) != e.name:
+                # Un nombre que no es UTF-8: GTK no lo puede guardar ni mostrar (fallaba el árbol entero). Se ve con �,
+                # apagado y sin ruta, así que no se abre.
+                visible = f"<span alpha='45%'><i>{GLib.markup_escape_text(nombre_visible(e.name))}</i></span>"
+                self.modelo.append(padre, [None, visible, "", False, True, "", ""])
+                continue
             dir_ = es_carpeta(e)
             nombre, estado = self._marcas(e.path, e.name, dir_)
             icono = icono_material(e.name, dir_) or (

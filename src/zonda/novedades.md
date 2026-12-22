@@ -42,6 +42,37 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   dentro de otra, miles de notas incrustadas o una expresión regular de Dataview como `(a+)+`. Las expresiones que
   pueden tardar para siempre no se corren y la consulta dice por qué.
 - Renombrar una nota cambiando solo mayúsculas (`ideas` → `Ideas`) ya no pisa otra nota que se llame así.
+- Escribir `zonda` (o `zonda-beta`) en una terminal de Zonda ya no abre otra Zonda aparte sobre los mismos proyectos:
+  trae al frente la que ya está, y la Beta usa sus propios datos.
+- Un proyecto o una tarea ya no se puede llamar «..», «.algo» o «-algo» (una tarea de un proyecto «..» quedaba fuera
+  de la carpeta de tareas), ni tener más de 64 caracteres. Lo mismo con `zt agregar`.
+- Una nota adhesiva vacía ya se puede borrar (antes «Borrar la nota» no hacía nada).
+- Al borrar una tarea cuya rama base ya no existe, «Borrar también la rama» ya no viene marcada: Zonda cuenta los
+  commits que no están en ninguna otra rama y te avisa (antes los daba por fusionados y se podían perder).
+- Lo que cambias a mano en el archivo de proyectos con Zonda abierta (`zt editar`) ya no se pierde: un proyecto
+  cerrado toma el cambio al momento, y si estaba abierto Zonda te avisa y guarda una copia del archivo como lo
+  dejaste. Un `zt agregar` justo antes de que Zonda guarde tampoco se pierde.
+- Un `comandos.json` con un error ya no se reemplaza por una lista vacía: queda como está, con una copia al lado,
+  hasta que lo arregles.
+- Un error al guardar la sesión ya no apaga el guardado automático hasta reiniciar Zonda.
+- Zonda ya no estropea los archivos que no están en UTF-8 (Latin-1, por ejemplo): una nota así se lee pero no se edita
+  ni se tilda acá, y un conflicto en un archivo así se resuelve con tu editor. Antes se guardaban con � en lugar de
+  los caracteres que no entendía.
+- Un archivo cuyo nombre no es UTF-8 ya no rompe el explorador ni Cambios: se ve con �.
+- En una ventana angosta, lo que no entra en la barra del proyecto pasa a un botón de tres puntitos, siempre a la
+  vista en el borde derecho. Antes la barra se cortaba y Carpeta, Cerrar o Quitar no se podían usar.
+
+### Seguridad
+
+- Una rama con un nombre que parece una opción de git (`--detach`, `--orphan=x`, que puede traer un repo ajeno) ya no
+  se lee como opción: Zonda no cambia a ella y te avisa, y borrarla o fusionarla actúa sobre esa rama.
+- Una nota ajena ya no puede tapar tu nota con un enlace invisible: el HTML escrito en una nota no puede salirse de
+  sus atributos, y de un `style` solo quedan colores, letra, bordes y tamaños (nada de `position`, `transform` ni
+  márgenes negativos).
+- Una consulta de Dataview ya no puede mandar a internet lo que lee de tus otras notas (en la dirección de una
+  imagen): lo que arma una consulta no carga imágenes de internet; las que están escritas en tus notas se ven como
+  siempre.
+- Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
 
 ## 0.19.0 · 2026-12-18
 

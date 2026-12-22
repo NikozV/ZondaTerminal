@@ -24,7 +24,10 @@ def entorno_git():
 
 def git(ruta, *args):
     try:
-        r = subprocess.run(["git", "-C", str(ruta), *args], capture_output=True, text=True, timeout=300, env=entorno_git())
+        # errors="replace": un nombre de archivo que no es UTF-8 (git -z lo da tal cual) hacía fallar todo con UnicodeDecodeError
+        r = subprocess.run(
+            ["git", "-C", str(ruta), *args], capture_output=True, text=True, errors="replace", timeout=300, env=entorno_git()
+        )
     except (OSError, subprocess.TimeoutExpired) as e:
         raise ErrorGit(str(e)) from e
     if r.returncode:

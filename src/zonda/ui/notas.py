@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode
 
 from zonda.agentes import nombre_agente
-from zonda.archivos import escribir_texto, leer_texto
+from zonda.archivos import NoEsUtf8, es_utf8, escribir_texto, leer_texto
 from zonda.colores import MODO, TEMA, TEMAS, color_notas, tono, tono_css
 from zonda.config import OPCIONES, leer_json
 from zonda.notas.boveda import Boveda, Indice
@@ -708,6 +708,9 @@ class Notas:
         if not self._cargar_disco():
             self._actualizar_cabecera()
             return self._mostrar_vacio("Esta nota ya no existe.")
+        if self.editando and self.es_nota() and not es_utf8(self._ruta()):
+            self.editando = False  # guardarla cambiaría lo que no entiende por �: se lee, y no se edita
+            self._estado("no está en UTF-8: solo para leer", aviso=True)
         if self.editando and self.es_nota():
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
@@ -989,7 +992,9 @@ class Notas:
         """Tildar o destildar una tarea (- [ ]) desde la vista con formato: se cambia esa línea del archivo."""
         ruta = self.boveda.ruta(rel)
         try:
-            texto = leer_texto(ruta)
+            texto = leer_texto(ruta, estricto=True)
+        except NoEsUtf8 as e:
+            return self.app.aviso("No se puede tildar acá", str(e))
         except OSError:
             return
         lineas = texto.split("\n")
@@ -1166,6 +1171,9 @@ class Notas:
     def poner_edicion(self, editar):
         if editar == self.editando or not self.es_nota() or not self.disco:
             return self._actualizar_cabecera()
+        if editar and not es_utf8(self._ruta()):
+            self._actualizar_cabecera()
+            return self.app.aviso("Esta nota no se puede editar acá", str(NoEsUtf8(self._ruta())))
         if editar:
             self.editando = True
             self._cargar_editor()
@@ -1967,7 +1975,7 @@ class Notas:
                 return texto + (".md" if con_md else "")
 
             try:
-                original = leer_texto(b.ruta(nota))
+                original = leer_texto(b.ruta(nota), estricto=True)  # una que no es UTF-8 no se reescribe
             except OSError:
                 continue
             texto, n = reescribir_enlaces(original, cambio)
@@ -2117,7 +2125,7 @@ class Notas:
                 return nueva[:-3] + (".md" if dest.lower().endswith(".md") else "")
 
             try:
-                original = leer_texto(self.boveda.ruta(rel))
+                original = leer_texto(self.boveda.ruta(rel), estricto=True)  # una que no es UTF-8 no se reescribe
                 texto, n = reescribir_enlaces(original, cambio)
                 if n:
                     escribir_texto(self.boveda.ruta(rel), texto)

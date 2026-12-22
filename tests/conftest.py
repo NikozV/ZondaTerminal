@@ -14,6 +14,9 @@ import pytest
 
 os.environ["ZONDA_DIR"] = tempfile.mkdtemp(prefix="zonda-pruebas-")
 os.environ["ZONDA_TAREAS"] = os.path.join(os.environ["ZONDA_DIR"], "tareas")
+# Corriendo desde una terminal de Zonda (un agente que prueba), sus hooks apuntarían a tus datos de verdad
+for variable in ("ZONDA_DATOS", "ZONDA_PANE", "ZONDA_PROYECTO"):
+    os.environ.pop(variable, None)
 
 # Ni a tu repo: si las pruebas corren desde un hook de git, GIT_DIR y compañía apuntan al de verdad, y los commits de los
 # repos de mentira irían a parar ahí.
