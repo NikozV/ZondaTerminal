@@ -1117,6 +1117,8 @@ class Proyecto:
     def fusionar(self):
         """Merge de la rama de la tarea en su base, dentro de la carpeta principal del proyecto."""
         app, top = self.app, self.padre.git_top
+        if getattr(self, "fusionando", False):
+            return
         try:
             if os.path.isdir(self.worktree) and git(self.worktree, "status", "--porcelain"):
                 return app.aviso(
@@ -1155,22 +1157,29 @@ class Proyecto:
             destructivo=False,
         ):
             return
-        try:
-            git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", "--end-of-options", self.rama)
-        except ErrorGit as e:
-            conflictos = "\n".join(en_conflicto(top))
-            if conflictos:
-                self.padre.ofrecer_resolver(top, conflictos, ["merge", "--abort"], f"La fusión de «{self.rama}»")
-                return
-            git_ok(top, "merge", "--abort")
-            return app.aviso("No se pudo fusionar", str(e))
-        self.actualizar_git()
-        if app.confirmar(
-            f"Listo: «{self.rama}» ya está en «{self.base}»",
-            "¿Borrar la tarea ahora? Se borran su carpeta y su rama.",
-            "Borrar tarea",
-        ):
-            app.borrar_tarea(self, preguntar=False, borrar_rama=True)
+        argv = ["git", "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", "--end-of-options", self.rama]
+
+        def fin(ok, salida):
+            self.fusionando = False
+            if not ok:
+                conflictos = "\n".join(en_conflicto(top))
+                if conflictos:
+                    self.padre.ofrecer_resolver(top, conflictos, ["merge", "--abort"], f"La fusión de «{self.rama}»")
+                    return
+                git_ok(top, "merge", "--abort")
+                return app.aviso_salida("No se pudo fusionar", salida, self.padre, " ".join(shlex.quote(a) for a in argv))
+            self.actualizar_git()
+            if app.confirmar(
+                f"Listo: «{self.rama}» ya está en «{self.base}»",
+                "¿Borrar la tarea ahora? Se borran su carpeta y su rama.",
+                "Borrar tarea",
+            ):
+                app.borrar_tarea(self, preguntar=False, borrar_rama=True)
+
+        # Aparte: en un repo grande, o con un hook que corre las pruebas antes del commit, el merge tarda y la ventana
+        # quedaba congelada. Mientras, un segundo «Fusionar» no hace nada.
+        self.fusionando = True
+        app.correr(top, argv, fin)
 
     # --- cambiar de rama ---
     def cambiar_rama(self, rama, remota=False, nueva=False):

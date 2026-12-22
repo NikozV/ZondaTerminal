@@ -89,6 +89,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   dice qué hacer.
 - En Cambios, cuando el agente escribe y la lista se refresca, el diff que estabas leyendo se queda donde estaba
   (antes volvía arriba). Y en un repo grande, el refresco ya no traba la ventana.
+- Fusionar una tarea ya no congela la ventana mientras git trabaja (por ejemplo, con un hook que corre las pruebas).
 
 ### Seguridad
 
