@@ -10,7 +10,7 @@ from apoyo import Escenario  # noqa: E402
 from zonda import config  # noqa: E402
 from zonda.ui import panel as modulo_panel  # noqa: E402
 from zonda.ui import proyecto as modulo_proyecto
-from zonda.ui.gtk import Gtk, Vte  # noqa: E402
+from zonda.ui.gtk import Gdk, Gtk, Vte  # noqa: E402
 from zonda.ui.tema import vestir_boton  # noqa: E402
 
 REPO = sys.argv[1]
@@ -43,6 +43,33 @@ def entorno_de(pid):
 
 def pantalla(panel):
     return panel.term.get_text_format(Vte.Format.TEXT) or ""
+
+
+def mouse_en_celda(term, tipo, columna, fila, estado=0):
+    """Un evento del mouse sobre una celda de la terminal, en la ventana de eventos de VTE (donde llegan los de verdad)."""
+    a = term.get_allocation()
+    ventana = next(v for v in term.get_window().get_children() if v.get_position() == (a.x, a.y) and v.get_width() == a.width)
+    borde = term.get_style_context().get_padding(term.get_state_flags())
+    ev = Gdk.Event.new(tipo)
+    parte = ev.motion if tipo == Gdk.EventType.MOTION_NOTIFY else ev.button
+    parte.window, parte.send_event, parte.time = ventana, False, Gtk.get_current_event_time()
+    parte.x = borde.left + (columna + 0.3) * term.get_char_width()
+    parte.y = borde.top + (fila + 0.5) * term.get_char_height()
+    _, rx, ry = ventana.get_origin()
+    parte.x_root, parte.y_root, parte.state = rx + parte.x, ry + parte.y, estado
+    if tipo != Gdk.EventType.MOTION_NOTIFY:
+        parte.button = 1
+    ev.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+    Gtk.main_do_event(ev)
+
+
+def arrastrar(e, term, desde, hasta):
+    """Un arrastre con el botón izquierdo, de una celda (columna, fila) a otra, sin teclas: como lo hace una persona."""
+    boton = Gdk.ModifierType.BUTTON1_MASK
+    mouse_en_celda(term, Gdk.EventType.BUTTON_PRESS, *desde)
+    mouse_en_celda(term, Gdk.EventType.MOTION_NOTIFY, *hasta, boton)
+    mouse_en_celda(term, Gdk.EventType.BUTTON_RELEASE, *hasta, boton)
+    e.bombear(0.3)
 
 
 def pasos(e):
@@ -133,6 +160,30 @@ def pasos(e):
         archivo.write_text(json.dumps({"agente": "claude", "evento": evento, "session_id": "s-1", "transcript": "/t"}))
         e.esperar(lambda esperado=esperado: c.estado == esperado, f"evento {evento} → {esperado}")
     e.verificar(c.sesion_agente == "s-1", "guarda la sesión para retomarla")
+
+    e.seccion("Copiar lo que marcas en el agente, aunque el agente se quede con el mouse")
+    # Como Claude en pantalla completa: pantalla alternativa y el mouse para él (SGR)
+    c.term.feed(b"\x1b[?1049h\x1b[2J\x1b[H\x1b[?1002h\x1b[?1006hprimera linea de claude\r\nsegunda linea larga\r\n  tercera")
+    e.bombear(0.3)
+    arrastrar(e, c.term, (2, 0), (8, 1))
+    marcado = c.term.get_text_selected(Vte.Format.TEXT) if c.term.get_has_selection() else None
+    e.verificar(marcado == "imera linea de claude\nsegunda ", "la terminal marca el mismo tramo que el agente", marcado)
+    menu = c.menu_contextual()  # que no se libere antes de elegir
+    copiar = menu.get_children()[0]
+    e.verificar(copiar.get_sensitive(), "«Copiar» del clic derecho se puede elegir")
+    copiar.activate()
+    portapapeles = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+    e.esperar(lambda: portapapeles.wait_for_text() == marcado, "y copia eso", tope=5)
+    mouse_en_celda(c.term, Gdk.EventType.BUTTON_PRESS, 4, 2)
+    mouse_en_celda(c.term, Gdk.EventType.BUTTON_RELEASE, 4, 2, Gdk.ModifierType.BUTTON1_MASK)
+    e.bombear(0.3)
+    e.verificar(not c.term.get_has_selection(), "un clic lo desmarca, como hace el agente con lo suyo")
+    c.term.feed_child(b"\n")
+    e.esperar(
+        lambda: "\x1b[<0;3;1M" in registro() and "\x1b[<0;5;3M" in registro(),
+        "el arrastre y el clic le llegan igual al agente (sus clics siguen andando)",
+    )
+    c.term.feed(b"\x1b[?1002l\x1b[?1006l\x1b[?1049l")
 
     e.seccion("El anillo del contexto, junto a la lupa")
     e.verificar(not c.anillo.get_visible(), "sin datos, no hay anillo")
