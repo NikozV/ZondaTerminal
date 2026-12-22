@@ -288,7 +288,9 @@ class Explorador:
         else:
             opciones += [
                 ("Abrir", lambda *_: self.p.abrir_archivo(ruta)),
-                ("Abrir con su programa", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).as_uri(), ev.time)),
+                # Lo de un repo ajeno no es confiable: un .desktop o un script se abren ejecutándose. Se pregunta igual que
+                # con un enlace (salvo lo que solo se mira: PDF, imágenes, documentos…)
+                ("Abrir con su programa", lambda *_: self.app.abrir_enlace(Path(ruta).as_uri(), ev.time)),
                 ("Mostrar en su carpeta", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).parent.as_uri(), ev.time)),
             ]
         menu = Gtk.Menu()

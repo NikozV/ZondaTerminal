@@ -217,3 +217,15 @@ def entorno_interactivo():
             pass
         _ENTORNO = entorno
     return _ENTORNO
+
+
+def entorno_sin_preguntas(extra=None):
+    """El entorno de lo que Zonda corre aparte (git, un pedido al agente): el de tus terminales, pero nada puede
+    quedarse esperando una clave donde no lo ves. git falla con un mensaje (GIT_TERMINAL_PROMPT=0), y ssh no pregunta
+    por la terminal desde la que abriste Zonda (si la abriste desde una, se colgaba ahí): usa tu programa de claves
+    (ssh-askpass) si tienes uno, o falla enseguida. Si ya elegiste otra cosa en SSH_ASKPASS_REQUIRE, manda lo tuyo."""
+    entorno = dict(entorno_interactivo())
+    entorno["GIT_TERMINAL_PROMPT"] = "0"
+    entorno.setdefault("SSH_ASKPASS_REQUIRE", "force")
+    entorno.update(extra or {})
+    return entorno

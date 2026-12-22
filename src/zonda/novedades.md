@@ -82,6 +82,14 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Si cierras una por una todas las terminales de un proyecto, el cartel ya no promete que vuelve todo como lo dejaste:
   dice que arranca como la primera vez.
 - La terminal que tenías maximizada vuelve maximizada al reabrir Zonda (y al volver a abrir el proyecto).
+- Cerrar una terminal (o Zonda) también cierra un programa que no se dejaba cerrar, como un agente colgado: a los 3
+  segundos se lo corta. Antes quedaba corriendo sin terminal.
+- Si abriste Zonda desde una terminal, Push, Pull y Fusionar ya no se quedan esperando la clave de ssh en esa terminal
+  (que no ves): usan tu programa de claves, o avisan. Si es la primera vez que te conectas a un servidor, el aviso
+  dice qué hacer.
+- En Cambios, cuando el agente escribe y la lista se refresca, el diff que estabas leyendo se queda donde estaba
+  (antes volvía arriba). Y en un repo grande, el refresco ya no traba la ventana.
+- Fusionar una tarea ya no congela la ventana mientras git trabaja (por ejemplo, con un hook que corre las pruebas).
 
 ### Seguridad
 
@@ -96,6 +104,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
 - Los archivos de datos de Zonda (proyectos, sesión, cuentas, notas adhesivas, avisos de los agentes, registro) quedan
   solo para ti (0600). Antes la carpeta era privada, pero los archivos de adentro no.
+- «Abrir con su programa» (en el explorador y en Cambios) pregunta antes de abrir un archivo que puede ejecutar algo,
+  como un lanzador .desktop o un script, igual que los enlaces de las notas. Los PDF, las imágenes y los documentos se
+  abren directo.
 
 ## 0.19.0 · 2026-12-18
 

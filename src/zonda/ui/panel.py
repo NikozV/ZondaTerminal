@@ -58,6 +58,50 @@ PCRE2_CASELESS = 0x00000008
 
 
 PENDIENTE = "⏎ Enter para correr:"  # un comando restaurado que espera que lo corras
+ESPERA_KILL = 3  # segundos que tiene lo de un panel cerrado para irse solo, antes del SIGKILL
+
+
+def rematar(sesion):
+    """SIGKILL a lo que siga vivo en la sesión de un panel ya cerrado: un programa que ignoró SIGHUP y SIGTERM (un
+    agente colgado) quedaba corriendo sin terminal. Se vuelve a listar la sesión (no los pids de antes): si un pid se
+    reusó, ya no está en ella."""
+    try:
+        pids = procesos_de_sesion(sesion)
+    except OSError:
+        return
+    for pid in pids:
+        if guarda_claves(pid):
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        else:
+            log.info("el proceso %s no se cerró con SIGTERM: SIGKILL", pid)
+
+
+def rematar_al_salir(cerrados, espera=ESPERA_KILL):
+    """Al salir de Zonda no hay después: se espera hasta `espera` segundos (solo si algo sigue vivo) y se remata.
+    cerrados: lo que devolvió Panel.matar de cada panel, (shell, pids). La shell no cuenta: es hija de Zonda y queda
+    como zombi hasta que se la recoja, aunque ya haya terminado."""
+    otros = [pid for shell, pids in cerrados for pid in pids if pid != shell]
+    limite = time.monotonic() + espera
+    while otros and time.monotonic() < limite:
+        time.sleep(0.05)
+        otros = [pid for pid in otros if _existe(pid)]
+    if otros:
+        for shell, _ in cerrados:
+            rematar(shell)
+
+
+def _existe(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
 
 
 class Panel:
@@ -652,9 +696,10 @@ class Panel:
 
     def matar(self):
         """Cierra todo lo que corre en este panel. Los agentes ignoran el cierre de la terminal, así que hay que avisarles.
-        No falla nunca: si no se pueden ver los procesos del panel, se cierra al menos su shell."""
+        No falla nunca: si no se pueden ver los procesos del panel, se cierra al menos su shell. Devuelve (shell, pids)
+        para rematar lo que no se cierre (ver rematar)."""
         if not self.pid:
-            return
+            return None
         shell, self.pid = self.pid, None
         try:
             pids = procesos_de_sesion(shell)
@@ -669,12 +714,15 @@ class Panel:
                     os.kill(pid, sig)
                 except OSError:
                     pass
+        return shell, pids
 
     def destruir(self):
         """Cierra el panel. La terminal se saca de la ventana aunque falle algo al cerrar sus procesos: si quedara a
         la vista, sería un panel que el proyecto ya no tiene (sin atajos, y Ctrl+Shift+W no lo cierra)."""
         try:
-            self.matar()
+            cerrado = self.matar()
+            if cerrado:
+                GLib.timeout_add_seconds(ESPERA_KILL, rematar, cerrado[0])
         finally:
             self.caja.destroy()
 

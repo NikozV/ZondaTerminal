@@ -1,5 +1,6 @@
 """La vista Cambios: diff, comentarios, commit y resolver conflictos."""
 
+import logging
 import os
 import re
 import subprocess
@@ -32,6 +33,8 @@ from zonda.ui.iconos import imagen_archivo
 from zonda.ui.panel_git import PanelGit
 from zonda.ui.selector_ramas import SelectorRamas
 from zonda.ui.tema import etiqueta_color
+
+log = logging.getLogger(__name__)
 
 
 class Revisor:
@@ -571,26 +574,40 @@ class Revisor:
             return f"respecto de {self.p.base} (commits + sin commitear)"
         return "sin commitear"
 
-    def actualizar(self):
+    def leer(self, raiz):
+        """Todo lo que muestra la lista, leído de git. Se puede llamar desde un hilo: no toca la ventana."""
+        p = self.p
+        ref = (git_ok(raiz, "merge-base", "--end-of-options", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
+        try:
+            numstat = git(raiz, "diff", "--numstat", "-z", "-M", "--end-of-options", ref)
+            estados = git(raiz, "diff", "--name-status", "-z", "-M", "--end-of-options", ref)
+            nuevos = git(raiz, "ls-files", "--others", "--exclude-standard", "-z")
+        except ErrorGit as e:
+            return {"raiz": raiz, "error": str(e)}
+        indice = estado_index(raiz)
+        return {
+            "raiz": raiz,
+            "ref": ref,
+            "archivos": parsear_cambios(numstat, estados, nuevos, raiz),
+            "indice": indice,
+            "op": operacion_git(raiz),
+            "conflictos": set(en_conflicto(raiz)),
+            "firma": (numstat, estados, nuevos, tuple(sorted(indice.items()))),
+        }
+
+    def actualizar(self, leido=None):
+        """Rearma la lista. leido: lo que ya leyó refresco_suave en su hilo (así no se corre git dos veces, y menos acá)."""
         raiz = self.raiz()
         if not raiz or not os.path.isdir(raiz):
             return self._mensaje("La carpeta no existe.")
-        self.ref = (
-            (git_ok(raiz, "merge-base", "--end-of-options", self.p.base, "HEAD") or self.p.base)
-            if self.p.padre
-            else ref_sin_commitear(raiz)
-        )
-        try:
-            numstat = git(raiz, "diff", "--numstat", "-z", "-M", "--end-of-options", self.ref)
-            estados = git(raiz, "diff", "--name-status", "-z", "-M", "--end-of-options", self.ref)
-            nuevos = git(raiz, "ls-files", "--others", "--exclude-standard", "-z")
-        except ErrorGit as e:
-            return self._mensaje(f"No se pudo leer git:\n{e}")
-        archivos = parsear_cambios(numstat, estados, nuevos, raiz)
-        self.indice = estado_index(raiz)
-        self.op, self.conflictos = operacion_git(raiz), set(en_conflicto(raiz))
+        if leido is None or leido["raiz"] != raiz:
+            leido = self.leer(raiz)
+        if "error" in leido:
+            return self._mensaje(f"No se pudo leer git:\n{leido['error']}")
+        self.ref, archivos, self.indice = leido["ref"], leido["archivos"], leido["indice"]
+        self.op, self.conflictos = leido["op"], leido["conflictos"]
         self._mostrar_aviso_conflicto()
-        self.firma = (numstat, estados, nuevos, tuple(sorted(self.indice.items())))
+        self.firma = leido["firma"]
         for fila in self.lista.get_children():
             fila.destroy()
         elegida = None
@@ -627,29 +644,27 @@ class Revisor:
         self._suave_en_curso = True
         p = self.p
 
-        def leer():  # en un hilo: son 4 comandos de git y no hace falta trabar la ventana
-            ref = (
-                (git_ok(raiz, "merge-base", "--end-of-options", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
-            )
-            firma = (
-                salida_de(["git", "-C", raiz, "diff", "--numstat", "-z", "-M", "--end-of-options", ref]),
-                salida_de(["git", "-C", raiz, "diff", "--name-status", "-z", "-M", "--end-of-options", ref]),
-                salida_de(["git", "-C", raiz, "ls-files", "--others", "--exclude-standard", "-z"]),
-                tuple(sorted(estado_index(raiz).items())),
-            )
-            # Un commit, una rama o un tag nuevos (desde la terminal, o el agente) también cambian el historial
-            refs = (salida_de(["git", "-C", raiz, "for-each-ref", "--format=%(objectname) %(refname)"]) or "") + (
-                git_ok(raiz, "rev-parse", "HEAD") or ""
-            )
-            firma = tuple(f.strip() if isinstance(f, str) else f for f in firma)
-            GLib.idle_add(aplicar, firma, p.estado_remoto(), refs)
+        def leer():  # en un hilo: todo git (en un repo grande tarda), así la ventana no se traba
+            try:
+                leido = self.leer(raiz)
+                # Un commit, una rama o un tag nuevos (desde la terminal, o el agente) también cambian el historial
+                refs = (salida_de(["git", "-C", raiz, "for-each-ref", "--format=%(objectname) %(refname)"]) or "") + (
+                    git_ok(raiz, "rev-parse", "HEAD") or ""
+                )
+                remoto = p.estado_remoto()
+            except Exception:  # si no, _suave_en_curso quedaría puesto y no se refrescaría nunca más
+                log.warning("no pude leer los cambios de %s", raiz, exc_info=True)
+                leido, refs, remoto = None, None, None
+            GLib.idle_add(aplicar, leido, remoto, refs)
 
-        def aplicar(firma, remoto, refs):
+        def aplicar(leido, remoto, refs):
             self._suave_en_curso = False
+            if leido is None:
+                return False
             refs_cambiaron = self.firma_refs is not None and refs != self.firma_refs
             self.firma_refs = refs
-            if firma != tuple(f.strip() if isinstance(f, str) else f for f in getattr(self, "firma", ())):
-                self.actualizar()
+            if leido.get("firma") != getattr(self, "firma", None):
+                self.actualizar(leido)
             else:
                 self.actualizar_sync(remoto)
                 if refs_cambiaron and self.app.git_cambios["visible"]:
@@ -722,6 +737,7 @@ class Revisor:
                 self._mostrar_diff(fila.archivo)
 
     def _mensaje(self, texto):
+        self._diff_de = None
         for fila in self.lista.get_children():
             fila.destroy()
         self.lbl_total.set_markup("<b>Cambios</b>")
@@ -776,6 +792,7 @@ class Revisor:
     def _mostrar_conflicto(self, ruta):
         """El archivo con sus partes en conflicto: en cada una eliges lo de acá, lo que llega o ambos."""
         self._modo_conflicto(True)
+        self._diff_de = None
         completa = os.path.join(self.raiz(), ruta)
         posicion = self.desplazable_diff.get_vadjustment().get_value() if getattr(self, "_conflicto_de", None) == ruta else 0
         self._conflicto_de = ruta
@@ -949,6 +966,9 @@ class Revisor:
     def _mostrar_diff(self, a):
         self._modo_conflicto(False)
         self._conflicto_de = None
+        # Cada refresco (el agente escribe) relee el diff: si es el mismo archivo, te quedas donde estabas, no arriba
+        posicion = self.desplazable_diff.get_vadjustment().get_value() if getattr(self, "_diff_de", None) == a["ruta"] else 0
+        self._diff_de = a["ruta"]
         raiz = self.raiz()
         if a["estado"] == "?":
             salida = salida_de(["git", "-C", raiz, "diff", "--no-index", "--no-color", "--", "/dev/null", a["ruta"]])
@@ -1017,6 +1037,8 @@ class Revisor:
             info("Sin diferencias de texto.")
         buf.place_cursor(buf.get_start_iter())
         self.marcar_comentadas()
+        if posicion:
+            GLib.idle_add(lambda: self.desplazable_diff.get_vadjustment().set_value(posicion) and False)
 
     def _comentada(self, e):
         archivo, viejo, nuevo = e[0], e[1], e[2]
@@ -1041,7 +1063,7 @@ class Revisor:
         if self.archivo and self.raiz():
             ruta = Path(self.raiz()) / self.archivo
             if ruta.exists():
-                Gtk.show_uri_on_window(self.app.win, ruta.as_uri(), Gtk.get_current_event_time())
+                self.app.abrir_enlace(ruta.as_uri())  # pregunta si lo que se abre puede ejecutar algo
 
     # --- comentarios ---
     def _tecla(self, vista, ev):

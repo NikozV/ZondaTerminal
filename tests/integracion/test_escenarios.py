@@ -188,6 +188,21 @@ def test_repo_nuevo(tmp_path):
     correr("repo_nuevo.py", tmp_path, r.ruta)
 
 
+def test_mejoras(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    largo = "".join(f"línea {i}\n" for i in range(80))
+    r.commit("inicio", **{f"archivo{i:02}.txt": largo for i in range(1, 61)})
+    for i in range(1, 61):  # 60 archivos cambiados: la lista de Cambios no entra en la pantalla
+        r.escribir(f"archivo{i:02}.txt", largo.replace("línea", "renglón") if i == 40 else largo + "otra\n")
+    r.escribir("instalar.desktop", "[Desktop Entry]\nType=Application\nExec=true\n")
+    r.escribir("manual.pdf", "%PDF-1.4\n")
+    hook = r.ruta / ".git" / "hooks" / "pre-merge-commit"
+    hook.write_text("#!/bin/sh\nsleep 2\n")  # un hook lento: fusionar antes trababa la ventana todo ese rato
+    hook.chmod(0o755)
+    configurar(tmp_path, [{"nombre": "demo", "ruta": str(r.ruta), "paneles": [""]}], explorador={"visible": False, "ancho": 320})
+    correr("mejoras.py", tmp_path, r.ruta)
+
+
 def test_agentes(tmp_path):
     r = RepoDePrueba(tmp_path / "repo")
     r.commit("inicio", **{"a.txt": "a\n"})
