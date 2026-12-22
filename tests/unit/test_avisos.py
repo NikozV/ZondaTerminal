@@ -179,3 +179,14 @@ def test_el_icono_se_mueve_en_el_dock(monkeypatch):
     assert pedidos == [
         ("com.canonical.Unity.LauncherEntry", "Update", ("application://ar.zonda.Terminal.desktop", {"urgent": True}))
     ]
+
+
+def test_un_aviso_larguisimo_se_recorta(escritorio, monkeypatch, tmp_path):
+    """El mensaje de un agente puede tener miles de caracteres: el aviso del escritorio lleva los primeros 200."""
+    monkeypatch.setenv("ZONDA_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("ZONDA_AVISOS", str(tmp_path / "avisos.log"))
+    sistema.avisar("t" * 300, "x" * 5000)
+    titulo, texto = (tmp_path / "avisos.log").read_text(encoding="utf-8").rstrip("\n").split(" | ")
+    assert len(titulo) == 80 and titulo.endswith("…")
+    assert len(texto) == sistema.TOPE_AVISO and texto.endswith("…")
+    assert sistema.recortar("  corto  ") == "corto"

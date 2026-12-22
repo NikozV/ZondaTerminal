@@ -65,6 +65,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   salen rotos, y los videos y audios del vault que incrustas (`![[clase.mp4]]`) se reproducen.
 - En los temas retro, «Sesión 34 %» y los íconos de la barra de título van del color de la barra: en Turbo claro eran
   negros sobre azul y casi no se leían.
+- Un aviso del escritorio con un mensaje larguísimo de un agente se recorta a 200 caracteres: antes tapaba media
+  pantalla.
 
 ### Seguridad
 
