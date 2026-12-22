@@ -5,7 +5,7 @@ import shlex
 from zonda import cuentas
 from zonda.agentes import carpeta_pedidos, nombre_agente, pedido_agente, ruta_agente
 from zonda.colores import tono
-from zonda.git import QUE_HACE, ErrorGit, git, git_ok, rama_principal, salida_de
+from zonda.git import QUE_HACE, ErrorGit, en_conflicto, git, git_ok, rama_principal, salida_de
 from zonda.textos import plural
 from zonda.ui.explicacion import VentanaExplicacion
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
@@ -54,7 +54,7 @@ class AccionesGit:
                 if al_ok:
                     al_ok(salida)
             else:
-                conflictos = (git_ok(raiz, "diff", "--name-only", "--diff-filter=U") or "").strip()
+                conflictos = "\n".join(en_conflicto(raiz))
                 if conflictos:
                     self.p.ofrecer_resolver(raiz, conflictos, abortar, QUE_HACE.get(argv[1], "La operación"))
                 else:

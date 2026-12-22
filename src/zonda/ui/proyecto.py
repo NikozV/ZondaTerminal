@@ -11,7 +11,7 @@ from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, opciones_ag
 from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
 from zonda.divisiones import Division, deserializar, en_fila, hojas, quitar_hoja, reemplazar, serializar
-from zonda.git import ErrorGit, git, git_ok
+from zonda.git import ErrorGit, en_conflicto, git, git_ok
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
 from zonda.ui.acciones_git import AccionesGit
@@ -1021,7 +1021,7 @@ class Proyecto:
         try:
             git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", self.rama)
         except ErrorGit as e:
-            conflictos = git_ok(top, "diff", "--name-only", "--diff-filter=U") or ""
+            conflictos = "\n".join(en_conflicto(top))
             if conflictos:
                 self.padre.ofrecer_resolver(top, conflictos, ["merge", "--abort"], f"La fusión de «{self.rama}»")
                 return
@@ -1154,7 +1154,7 @@ class Proyecto:
 
         def fin_merge(ok, salida):
             if not ok:
-                conflictos = git_ok(raiz, "diff", "--name-only", "--diff-filter=U")
+                conflictos = "\n".join(en_conflicto(raiz))
                 if conflictos:
                     self.ofrecer_resolver(raiz, conflictos, ["merge", "--abort"], "El pull")
                 else:
