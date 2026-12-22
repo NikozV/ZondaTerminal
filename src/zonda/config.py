@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from zonda import BETA, SUFIJO
+from zonda.archivos import escribir_texto
 
 HOME = Path.home()
 # Las terminales de Zonda les pasan su carpeta a los hooks como ZONDA_DATOS, que solo lee el modo hook: como ZONDA_DIR,
@@ -81,9 +82,8 @@ def leer_json(ruta, defecto):
 def escribir_json(ruta, datos):
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = ruta.with_name(f".{ruta.name}.tmp")
-    tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(ruta)
+    # Con un temporal de nombre fijo (.proyectos.json.tmp), dos Zondas o dos guardados a la vez se pisaban a medio escribir
+    escribir_texto(ruta, json.dumps(datos, indent=2, ensure_ascii=False) + "\n")
 
 
 def _entrada_valida(datos):
@@ -132,11 +132,11 @@ def leer_proyectos(ruta=None):
     return proyectos, completo
 
 
-def respaldar(ruta):
-    """Una copia de un archivo de datos que no se pudo leer entero, al lado (nombre.roto-AAAAMMDD-HHMMSS). Devuelve
-    dónde quedó, o None si no se pudo copiar."""
+def respaldar(ruta, motivo="roto"):
+    """Una copia de un archivo de datos que no se pudo leer entero (o cuyo cambio no se aplicó), al lado
+    (nombre.roto-AAAAMMDD-HHMMSS). Devuelve dónde quedó, o None si no se pudo copiar."""
     ruta = Path(ruta)
-    nombre = f"{ruta.name}.roto-{time.strftime('%Y%m%d-%H%M%S')}"
+    nombre = f"{ruta.name}.{motivo}-{time.strftime('%Y%m%d-%H%M%S')}"
     try:
         datos = ruta.read_bytes()
         for n in range(1, 100):  # dos en el mismo segundo no se pisan

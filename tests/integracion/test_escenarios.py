@@ -132,6 +132,15 @@ def test_git(tmp_path):
     correr("git.py", tmp_path, r.ruta)
 
 
+def test_proyectos_a_mano(tmp_path):
+    carpetas = [tmp_path / n for n in "abcd"]
+    for c in carpetas:
+        c.mkdir()
+    a, b, c, _ = carpetas
+    configurar(tmp_path, [{"nombre": n, "ruta": str(r), "paneles": [""]} for n, r in (("uno", a), ("dos", b), ("tres", c))])
+    correr("proyectos_a_mano.py", tmp_path, *carpetas)
+
+
 @pytest.mark.parametrize("modo", ["entrada", "roto"])
 def test_proyectos_rotos(tmp_path, modo):
     a, b = tmp_path / "a", tmp_path / "b"

@@ -48,6 +48,12 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Una nota adhesiva vacía ya se puede borrar (antes «Borrar la nota» no hacía nada).
 - Al borrar una tarea cuya rama base ya no existe, «Borrar también la rama» ya no viene marcada: Zonda cuenta los
   commits que no están en ninguna otra rama y te avisa (antes los daba por fusionados y se podían perder).
+- Lo que cambias a mano en el archivo de proyectos con Zonda abierta (`zt editar`) ya no se pierde: un proyecto
+  cerrado toma el cambio al momento, y si estaba abierto Zonda te avisa y guarda una copia del archivo como lo
+  dejaste. Un `zt agregar` justo antes de que Zonda guarde tampoco se pierde.
+- Un `comandos.json` con un error ya no se reemplaza por una lista vacía: queda como está, con una copia al lado,
+  hasta que lo arregles.
+- Un error al guardar la sesión ya no apaga el guardado automático hasta reiniciar Zonda.
 
 ### Seguridad
 

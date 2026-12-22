@@ -1,5 +1,6 @@
 """La aplicación: la ventana principal, la sesión y los atajos."""
 
+import json
 import logging
 import os
 import re
@@ -69,6 +70,11 @@ from zonda.ui.uso import UsoDelPlan
 log = logging.getLogger(__name__)
 
 
+def _por_json(datos):
+    """Los datos como quedan al escribirlos y volver a leerlos (tuplas → listas), para compararlos con los del disco."""
+    return json.loads(json.dumps(datos))
+
+
 class Zonda(Gtk.Application):
     def __init__(self):
         prueba = "ZONDA_DIR" in os.environ
@@ -89,6 +95,9 @@ class Zonda(Gtk.Application):
         self.ultimo_scroll = time.time()
         self.mtime_proyectos = 0
         self.mtime_respaldado = None  # el proyectos.json roto del que ya se guardó una copia
+        # Cada proyecto como lo leyó o lo escribió Zonda por última vez: así se distingue lo que cambiaste afuera (zt,
+        # un editor) de lo que cambiaste en la app, y ninguno pisa al otro (ver _sincronizar_proyectos)
+        self.conocidos = {}
         self.sesion_sin_cargar = {}  # lo guardado de proyectos que estaban en un proyectos.json roto
         self.fuente = fuente_monoespaciada()
         self.escala = 1.0
@@ -163,6 +172,8 @@ class Zonda(Gtk.Application):
         self.sesiones, self.sesion_actual, self.elegidos, self.estilos = sesiones.desde_guardado(
             sesion.get("sesiones"), [d.get("sesion") for d in en_disco]
         )
+        self.conocidos = {d["nombre"]: d for d in en_disco}
+        self.mtime_proyectos = self._mtime(PROYECTOS)  # lo que se acaba de leer: no hay nada que sincronizar
         for datos in en_disco:
             self._cargar_proyecto(datos)
         if any(not d.get("sesion") for d in en_disco):
@@ -583,8 +594,12 @@ class Zonda(Gtk.Application):
     def _guardar_proyectos(self):
         if not leer_proyectos()[1]:
             self._respaldar_proyectos()  # lo que había y no se pudo leer no se pierde al reescribirlo
-        escribir_json(PROYECTOS, {"proyectos": [p.a_json() for p in self.proyectos]})
+        # Lo que cambió afuera desde la última vez (un zt agregar de recién) entra antes de reescribir el archivo
+        self._sincronizar_proyectos()
+        lista = [_por_json(p.a_json()) for p in self.proyectos]
+        escribir_json(PROYECTOS, {"proyectos": lista})
         self.mtime_proyectos = self._mtime(PROYECTOS)
+        self.conocidos = {d["nombre"]: d for d in lista}
 
     def _respaldar_proyectos(self):
         """Una copia del proyectos.json que no se pudo leer entero (una sola por cada versión del archivo)."""
@@ -1205,22 +1220,66 @@ class Zonda(Gtk.Application):
             log.warning("proyectos.json no se pudo leer entero: no lo sincronizo hasta que se arregle")
             return
         en_disco = {d["nombre"]: d for d in lista}
+        antes, self.conocidos = self.conocidos, dict(en_disco)
+        sin_aplicar = []
         for p in list(self.proyectos):
-            if p.nombre not in en_disco and not any(x.abierto for x in [p, *p.tareas]):
-                for x in [*p.tareas, p]:
-                    self._ocultar(x)
-                self.proyectos.remove(p)
+            datos, visto = en_disco.get(p.nombre), antes.get(p.nombre)
+            if datos == visto:
+                continue  # afuera no lo tocaron (o es uno que agregaste en Zonda y todavía no se guardó)
+            abierto = any(x.abierto for x in [p, *p.tareas])
+            if datos is None:  # lo quitaste con zt
+                if not abierto:
+                    for x in [*p.tareas, p]:
+                        self._ocultar(x)
+                    self.proyectos.remove(p)
+            elif not abierto and _por_json(p.a_json()) == visto:
+                self._recargar(p, datos)  # lo editaste a mano (zt editar) y en Zonda sigue como estaba
+            else:
+                sin_aplicar.append(p.nombre)
         actuales = {p.nombre for p in self.proyectos}
         for nombre, datos in en_disco.items():
-            if nombre not in actuales:
+            if nombre not in actuales and nombre not in antes:  # si estaba antes, lo quitaste en Zonda recién
                 p = self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
                 for x in [p, *p.tareas]:  # si estaba en un proyectos.json roto al abrir, vuelve como lo dejaste
                     if isinstance(info := self.sesion_sin_cargar.pop(x.clave, None), dict):
                         self._restaurar(x, info, abrir=False)
+        self.lista.invalidate_sort()
         self.lista.invalidate_filter()
         self.arriba.pedir()
         self._actualizar_vacio()
         self.barra_sesiones.actualizar()
+        if sin_aplicar:
+            copia = respaldar(PROYECTOS, "sin-aplicar")
+            log.warning("cambios de proyectos.json sin aplicar (%s); copia en %s", ", ".join(sin_aplicar), copia)
+            GLib.idle_add(self._avisar_sin_aplicar, sin_aplicar, copia)
+
+    def _recargar(self, p, datos):
+        """Vuelve a armar un proyecto cerrado (y sus tareas) con lo que tiene ahora proyectos.json."""
+        sesion = {x.clave: x.a_sesion() for x in [p, *p.tareas]}
+        elegido = self.seleccionado() in [p, *p.tareas]
+        lugar = self.proyectos.index(p)
+        for x in [*p.tareas, p]:
+            self._ocultar(x)
+        self.proyectos.remove(p)
+        nuevo = self._cargar_proyecto(datos)
+        self.proyectos.remove(nuevo)
+        self.proyectos.insert(lugar, nuevo)
+        for x in [nuevo, *nuevo.tareas]:
+            if isinstance(info := sesion.get(x.clave), dict):
+                self._restaurar(x, info, abrir=False)
+            x.actualizar_git()
+        if elegido:
+            self.lista.select_row(nuevo.fila)
+
+    def _avisar_sin_aplicar(self, nombres, copia):
+        cuales = ", ".join(f"«{n}»" for n in nombres)
+        donde = f" Guardé el archivo como lo dejaste en {copia}." if copia else ""
+        self.aviso(
+            "No apliqué lo que cambiaste en proyectos.json",
+            f"{cuales} {'estaba abierto' if len(nombres) == 1 else 'estaban abiertos'} (o también lo cambiaste en Zonda), "
+            f"así que sigue como lo tiene Zonda.{donde} Ciérralo y vuelve a hacer el cambio.",
+        )
+        return False
 
     @staticmethod
     def _mtime(ruta):
@@ -1617,7 +1676,10 @@ class Zonda(Gtk.Application):
 
     def _autoguardar(self):
         if not self.saliendo:
-            self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+            try:
+                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+            except Exception:  # un error (disco lleno, un panel raro) apagaba este reloj: no se guardaba más hasta reiniciar
+                log.exception("error al guardar la sesión")
         return True
 
     def _cada_segundo(self):
