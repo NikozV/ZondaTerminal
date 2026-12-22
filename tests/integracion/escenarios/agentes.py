@@ -104,12 +104,25 @@ def pasos(e):
     e.esperar(lambda: ("gemini", "listo") in transiciones, "termina el turno")
     e.verificar(transiciones[:2] == [("gemini", "trabajando"), ("gemini", "listo")], "trabajando → listo", transiciones)
     transiciones.clear()
+
+    def avisos():
+        ruta = os.environ["ZONDA_AVISOS"]
+        return open(ruta, encoding="utf-8").read().splitlines() if os.path.exists(ruta) else []
+
+    antes = len(avisos())
     gm.term.feed_child(b"PERMISO para tocar\r")
     e.esperar(lambda: gm.estado == "atencion", "pide permiso")
     e.verificar("necesita tu permiso" in p.lbl_estado.get_text(), "la fila del proyecto lo avisa", p.lbl_estado.get_text())
-    avisos = open(os.environ["ZONDA_AVISOS"], encoding="utf-8").read() if os.path.exists(os.environ["ZONDA_AVISOS"]) else ""
+    e.bombear(1.5)  # que lleguen las dos señales: el hook (en el reloj de cada segundo) y el título (al instante)
+    # El aviso lo arma la que llega primero: el hook trae su texto, el título no. La otra ya no avisa (el estado es el
+    # mismo). Las dos están bien; lo que importa es que sea uno solo, y que quede en las pruebas, no en tu escritorio.
+    nuevos = [a.split(" | ")[:2] for a in avisos()[antes:]]
     e.verificar(
-        "demo | Gemini necesita tu permiso" in avisos, "el aviso del escritorio queda en las pruebas, no en el tuyo", avisos
+        len(nuevos) == 1
+        and nuevos[0][0] == "demo"
+        and nuevos[0][1] in ("Gemini necesita tu permiso", "Gemini quiere ejecutar: touch x"),
+        "un solo aviso del escritorio, y queda en las pruebas, no en el tuyo",
+        nuevos,
     )
     gm.term.feed_child(b"s\r")
     e.esperar(lambda: gm.estado == "listo", "sigue después del permiso")
