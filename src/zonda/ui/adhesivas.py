@@ -352,7 +352,8 @@ class ColumnaAdhesivas:
         self._cambio()
 
     def borrar(self, nota):
-        self.borrada = (nota, self.tablero.borrar(nota)) if nota.texto.strip() else None  # una vacía no se extraña
+        lugar = self.tablero.borrar(nota)
+        self.borrada = (nota, lugar) if nota.texto.strip() else None  # una vacía se borra igual, sin ofrecer deshacer
         self._mostrar_deshacer(self.borrada is not None)
         self._cambio()
 
