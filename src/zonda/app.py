@@ -55,6 +55,7 @@ from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte, primario
 from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.orden import OrdenConMouse
+from zonda.ui.panel import rematar_al_salir
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
 from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
@@ -1780,12 +1781,18 @@ class Zonda(Gtk.Application):
         self.adhesivas.al_salir()
         self.guardar(pantallas=True)
         self.saliendo = True
+        cerrados = []
         for p in self.todos():
             for panel in p.paneles:
                 try:
-                    panel.matar()
+                    if cerrado := panel.matar():
+                        cerrados.append(cerrado)
                 except Exception:  # un panel que no se deja cerrar no puede impedir que Zonda se cierre
                     log.exception("no pude cerrar el panel %s al salir", panel.id)
+        try:
+            rematar_al_salir(cerrados)
+        except Exception:
+            log.exception("no pude rematar lo que quedó de los paneles")
         self.quit()
 
     def _al_cerrar_ventana(self, *_):
