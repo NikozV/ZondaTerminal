@@ -32,6 +32,9 @@ from zonda.notas.texto import (
 )
 from zonda.textos import URL
 
+TOPE_INCRUSTADAS = 100  # notas incrustadas (![[otra]]) en una nota, contando las de adentro
+TOPE_CITAS = 30  # citas una dentro de otra
+
 
 class Markdown:
     """Pasa una nota de Obsidian a HTML: propiedades, callouts, tareas, tablas, [[enlaces]], embebidos, mermaid…"""
@@ -44,6 +47,9 @@ class Markdown:
         self.slugs = {}
         self.usa_mermaid = self.usa_codigo = False
         self.titulos = []  # (nivel, texto, id) de los títulos de la nota, para el esquema
+        self.incrustadas = 0  # en la de arriba: cuántas notas se incrustaron en total (ver _incrustar)
+        self.segundos_regex = 0.0  # en la de arriba: lo que llevan las expresiones regulares de Dataview
+        self.prof_cita = 0
 
     # --- bloques ---
     def documento(self, texto):
@@ -195,6 +201,15 @@ class Markdown:
         )
 
     def _cita(self, dentro):
+        if self.prof_cita >= TOPE_CITAS:  # «> > > …» cientos de veces: sin tope, Python se queda sin pila
+            return "<blockquote>" + "<br>".join(_esc(x[1]) for x in dentro) + "</blockquote>"
+        self.prof_cita += 1
+        try:
+            return self._armar_cita(dentro)
+        finally:
+            self.prof_cita -= 1
+
+    def _armar_cita(self, dentro):
         m = re.match(r"^ *\[!([\w-]+)\]([+-]?) *(.*)$", dentro[0][1])
         if not m:
             return "<blockquote>" + self.bloques(dentro) + "</blockquote>"
@@ -373,13 +388,15 @@ class Markdown:
         s = re.sub(r"\[\^([^\]\s]+)\]", lambda m: guardar(f'<sup class="pie">[{_esc(m.group(1))}]</sup>'), s)
         s = re.sub(r"<(/?)([A-Za-z][A-Za-z0-9]*)((?:\s[^<>]*)?)/?>", etiqueta, s)
         s = re.sub(r"&(?!#?[A-Za-z0-9]+;)", "&amp;", s).replace("<", "&lt;").replace(">", "&gt;")
-        s = re.sub(r"\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*", r"<strong><em>\1</em></strong>", s)
-        s = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<strong>\1</strong>", s)
-        s = re.sub(r"(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)", r"<strong>\1</strong>", s)
-        s = re.sub(r"(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])", r"<em>\1</em>", s)
-        s = re.sub(r"(?<!\w)_(?=[^\s_])(.+?)(?<=[^\s_])_(?!\w)", r"<em>\1</em>", s)
-        s = re.sub(r"~~(?=\S)(.+?)(?<=\S)~~", r"<del>\1</del>", s)
-        s = re.sub(r"==(?=\S)(.+?)(?<=\S)==", r"<mark>\1</mark>", s)
+        # Lo de adentro no cruza otro delimitador igual: con .+? cada ** sin cerrar recorría el resto del párrafo, y una
+        # nota con muchos (100 KB) tardaba decenas de segundos con la ventana trabada.
+        s = re.sub(r"\*\*\*(?=\S)((?:[^*]|\*(?!\*\*))+?)(?<=\S)\*\*\*", r"<strong><em>\1</em></strong>", s)
+        s = re.sub(r"\*\*(?=\S)((?:[^*]|\*(?!\*))+?)(?<=\S)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<!\w)__(?=\S)((?:[^_]|_(?!_)|(?<=\w)__(?=\w))+?)(?<=\S)__(?!\w)", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<![\w*])\*(?=[^\s*])((?:[^*]|(?<=\s)\*(?=\s))+?)(?<=[^\s*])\*(?![\w*])", r"<em>\1</em>", s)
+        s = re.sub(r"(?<!\w)_(?=[^\s_])((?:[^_]|(?<=\w)_(?=\w))+?)(?<=[^\s_])_(?!\w)", r"<em>\1</em>", s)
+        s = re.sub(r"~~(?=\S)((?:[^~]|~(?!~))+?)(?<=\S)~~", r"<del>\1</del>", s)
+        s = re.sub(r"==(?=\S)((?:[^=]|=(?!=))+?)(?<=\S)==", r"<mark>\1</mark>", s)
         s = RE_TAG.sub(lambda m: f'<a class="tag" href="{_attr("orq:tag?" + urlencode({"t": m.group(1)}))}">#{m.group(1)}</a>', s)
         for _ in range(6):
             if "\x00" not in s:
@@ -449,8 +466,11 @@ class Markdown:
                 return f'<audio src="{uri}" controls></audio>'
             return f'<a class="adjunto" href="{uri}">📎 {_esc(os.path.basename(adjunto))}</a>'
         rel = self.b.i.resolver(nombre, self.rel) if nombre else self.rel
-        if not bloque or not rel or self.prof >= 2 or rel == self.rel and not ancla:
+        # Hasta dos niveles y cien en total: una nota con mil ![[otra]], que a su vez tiene mil, se dibujaba un millón
+        # de veces con la ventana trabada
+        if not bloque or not rel or self.prof >= 2 or rel == self.rel and not ancla or self.tope.incrustadas >= TOPE_INCRUSTADAS:
             return self._wikilink(cuerpo)
+        self.tope.incrustadas += 1
         try:
             lineas = lineas_md(leer_texto(self.b.ruta(rel)))
         except OSError:

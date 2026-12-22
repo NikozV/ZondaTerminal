@@ -35,6 +35,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   error de git). «Nueva tarea» ahí te explica que primero hace falta ese commit.
 - Una tarea creada con HEAD separado sale de una rama, y una vieja que quedó con base «HEAD» ya no se fusiona en un
   commit suelto: antes, al fusionarla y borrarla, el trabajo quedaba fuera de toda rama.
+- Una nota hecha para trabar Zonda ya no la traba (ni al volver a abrirla): muchos `**` sin cerrar, citas `>` una
+  dentro de otra, miles de notas incrustadas o una expresión regular de Dataview como `(a+)+`. Las expresiones que
+  pueden tardar para siempre no se corren y la consulta dice por qué.
 
 ## 0.19.0 · 2026-12-18
 

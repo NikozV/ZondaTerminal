@@ -1,4 +1,5 @@
 import re
+import time
 
 import pytest
 
@@ -64,3 +65,82 @@ def test_frontmatter_y_secciones():
     props, inicio = frontmatter(lineas)
     assert dict(props) == {"tipo": "nota", "tags": ["a", "b"]} and inicio == 4  # en orden, como en el archivo
     assert [t for _, t in seccion(lineas, "Parte")] == ["## Parte", "adentro"]  # hasta el próximo título igual
+
+
+def vault_con(tmp_path, **notas):
+    for nombre, texto in notas.items():
+        (tmp_path / f"{nombre}.md").write_text(texto)
+    b = Boveda(str(tmp_path))
+    b.i = b.escanear()
+    return b
+
+
+def dibujar(b, nombre):
+    inicio = time.monotonic()
+    html = Markdown(b, f"{nombre}.md").documento(leer_texto(b.ruta(f"{nombre}.md")))
+    return html, time.monotonic() - inicio
+
+
+def test_enfasis_como_siempre():
+    md = Markdown(None, "n.md")
+    casos = {
+        "**negrita** y *cursiva* y ***dos***": "<strong>negrita</strong> y <em>cursiva</em> y <strong><em>dos</em></strong>",
+        "_cursiva con snake_case adentro_ y snake_case_suelto": "<em>cursiva con snake_case adentro</em> y snake_case_suelto",
+        "*a * b* y 2 * 3 * 4": "<em>a * b</em> y 2 * 3 * 4",
+        "__a__b__ y **a*b**": "<strong>a__b</strong> y <strong>a*b</strong>",
+        "~~tachado~~ ==resaltado== y x == y": "<del>tachado</del> <mark>resaltado</mark> y x == y",
+        "**a **b**": "**a <strong>b</strong>",  # como CommonMark: cierra con el más cercano
+    }
+    for texto, html in casos.items():
+        assert md.inline(texto) == html, texto
+
+
+def test_una_nota_hecha_para_trabar_no_traba(tmp_path):
+    """Cada ** sin cerrar recorría el resto del párrafo: 100 KB así tardaban decenas de segundos con la ventana trabada."""
+    largo = 100_000
+    b = vault_con(
+        tmp_path,
+        negritas="**a " * (largo // 4),
+        cursivas="*a " * (largo // 3) + "\n\n" + "_a " * (largo // 3) + "\n\n" + "__a__a" * (largo // 6),
+        otras="~~a " * (largo // 4) + "\n\n" + "==a " * (largo // 4) + "\n\n" + "*a * " * (largo // 5),
+        citas="> " * 2000 + "fondo",
+    )
+    for nombre in ("negritas", "cursivas", "otras", "citas"):
+        html, segundos = dibujar(b, nombre)
+        assert segundos < 2, (nombre, segundos)
+    assert "fondo" in dibujar(b, "citas")[0]  # mil citas una dentro de otra: sin quedarse sin pila
+
+
+def test_incrustar_tiene_tope(tmp_path):
+    """Mil ![[b]] que a su vez tienen mil ![[c]] eran un millón de notas dibujadas."""
+    b = vault_con(tmp_path, a="![[b]]\n" * 1000, b="![[c]]\n" * 1000, c="hola")
+    html, segundos = dibujar(b, "a")
+    assert segundos < 3, segundos
+    assert html.count('class="incrustada"') <= 100
+
+
+def test_dataview_no_corre_expresiones_que_cuelgan(tmp_path):
+    from zonda.notas import dataview
+
+    def consulta(*exprs):
+        return "".join(f"```dataview\nLIST WHERE {e}\n```\n" for e in exprs)
+
+    b = vault_con(
+        tmp_path,
+        anidada=consulta('regextest("^(a+)+$", "' + "a" * 40 + '!")'),
+        opciones=consulta('regextest("^(a|aa)+$", "' + "a" * 40 + '!")'),
+        muchas=consulta(*['regextest(".*.*!", "' + "a" * 1000 + '")'] * 30),
+        buena=consulta('regexmatch("^\\\\d+-\\\\d+$", file.name)'),
+        **{"12-34": "x"},
+    )
+    html, segundos = dibujar(b, "anidada")
+    assert "puede tardar demasiado" in html and "(a+)+" in html and segundos < 1
+    html, segundos = dibujar(b, "opciones")
+    assert "puede tardar demasiado" in html and segundos < 1
+    html, segundos = dibujar(b, "muchas")
+    assert "ya tardaron demasiado" in html and segundos < dataview.TOPE_SEGUNDOS_REGEX + 2
+    html, _ = dibujar(b, "buena")
+    assert "dv-error" not in html and "12-34" in html  # las de siempre andan
+    with pytest.raises(dataview.ErrorDataview):
+        dataview.regex_segura("(a" * 300)
+    assert dataview.regex_segura(r"^\d{4}-\d{2}-\d{2}$")[1] == 1000
