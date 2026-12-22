@@ -68,6 +68,7 @@ class Proyecto:
         self.raiz = None  # árbol de divisiones con los paneles abiertos
         self.disposicion_guardada = None
         self.zoom = None  # panel maximizado (Ctrl+Shift+X)
+        self.zoom_guardado = None  # el id del que estaba maximizado al cerrarlo, para que vuelva así
         self.color = datos.get("color")
         # La sesión (sesiones.py) es del proyecto: sus tareas van con él. None: la app le da la sesión abierta.
         self.sesion = datos.get("sesion") if not padre and sesiones.valida(datos.get("sesion")) else None
@@ -367,7 +368,7 @@ class Proyecto:
         self.contenido = Gtk.Stack(hhomogeneous=False)
         self.area = Gtk.Box()
         cerrado = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-        msg = Gtk.Label(label="Cerrado.\nAl abrirlo vuelve todo como lo dejaste.", justify=Gtk.Justification.CENTER)
+        msg = self.msg_cerrado = Gtk.Label(justify=Gtk.Justification.CENTER)
         msg.get_style_context().add_class("vacio")
         abrir = Gtk.Button(label="Abrir")
         abrir.get_style_context().add_class("suggested-action")
@@ -814,10 +815,10 @@ class Proyecto:
     def abrir(self, paneles=None):
         if self.abierto:
             return
-        disposicion = None
+        disposicion, maximizado = None, None
         if paneles is None:
             if self.guardados:
-                paneles, disposicion = self.guardados, self.disposicion_guardada
+                paneles, disposicion, maximizado = self.guardados, self.disposicion_guardada, self.zoom_guardado
             else:
                 paneles = self._desde_plantilla()
         creados = [Panel(self, d) for d in paneles] or [Panel(self, {"cmd": ""})]
@@ -829,9 +830,11 @@ class Proyecto:
             raiz = Division("h", raiz, en_fila(list(por_id.values())), 0.66)
         self.raiz = raiz
         self.paneles = hojas(raiz)
-        self.zoom = None
+        self.zoom = next((p for p in self.paneles if p.id == maximizado), None) if len(self.paneles) > 1 else None
         self.abierto = True
         self.reconstruir()
+        if self.zoom:
+            self.zoom.actualizar_cabecera()
         self.contenido.set_visible_child_name("abierto")
         for p in self.paneles:
             self.app.encolar_arranque(p)
@@ -869,13 +872,14 @@ class Proyecto:
             p.guardar_pantalla(forzar=True)
         self.guardados = [p.a_dict() for p in self.paneles]
         self.disposicion_guardada = serializar(self.raiz)
+        self.zoom_guardado = self.zoom.id if self.zoom else None
         for p in self.paneles:
             p.destruir()
         self.paneles = []
         self.raiz = self.zoom = None
         self.abierto = False
         self.actividad = self.no_visto = False
-        self.contenido.set_visible_child_name("cerrado")
+        self.mostrar_cerrado()
         self.refrescar_fila()
         self.app.sesion_cambiada()
         return True
@@ -920,6 +924,15 @@ class Proyecto:
     def dividir(self, panel, orientacion, cmd=""):
         return self.agregar_panel(cmd, orientacion, junto_a=panel)
 
+    def mostrar_cerrado(self):
+        """La página de cerrado, diciendo qué pasa al abrirlo: si cerraste sus terminales una por una no queda nada
+        guardado, y antes prometía «vuelve todo como lo dejaste» y volvía lo de un proyecto nuevo."""
+        if self.guardados:
+            self.msg_cerrado.set_text("Cerrado.\nAl abrirlo vuelve todo como lo dejaste.")
+        else:
+            self.msg_cerrado.set_text("Cerrado, sin terminales.\nAl abrirlo arranca como la primera vez.")
+        self.contenido.set_visible_child_name("cerrado")
+
     def cerrar_panel(self, panel):
         if panel not in self.paneles:
             return
@@ -938,9 +951,9 @@ class Proyecto:
             archivo.unlink(missing_ok=True)
         if not self.paneles:
             self.guardados = []
-            self.disposicion_guardada = None
+            self.disposicion_guardada = self.zoom_guardado = None
             self.abierto = False
-            self.contenido.set_visible_child_name("cerrado")
+            self.mostrar_cerrado()
         else:
             self.reconstruir()
             if self.ultimo_foco is panel:
@@ -1513,6 +1526,7 @@ class Proyecto:
             "abierto": self.abierto,
             "paneles": paneles,
             "disposicion": disposicion,
+            "maximizado": (self.zoom.id if self.zoom else None) if self.abierto else self.zoom_guardado,
             "vista": "terminales" if self.vistas.get_visible_child_name() == "commit" else self.vistas.get_visible_child_name(),
             "comentarios": self.comentarios,
             "archivo": self.visor.ruta if self.visor and self.visor.ruta else None,

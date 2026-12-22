@@ -77,6 +77,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   igual busca) y la × queda a la vista.
 - Buscar en una terminal que quedó detrás de otra maximizada ya no cierra Zonda de golpe: la búsqueda maximiza la
   terminal donde buscas.
+- Si cierras una por una todas las terminales de un proyecto, el cartel ya no promete que vuelve todo como lo dejaste:
+  dice que arranca como la primera vez.
+- La terminal que tenías maximizada vuelve maximizada al reabrir Zonda (y al volver a abrir el proyecto).
 
 ### Seguridad
 

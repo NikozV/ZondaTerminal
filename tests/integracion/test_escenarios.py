@@ -141,6 +141,18 @@ def test_barra_angosta(tmp_path):
     correr("barra_angosta.py", tmp_path)
 
 
+def test_leves(tmp_path):
+    uno, otros = tmp_path / "uno", tmp_path / "otros"
+    uno.mkdir()
+    otros.mkdir()
+    proyectos = [{"nombre": "uno", "ruta": str(uno), "paneles": ["", ""]}]
+    proyectos += [{"nombre": f"p{i:02}", "ruta": str(otros), "paneles": [""]} for i in range(1, 41)]
+    configurar(tmp_path, proyectos, ancho=1000, alto=600)
+    correr("leves.py", tmp_path, "1")
+    (REPO / "tests" / "salida" / "leves.txt").replace(REPO / "tests" / "salida" / "leves-1.txt")  # la segunda vuelta la pisa
+    correr("leves.py", tmp_path, "2")
+
+
 def test_proyectos_a_mano(tmp_path):
     carpetas = [tmp_path / n for n in "abcd"]
     for c in carpetas:

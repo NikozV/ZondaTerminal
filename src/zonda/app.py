@@ -568,7 +568,10 @@ class Zonda(Gtk.Application):
         self.paginas.add_named(p.pagina, f"p:{p.clave}")
         p.fila.show_all()
         p.pagina.show_all()
-        p.contenido.set_visible_child_name("abierto" if p.abierto else "cerrado")
+        if p.abierto:
+            p.contenido.set_visible_child_name("abierto")
+        else:
+            p.mostrar_cerrado()
         p.refrescar_fila()
         p.aplicar_tema()
         self.arriba.pedir()
@@ -627,6 +630,7 @@ class Zonda(Gtk.Application):
         """Lo que guardó la sesión de un proyecto: sus paneles, cómo estaban y, si abrir, si estaba abierto."""
         p.guardados = info.get("paneles", [])
         p.disposicion_guardada = info.get("disposicion")  # sesiones viejas no la tienen: van lado a lado
+        p.zoom_guardado = info.get("maximizado")
         p.comentarios = info.get("comentarios", [])
         p.actualizar_titulo_cambios()
         if abrir and info.get("abierto"):
