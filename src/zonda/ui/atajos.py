@@ -38,6 +38,22 @@ def _tabla():
     return {leer(en_mac): leer(en_linux) for en_linux, en_mac in ATAJOS_MAC.items()}
 
 
+# Con Cmd, estas van por líneas, como en iTerm: al principio (Ctrl+A), al final (Ctrl+E) y borrar hasta el principio
+# (Ctrl+U). Las entienden zsh, bash y los agentes.
+_POR_LINEA = {Gdk.KEY_Left: b"\x01", Gdk.KEY_Right: b"\x05", Gdk.KEY_BackSpace: b"\x15"}
+
+
+def solo_cmd(estado):
+    """¿Está apretada Cmd, y ninguna otra?"""
+    todas = Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK | primario()
+    return estado & todas == primario()
+
+
+def por_linea(estado, tecla):
+    """Lo que hay que mandarle a la terminal por ⌘←, ⌘→ o ⌘Borrar, o None."""
+    return _POR_LINEA.get(tecla) if solo_cmd(estado) else None
+
+
 def en_linux(estado, tecla):
     """Lo que apretaste en Mac, como (modificadores, tecla) de Linux, o None si no es un atajo de Zonda.
 

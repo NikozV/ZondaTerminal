@@ -43,7 +43,8 @@ fíjate en esto:
 - [ ] Se abre la ventana y las terminales andan (`ls`, `git status`, `vim`, `htop`).
 - [ ] **Acentos y ñ**: escribe `canción`, `año`, `¿qué?` en una terminal (si hay un problema en Mac, es acá).
 - [ ] **Atajos con Cmd**, como en iTerm: ⌘T nueva terminal, ⌘D y ⇧⌘D dividir, ⌘W cerrar, ⌘C / ⌘V copiar y pegar en
-      la terminal. Ctrl+C sigue cortando un comando. La lista completa está en ☰ → Atajos de teclado.
+      la terminal. ⌘K la limpia, y ⌘← / ⌘→ van al principio y al final de la línea. Ctrl+C sigue cortando un comando.
+      La lista completa está en ☰ → Atajos de teclado.
 - [ ] El título de cada terminal sigue la carpeta cuando haces `cd`.
 - [ ] Un agente (Claude Code, Codex o Gemini) abre en su panel y avisa cuando termina.
 - [ ] Llegan los avisos del escritorio.

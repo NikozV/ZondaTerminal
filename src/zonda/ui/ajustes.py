@@ -15,7 +15,7 @@ from zonda import BETA, NOMBRE, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, OPCIONES
-from zonda.plataforma import teclas
+from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, primario
@@ -102,6 +102,16 @@ ATAJOS = (
         ),
     ),
 )
+
+
+# Los que solo hay en Mac, en el grupo que les toca
+ATAJOS_SOLO_MAC = {
+    "Paneles y terminales": (
+        ("⌘K", "Limpiar la terminal"),
+        ("⌘← / ⌘→", "Ir al principio / al final de la línea"),
+        ("⌘Borrar", "Borrar hasta el principio de la línea"),
+    ),
+}
 
 
 def normal(texto):
@@ -748,7 +758,7 @@ class VentanaAjustes:
     def _atajos(self, p):
         for titulo, atajos in ATAJOS:
             filas = []
-            for atajo, que in atajos:
+            for atajo, que in atajos + (ATAJOS_SOLO_MAC.get(titulo, ()) if ES_MAC else ()):
                 fila = self._fila(que, None, self._etiqueta(teclas(atajo), "teclas"))
                 fila.texto = normal(f"{que} {teclas(atajo)}")
                 filas.append(fila)

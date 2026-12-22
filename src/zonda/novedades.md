@@ -21,6 +21,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   los botones del proyecto y tu sesión en una barra de íconos a la izquierda (con un punto si algo te espera en otra
   sesión). Se aplica al momento, y se vuelve a la lista de siempre igual de fácil.
 - **Zonda en Mac, en prueba**: con los atajos de iTerm (`⌘T` abre una terminal, `⌘D` divide, `⌘W` cierra) y su lugar en Aplicaciones. Cómo instalarla y qué falta está en `MAC.md`, en el repositorio.
+- En Mac, `⌘K` limpia la terminal, `⌘←` y `⌘→` van al principio y al final de la línea, y `⌘Borrar` borra hasta el principio. Las combinaciones con ⌘ que Zonda no usa ya no le mandan nada a la terminal.
 
 ### Arreglos
 

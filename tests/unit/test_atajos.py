@@ -38,6 +38,23 @@ def test_cada_atajo_es_el_suyo_de_linux(estado, tecla, en_linux):
 
 
 @pytest.mark.parametrize(
+    ("estado", "tecla", "codigo"),
+    [
+        (CMD, "Left", b"\x01"),
+        (CMD, "Right", b"\x05"),
+        (CMD, "BackSpace", b"\x15"),
+        (CMD, "s", None),
+        (CMD | SHIFT, "Left", None),
+        (CMD | OPCION, "Left", None),  # cambia de panel
+        (OPCION, "Left", None),
+        (0, "Left", None),
+    ],
+)
+def test_cmd_va_por_lineas(estado, tecla, codigo):
+    assert atajos.por_linea(estado, Gdk.keyval_from_name(tecla)) == codigo
+
+
+@pytest.mark.parametrize(
     ("estado", "tecla"),
     [
         (CONTROL, "c"),  # corta un comando
