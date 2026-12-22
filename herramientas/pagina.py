@@ -54,8 +54,12 @@ def novedades_de(numero):
     titulo, lineas = seccion.grupos[0]
     negrita = re.match(r"\*\*(.+?)[.:]?\*\*", lineas[0])
     if titulo == "Nuevo" and negrita:
-        # Solo la primera letra va en minúscula: «Varias cuentas de Codex» → «varias cuentas de Codex», no «codex»
-        destacado = f"Nuevo en la {numero}: {negrita.group(1)[:1].lower()}{negrita.group(1)[1:]}"
+        nombre = negrita.group(1)
+        # En una frase, solo la primera letra va en minúscula: «Varias cuentas de Codex» → «varias cuentas de Codex», no
+        # «codex». Una palabra sola es el nombre de algo de Zonda («Ajustes») y queda como está.
+        if " " in nombre:
+            nombre = nombre[:1].lower() + nombre[1:]
+        destacado = f"Nuevo en la {numero}: {nombre}"
     else:
         destacado = f"Lo nuevo de la {numero}"
     return seccion.fecha, "\n".join(partes), html.escape(destacado)
