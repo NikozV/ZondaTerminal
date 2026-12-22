@@ -1,7 +1,7 @@
 # Zonda en Mac (en prueba)
 
-Esta rama (`feature/mac`) adapta Zonda para que ande en Mac además de Linux. Todavía no se probó en un Mac:
-para eso es esta guía. Lleva unos 15 minutos.
+Zonda anda en Mac además de Linux, y todavía está en prueba: se usó en un Mac con Intel, y falta probarla en uno con
+chip Apple. Para eso es esta guía. Lleva unos 15 minutos.
 
 **Qué hace falta:** un Mac con chip Apple (M1 en adelante) y [Homebrew](https://brew.sh). En los Mac con Intel
 Homebrew ya no trae GTK listo para usar: habría que compilarlo, y tarda mucho.
@@ -12,10 +12,10 @@ Homebrew ya no trae GTK listo para usar: habría que compilarlo, y tarda mucho.
 brew install gtk+3 vte3 pygobject3 adwaita-icon-theme librsvg git
 ```
 
-## 2. Bajar esta rama
+## 2. Bajar Zonda
 
 ```bash
-git clone -b feature/mac https://github.com/NikozV/ZondaTerminal.git
+git clone -b develop https://github.com/NikozV/ZondaTerminal.git
 cd ZondaTerminal
 ```
 
@@ -55,7 +55,9 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 
 ## Lo que ya se sabe
 
-- **Se ve como una app de Linux.** El menú va dentro de la ventana, no en la barra de arriba de macOS.
+- **En la terminal, los acentos que se hacen con Option no salen** (⌥e e da «e»). En los campos de texto sí.
+- **Se ve como una app de Linux.** El menú va dentro de la ventana, no en la barra de arriba de macOS, y los botones de
+  la ventana están a la derecha.
 - **En el Dock puede aparecer como «Python»** con el ícono de Python: es lo que corre por dentro.
 - **Las notas no se ven con formato.** WebKitGTK no existe para Mac; se pueden leer y editar como texto.
 

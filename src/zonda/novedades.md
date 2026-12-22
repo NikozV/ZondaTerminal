@@ -20,6 +20,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   en una tira arriba, como pestañas (la elegida, con una raya de su color, y cada una con su aviso al lado del nombre), y
   los botones del proyecto y tu sesión en una barra de íconos a la izquierda (con un punto si algo te espera en otra
   sesión). Se aplica al momento, y se vuelve a la lista de siempre igual de fácil.
+- **Zonda en Mac, en prueba**: con los atajos de iTerm (`⌘T` abre una terminal, `⌘D` divide, `⌘W` cierra) y su lugar en Aplicaciones. Cómo instalarla y qué falta está en `MAC.md`, en el repositorio.
 
 ### Arreglos
 
