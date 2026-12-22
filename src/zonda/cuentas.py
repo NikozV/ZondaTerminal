@@ -4,7 +4,7 @@ Cada agente guarda su login, sus ajustes y sus conversaciones en una carpeta, y 
 Claude Code con CLAUDE_CONFIG_DIR (por defecto ~/.claude), Codex con CODEX_HOME (~/.codex) y Gemini CLI con
 GEMINI_CLI_HOME (hace de carpeta personal: Gemini guarda lo suyo en un .gemini adentro). Con una carpeta por cuenta,
 cada una tiene su propio login y su propia suscripción. Se configuran en cuentas.json, dentro de la carpeta de datos
-de Zonda:
+de Zonda, que se escribe desde ☰ → Ajustes → Agentes (o a mano):
 
   {"version": 1, "cuentas": [
     {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"},
@@ -15,13 +15,17 @@ todo sigue como siempre: cada agente usa su carpeta de siempre. En la lista de a
 la de siempre; cada cuenta suma una opción con su nombre, debajo de su agente.
 """
 
+import json
 import logging
 import os
 import re
+import unicodedata
 from pathlib import Path
 
 from zonda import config
+from zonda.archivos import escribir_texto
 from zonda.config import NOMBRE_VALIDO, leer_json
+from zonda.textos import bonita
 
 log = logging.getLogger(__name__)
 
@@ -119,9 +123,83 @@ def corto(ident, cuentas=None, agente=None):
     completo = nombre(ident, cuentas, agente)
     if not completo:
         return None
-    sin_agente = re.sub(r"^\s*(claude(\s+code)?|codex(\s+cli)?|gemini(\s+cli)?)\b", "", completo, flags=re.IGNORECASE)
-    resto = sin_agente.strip(" -–—:·|/()") or ident
+    resto = _sin_agente(completo) or ident
     return resto if len(resto) <= 12 else resto[:11].rstrip() + "…"
+
+
+def _sin_agente(texto):
+    """«Claude - Personal» → «Personal»."""
+    sin_agente = re.sub(r"^\s*(claude(\s+code)?|codex(\s+cli)?|gemini(\s+cli)?)\b", "", texto, flags=re.IGNORECASE)
+    return sin_agente.strip(" -–—:·|/()")
+
+
+def _slug(texto):
+    """«Mi Trabajo (2)» → «mi-trabajo-2»: sin tildes, en minúsculas y solo con lo que vale en un id o una carpeta."""
+    sin_tildes = "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9._]+", "-", sin_tildes.lower()).strip("-.")
+
+
+def nuevo_id(nombre, ocupados):
+    """Un id para una cuenta nueva, a partir de su nombre y que no esté en `ocupados`: «Claude - Personal» →
+    «claude-personal» (o «claude-personal-2» si ya está)."""
+    base = _slug(nombre) or "cuenta"
+    ident, n = base, 2
+    while ident in ocupados:
+        ident, n = f"{base}-{n}", n + 1
+    return ident
+
+
+def carpeta_sugerida(agente, nombre):
+    """La carpeta que se propone para una cuenta nueva: «Claude - Personal» → ~/.claude-personal."""
+    resto = _slug(_sin_agente(nombre or ""))
+    return f"~/.{agente}-{resto or 'otra'}"
+
+
+def problema(nombre, agente, carpeta, cuentas, ident=None):
+    """Qué le falta a una cuenta para guardarse (un texto para mostrar), o None si está bien. `ident` es el de la
+    cuenta que estás editando (su propia carpeta no cuenta como repetida)."""
+    if not nombre.strip():
+        return "Ponle un nombre."
+    if agente not in VARIABLES:
+        return "Elige su agente."
+    if not carpeta.strip():
+        return "Elige su carpeta."
+    ruta = os.path.normpath(os.path.expanduser(carpeta.strip()))
+    if not os.path.isabs(ruta):
+        return "La carpeta tiene que ser una ruta completa, como ~/.claude-personal."
+    if os.path.exists(ruta) and not os.path.isdir(ruta):
+        return "Eso es un archivo, no una carpeta."
+    otra = next((c for c in cuentas if c["id"] != ident and c["agente"] == agente and c["dir"] == ruta), None)
+    if otra:
+        return f"Esa carpeta ya es de la cuenta «{otra['nombre']}»."
+    return None
+
+
+def armar(nombre, agente, carpeta, ident):
+    """Una cuenta lista para guardar (ya validada con problema())."""
+    return {"id": ident, "nombre": nombre.strip(), "dir": os.path.normpath(os.path.expanduser(carpeta.strip())), "agente": agente}
+
+
+def guardar(lista, archivo=None):
+    """Escribe cuentas.json con esas cuentas, en ese orden. Lo que el archivo tenía mal escrito (o repetido) se
+    conserva al final, tal cual: cargar() lo salta, pero es tuyo y quizás lo estabas arreglando. Si el archivo está
+    roto (no se puede leer), no se pisa: ValueError, para que lo arregles a mano."""
+    ruta = Path(archivo or ARCHIVO)
+    otras = []
+    if ruta.exists():
+        datos = leer_json(ruta, None)
+        if not isinstance(datos, dict) or not isinstance(datos.get("cuentas"), list):
+            raise ValueError(f"{bonita(ruta)} está mal escrito: arréglalo a mano (o bórralo) y vuelve a intentar.")
+        vistas = set()
+        for c in datos["cuentas"]:
+            valida = _valida(c)
+            if valida is None or valida["id"] in vistas:
+                otras.append(c)
+            else:
+                vistas.add(valida["id"])
+    salida = [{"id": c["id"], "nombre": c["nombre"], "agente": c["agente"], "dir": bonita(c["dir"])} for c in lista] + otras
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    escribir_texto(ruta, json.dumps({"version": 1, "cuentas": salida}, indent=2, ensure_ascii=False) + "\n")
 
 
 def carpetas(cuentas=None, agente="claude"):

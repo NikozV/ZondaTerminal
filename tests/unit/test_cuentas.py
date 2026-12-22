@@ -173,3 +173,52 @@ def test_el_nombre_corto_para_el_boton_compacto():
     cortos = [cuentas.corto(c["id"], lista) for c in lista]
     assert cortos == ["Personal", "Trabajo", "Empresa", "solo", "Cliente Muy…", "Oficina", "Casa"]
     assert cuentas.corto(None, lista) is None and cuentas.corto("borrada", lista) is None
+
+
+def test_guardar_desde_ajustes_conserva_lo_mal_escrito(archivo):
+    mala, repetida = {"id": "con espacios", "dir": "~/.x"}, {"id": "personal", "dir": "/otra"}
+    escribir(archivo, {"version": 1, "cuentas": [{"id": "personal", "dir": "~/.claude-personal"}, mala, repetida]})
+    lista = cuentas.cargar(archivo) + [cuentas.armar("Codex - Casa", "codex", "~/.codex-casa", "codex-casa")]
+    cuentas.guardar(lista, archivo)
+    guardadas = json.loads(Path(archivo).read_text())["cuentas"]
+    assert guardadas[0] == {"id": "personal", "nombre": "personal", "agente": "claude", "dir": "~/.claude-personal"}
+    assert guardadas[1] == {"id": "codex-casa", "nombre": "Codex - Casa", "agente": "codex", "dir": "~/.codex-casa"}
+    assert guardadas[2:] == [mala, repetida]  # al final, tal cual
+    assert [c["id"] for c in cuentas.cargar(archivo)] == ["personal", "codex-casa"]
+
+
+def test_guardar_no_pisa_un_archivo_roto(archivo):
+    Path(archivo).write_text("{ esto no es json")
+    with pytest.raises(ValueError, match="mal escrito"):
+        cuentas.guardar([cuentas.armar("Uno", "claude", "~/.claude-uno", "uno")], archivo)
+    assert Path(archivo).read_text() == "{ esto no es json"
+
+
+def test_guardar_sin_archivo_lo_crea(tmp_path):
+    archivo = tmp_path / "datos" / "cuentas.json"
+    cuentas.guardar([cuentas.armar("Uno", "gemini", "~/.gemini-uno", "uno")], archivo)
+    assert cuentas.cargar(archivo)[0]["agente"] == "gemini"
+
+
+def test_el_id_y_la_carpeta_de_una_cuenta_nueva():
+    assert cuentas.nuevo_id("Claude - Personal", set()) == "claude-personal"
+    assert cuentas.nuevo_id("Claude - Personal", {"claude-personal", "claude-personal-2"}) == "claude-personal-3"
+    assert cuentas.nuevo_id("Ñandú Público", set()) == "nandu-publico"
+    assert cuentas.nuevo_id("···", set()) == "cuenta"
+    assert cuentas.carpeta_sugerida("claude", "Claude - Personal") == "~/.claude-personal"
+    assert cuentas.carpeta_sugerida("codex", "Codex CLI (Trabajo)") == "~/.codex-trabajo"
+    assert cuentas.carpeta_sugerida("gemini", "") == "~/.gemini-otra"
+
+
+def test_que_le_falta_a_una_cuenta(tmp_path):
+    otras = [{"id": "trabajo", "nombre": "Claude - Trabajo", "agente": "claude", "dir": str(tmp_path / "t")}]
+    assert cuentas.problema("", "claude", "~/.x", otras) == "Ponle un nombre."
+    assert cuentas.problema("Uno", "claude", "", otras) == "Elige su carpeta."
+    assert "ruta completa" in cuentas.problema("Uno", "claude", "relativa", otras)
+    archivo = tmp_path / "un-archivo"
+    archivo.write_text("x")
+    assert "archivo" in cuentas.problema("Uno", "claude", str(archivo), otras)
+    assert "Claude - Trabajo" in cuentas.problema("Uno", "claude", str(tmp_path / "t"), otras)
+    assert cuentas.problema("Uno", "codex", str(tmp_path / "t"), otras) is None  # otro agente: no choca
+    assert cuentas.problema("Trabajo", "claude", str(tmp_path / "t"), otras, ident="trabajo") is None  # la misma
+    assert cuentas.problema("Uno", "claude", "~/.claude-uno", otras) is None
