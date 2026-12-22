@@ -132,6 +132,13 @@ def test_git(tmp_path):
     correr("git.py", tmp_path, r.ruta)
 
 
+def test_barra_angosta(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("inicio", **{"a.txt": "a\n"})
+    configurar(tmp_path, [{"nombre": "tienda", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("barra_angosta.py", tmp_path)
+
+
 def test_proyectos_a_mano(tmp_path):
     carpetas = [tmp_path / n for n in "abcd"]
     for c in carpetas:

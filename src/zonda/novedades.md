@@ -58,6 +58,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   ni se tilda acá, y un conflicto en un archivo así se resuelve con tu editor. Antes se guardaban con � en lugar de
   los caracteres que no entendía.
 - Un archivo cuyo nombre no es UTF-8 ya no rompe el explorador ni Cambios: se ve con �.
+- En una ventana angosta, lo que no entra en la barra del proyecto pasa a un botón de tres puntitos, siempre a la
+  vista en el borde derecho. Antes la barra se cortaba y Carpeta, Cerrar o Quitar no se podían usar.
 
 ### Seguridad
 
