@@ -31,6 +31,11 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
+# El aviso en corto, al lado del nombre en la ficha de la tira de arriba (entero, en el tooltip). Trabajando no lleva
+# texto: ya gira el ícono
+CORTOS = {"atencion": "permiso", "listo": "te espera", "actividad": "salida nueva"}
+
+
 class Proyecto:
     def __init__(self, app, datos, padre=None):
         self.app = app
@@ -226,9 +231,9 @@ class Proyecto:
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         arriba = self.arriba = Gtk.Box(spacing=6)
         self.caja_fila = Gtk.Box(spacing=10)  # en Brisa, el avatar va acá a la izquierda de todo
+        self.ficha = None  # con la lista de proyectos arriba, lo de la fila va en una ficha de la tira (ui/arriba.py)
         self.lbl_nombre = Gtk.Label(xalign=0)
-        nombre = GLib.markup_escape_text(self.nombre)
-        self.lbl_nombre.set_markup(f"↳ {nombre}" if self.padre else f"<b>{nombre}</b>")
+        self.poner_nombre_fila()
         self.lbl_nombre.get_style_context().add_class("nombre")
         self.lbl_nombre.set_ellipsize(Pango.EllipsizeMode.END)
         self.spinner = Gtk.Spinner()
@@ -243,9 +248,17 @@ class Proyecto:
         self.punto.connect("clicked", lambda b: self.elegir_color(b))
         arriba.pack_start(self.punto, False, False, 0)
         arriba.pack_start(self.lbl_nombre, True, True, 0)
+        # En la ficha de la tira, al lado del nombre y en una sola línea: lo que cambió una tarea y el aviso, corto
+        self.detalle_ficha = Gtk.Label(no_show_all=True)
+        self.detalle_ficha.get_style_context().add_class("ruta")
+        self.aviso_ficha = Gtk.Label(no_show_all=True)
+        self.aviso_ficha.get_style_context().add_class("estado")
+        arriba.pack_start(self.detalle_ficha, False, False, 0)
+        arriba.pack_start(self.aviso_ficha, False, False, 0)
         arriba.pack_end(self.spinner, False, False, 0)
         # El papelito de las notas adhesivas, si tiene (ui/adhesivas.py)
         self.marca_notas = Gtk.Box(spacing=3, no_show_all=True)
+        self.marca_notas.get_style_context().add_class("marca-notas")
         self.icono_notas, self.lbl_notas = Gtk.Image(pixel_size=12), Gtk.Label()
         self.lbl_notas.get_style_context().add_class("ruta")
         for w in (self.icono_notas, self.lbl_notas):
@@ -264,7 +277,6 @@ class Proyecto:
         self.caja_fila.pack_start(caja, True, True, 0)
         self.fila.add(self.caja_fila)
         self.menu_fila = None
-        self.ficha = None  # con la lista de proyectos arriba, lo de la fila va en una ficha de la tira (ui/arriba.py)
 
         # Página
         self.botones_barra = []  # los que pasan a ícono si la barra no entra
@@ -563,7 +575,21 @@ class Proyecto:
     def aplicar_color(self):
         c = self.color_efectivo()
         etiqueta = self.punto.get_child()
-        if TEMA["actual"] == "brisa":
+        if TEMA["actual"] == "brisa" and self.ficha:
+            # En la tira de arriba, un avatar chico y suave (su color, tenue, con las letras en su color): pesa menos
+            # que el nombre
+            tam = 16 if self.padre else 22
+            fondo = f"alpha({c}, 0.2)" if c else "alpha(#ffffff, 0.08)"
+            pintar(
+                self.punto,
+                f"* {{ background: {fondo}; background-image: none; border: none; box-shadow: none; "
+                f"border-radius: 6px; min-width: {tam}px; min-height: {tam}px; padding: 0; }}",
+            )
+            texto = (self.nombre[:1] if self.padre else iniciales(self.nombre)).upper()
+            etiqueta.set_markup(
+                f"<span foreground='{tono(c or '#d9d6e6')}' weight='bold' size='x-small'>{GLib.markup_escape_text(texto)}</span>"
+            )
+        elif TEMA["actual"] == "brisa":
             pintar(self.fila, None)
             pintar(self.barra, None)
             tam = 22 if self.padre else 32
@@ -585,6 +611,10 @@ class Proyecto:
                 etiqueta.set_markup(f"<span foreground='{tono(c)}'>●</span>")
             else:
                 etiqueta.set_markup("<span alpha='35%'>○</span>")
+        if self.ficha:
+            # La pestaña elegida lleva arriba una raya de su color (sin color, la del tema). Por encima del CSS del tema,
+            # que ya le pone una
+            pintar(self.ficha, f".elegido {{ box-shadow: inset 0 2px {c}; }}" if c else None, prioridad=2)
         for p in self.paneles:
             p.pintar_cabecera(c)
 
@@ -975,6 +1005,8 @@ class Proyecto:
     def _poner_resumen(self, texto):
         self.resumen_git = texto
         self.lbl_ruta.set_text(texto)
+        self.detalle_ficha.set_text(texto)
+        self.detalle_ficha.set_visible(bool(self.ficha and self.padre and texto))
         self.lbl_info.set_text(f"rama {self.rama} ← {self.base}   ·   {texto}")
 
     def fusionar(self):
@@ -1324,15 +1356,33 @@ class Proyecto:
         if clave:
             ectx.add_class(f"estado-{clave}")
             self.lbl_estado.set_text(texto)
-            self.lbl_estado.show()
-        else:
-            self.lbl_estado.hide()
+        self.lbl_estado.set_visible(bool(clave) and not self.ficha)  # en la ficha va al lado del nombre
+        if self.ficha:
+            self._aviso_en_ficha(clave, texto)
         if clave == "trabajando":
             self.spinner.show()
             self.spinner.start()
         else:
             self.spinner.stop()
             self.spinner.hide()
+
+    def _aviso_en_ficha(self, clave, texto):
+        """En la ficha de la tira, el aviso en corto al lado del nombre («● te espera»), y entero en el tooltip."""
+        ctx = self.aviso_ficha.get_style_context()
+        for c in ("atencion", "listo", "actividad"):
+            ctx.remove_class(f"estado-{c}")
+        corto = CORTOS.get(clave)
+        if corto:
+            ctx.add_class(f"estado-{clave}")
+            self.aviso_ficha.set_text(f"● {corto}")
+        self.aviso_ficha.set_visible(bool(corto))
+        completo = texto.removeprefix("● ") if clave else ""
+        self.ficha.set_tooltip_text("\n".join(x for x in (self.ficha.ayuda, completo) if x))
+
+    def poner_nombre_fila(self):
+        """El nombre: en negrita en la lista; en la tira de arriba la negrita la pone el tema, solo a la elegida."""
+        nombre = GLib.markup_escape_text(self.nombre)
+        self.lbl_nombre.set_markup(f"↳ {nombre}" if self.padre else (nombre if self.ficha else f"<b>{nombre}</b>"))
 
     def poner_cuenta_notas(self, cuantas):
         self.lbl_notas.set_text(str(cuantas))
