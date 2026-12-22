@@ -84,5 +84,28 @@ def pasos(e):
         e.verificar("«HEAD» no es una rama" in e.dialogos_desde(n), "no la fusiona en un commit suelto", e.dialogos_desde(n))
         e.verificar(sh("log", "-1", "--format=%s") == "feat: primer commit", "y no hace ningún merge")
 
+    e.seccion("Borrar una tarea cuya base ya no existe")
+    if tarea:
+        sh("branch", "efimera")
+        tarea.base = "efimera"
+        with open(os.path.join(tarea.worktree, "nuevo.txt"), "w") as f:
+            f.write("trabajo\n")
+        for args in (("add", "nuevo.txt"), ("commit", "-q", "-m", "trabajo sin fusionar")):
+            subprocess.run(["git", "-C", tarea.worktree, *args], check=True, capture_output=True)
+        sh("branch", "-D", "efimera")
+        visto = {}
+
+        def mirar(d):
+            casilla = e.widgets(d, Gtk.CheckButton)[0]
+            visto["marcada"], visto["texto"] = casilla.get_active(), d.get_property("secondary-text")
+            return Gtk.ResponseType.CANCEL
+
+        e.respuestas.append(mirar)
+        app.borrar_tarea(tarea)
+        e.bombear(0.3)
+        e.verificar(visto.get("marcada") is False, "«Borrar también la rama» no viene marcada", visto)
+        e.verificar("1 commit que no está en ninguna otra" in visto.get("texto", ""), "y avisa que se perdería", visto)
+        e.verificar(tarea in p.tareas, "Cancelar no borra nada")
+
 
 sys.exit(Escenario().correr(pasos))

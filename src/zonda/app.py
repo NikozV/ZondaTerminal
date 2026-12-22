@@ -865,20 +865,39 @@ class Zonda(Gtk.Application):
         t.actualizar_git()
         return t
 
+    @staticmethod
+    def _sin_fusionar(top, t, hay_base):
+        """Cuántos commits de la rama de la tarea no están en su base o, si la base ya no existe, en ninguna otra rama ni
+        en el remoto: los que se pierden al borrarla. None si git no lo puede contar."""
+        if hay_base:
+            cuenta = git_ok(top, "rev-list", "--count", "--end-of-options", f"{t.base}..refs/heads/{t.rama}")
+        else:
+            otras = (f"--exclude={t.rama}", "--branches", "--tags", "--remotes")  # con --branches, sin refs/heads/
+            cuenta = git_ok(top, "rev-list", "--count", f"refs/heads/{t.rama}", "--not", *otras)
+        try:
+            return int(cuenta)
+        except (TypeError, ValueError):
+            return None
+
     def borrar_tarea(self, t, preguntar=True, borrar_rama=None):
         top = t.padre.git_top
         existe = os.path.isdir(t.worktree)
         sucios = len((git_ok(t.worktree, "status", "--porcelain") or "").splitlines()) if existe else 0
-        try:
-            sin_fusionar = int(git_ok(top, "rev-list", "--count", f"{t.base}..{t.rama}") or 0)
-        except ValueError:
-            sin_fusionar = 0
+        hay_rama = git_ok(top, "rev-parse", "-q", "--verify", f"refs/heads/{t.rama}^{{commit}}") is not None
+        hay_base = git_ok(top, "rev-parse", "-q", "--verify", "--end-of-options", f"{t.base}^{{commit}}") is not None
+        sin_fusionar = self._sin_fusionar(top, t, hay_base) if hay_rama else 0
         if preguntar:
             lineas = [f"Se cierran sus terminales y se borra la carpeta {bonita(t.worktree)}."]
             if sucios:
                 lineas.append(f"⚠ Tiene {plural(sucios, 'archivo')} sin commitear: se pierden.")
-            if sin_fusionar:
-                lineas.append(f"⚠ La rama tiene {plural(sin_fusionar, 'commit')} que no están en «{t.base}».")
+            if sin_fusionar is None:
+                lineas.append("⚠ No pude ver si la rama tiene commits que no están en otra: no la borres sin mirarla.")
+            elif sin_fusionar:
+                estan = f"{plural(sin_fusionar, 'commit')} que no {'está' if sin_fusionar == 1 else 'están'}"
+                if hay_base:
+                    lineas.append(f"⚠ La rama tiene {estan} en «{t.base}».")
+                else:
+                    lineas.append(f"⚠ «{t.base}» ya no existe, y la rama tiene {estan} en ninguna otra.")
             d = Gtk.MessageDialog(
                 transient_for=self.win,
                 modal=True,
@@ -887,11 +906,12 @@ class Zonda(Gtk.Application):
                 text=f"¿Borrar la tarea «{t.nombre}»?",
             )
             d.format_secondary_text("\n".join(lineas))
+            # Marcada solo si se sabe que no se pierde nada (antes, una base borrada contaba como «0 sin fusionar»)
             rama = Gtk.CheckButton(label=f"Borrar también la rama «{t.rama}»", active=sin_fusionar == 0)
-            if sin_fusionar:
+            if sin_fusionar != 0:
                 rama.set_tooltip_text("Si la borras, esos commits se pierden")
             d.get_message_area().pack_start(rama, False, False, 0)
-            rama.show()
+            rama.set_visible(hay_rama)
             d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
             d.add_button("Borrar tarea", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
             respuesta = d.run()
@@ -906,9 +926,9 @@ class Zonda(Gtk.Application):
             git(top, "worktree", "remove", "--force", t.worktree) if existe else git(top, "worktree", "prune")
         except ErrorGit as e:
             errores.append(str(e))
-        if borrar_rama and not errores:
+        if borrar_rama and hay_rama and not errores:
             try:
-                git(top, "branch", "-D", t.rama)
+                git(top, "branch", "-D", "--end-of-options", t.rama)
             except ErrorGit as e:
                 errores.append(str(e))
         try:

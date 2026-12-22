@@ -46,6 +46,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Un proyecto o una tarea ya no se puede llamar «..», «.algo» o «-algo» (una tarea de un proyecto «..» quedaba fuera
   de la carpeta de tareas), ni tener más de 64 caracteres. Lo mismo con `zt agregar`.
 - Una nota adhesiva vacía ya se puede borrar (antes «Borrar la nota» no hacía nada).
+- Al borrar una tarea cuya rama base ya no existe, «Borrar también la rama» ya no viene marcada: Zonda cuenta los
+  commits que no están en ninguna otra rama y te avisa (antes los daba por fusionados y se podían perder).
 
 ## 0.19.0 · 2026-12-18
 
