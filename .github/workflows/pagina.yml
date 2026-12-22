@@ -1,6 +1,7 @@
 # La página web (https://nikozv.github.io/ZondaTerminal/): se arma con herramientas/pagina.py y se publica en GitHub
 # Pages con cada versión, al subir su tag vX.Y.Z. Así muestra siempre la última publicada y sus novedades, no lo que
-# está en develop. También se puede correr a mano (Actions → Página → Run workflow), eligiendo el tag de la versión.
+# está en develop. Un arreglo de la página sola, sin versión nueva, va a main y se publica al subirlo. También se puede
+# correr a mano (Actions → Página → Run workflow), eligiendo el tag de la versión.
 #
 # Para que ande, una sola vez en GitHub:
 #   - Settings → Pages: fuente «GitHub Actions».
@@ -11,6 +12,9 @@ name: Página
 on:
   push:
     tags: ["v*"]
+    # En main, solo si cambió la página (en los tags no se miran las rutas: cada versión se publica)
+    branches: [main]
+    paths: ["pagina/**", "herramientas/pagina.py", ".github/workflows/pagina.yml"]
   workflow_dispatch:
 
 permissions:
