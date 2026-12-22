@@ -10,6 +10,7 @@ import time
 import pytest
 
 from zonda import plataforma as p
+from zonda import sistema
 from zonda.sistema import valor_exec
 
 
@@ -33,6 +34,41 @@ def test_avisos_en_mac_sin_meter_el_texto_en_el_applescript(mac):
     assert argv[0] == "osascript"
     assert argv[-2:] == ['Título con "comillas"', "texto; y $más"]  # van como argumentos, tal cual
     assert "comillas" not in " ".join(argv[:-2])
+
+
+def test_el_recordatorio_en_mac_suena_y_avisa(monkeypatch):
+    hecho = []
+    monkeypatch.delenv("ZONDA_DIR", raising=False)
+    monkeypatch.setattr(sistema, "ES_MAC", True)
+    monkeypatch.setattr(sistema, "tocar", lambda sonido: hecho.append(sonido))
+    monkeypatch.setattr(sistema.subprocess, "Popen", lambda argv, **_: hecho.append(argv[-2:]))
+    sistema.avisar("Recordatorio", "Llamar a Marta", sonido=sistema.SONIDO_RECORDATORIO)
+    sistema.avisar("tienda", "Claude terminó")
+    assert hecho == [sistema.SONIDO_RECORDATORIO, ["Recordatorio", "Llamar a Marta"], ["tienda", "Claude terminó"]]
+
+
+def test_en_mac_el_icono_salta_en_el_dock(monkeypatch):
+    pedidos = []
+    monkeypatch.setattr(sistema, "ES_MAC", True)
+    monkeypatch.setattr(sistema, "mover_icono_dock", pedidos.append)
+    monkeypatch.setenv("ZONDA_DIR", "/tmp/otra")
+    sistema.pedir_atencion(True)
+    assert pedidos == []  # en las pruebas no se mueve nada
+    monkeypatch.delenv("ZONDA_DIR")
+    sistema.pedir_atencion(True)
+    sistema.pedir_atencion(False)
+    assert pedidos == [True, False]
+
+
+def test_si_ps_no_contesta_se_sabe_que_no_se_pueden_ver(mac, monkeypatch):
+    """Quien cierra un panel tiene que enterarse: con una lista vacía no cerraría ni su shell."""
+
+    def colgado(*_a, **_k):
+        raise subprocess.TimeoutExpired("ps", 5)
+
+    monkeypatch.setattr(p.subprocess, "run", colgado)
+    with pytest.raises(OSError, match="ps no contestó"):
+        p.procesos_de_sesion(1)
 
 
 def test_abrir_al_iniciar_sesion_en_mac_es_un_launchagent(mac, tmp_path):

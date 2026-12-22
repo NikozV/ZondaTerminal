@@ -4,18 +4,21 @@ sesión, la fuente de la terminal y cómo se escriben los atajos.
 En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
 - la carpeta de un proceso sale de libproc (lo mismo que usa psutil) y, si falla, de lsof;
 - su comando y los procesos de una terminal, de ps;
-- los avisos, de osascript; y abrir al iniciar sesión, de un LaunchAgent;
+- los avisos, de osascript; el ícono que se mueve en el Dock, de AppKit; y abrir al iniciar sesión, de un LaunchAgent;
 - los atajos van con Cmd en vez de Ctrl (las terminales siguen recibiendo Ctrl+C y compañía).
 """
 
 import contextlib
 import ctypes
+import logging
 import os
 import plistlib
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 ES_MAC = sys.platform == "darwin"
 # Cómo se abre tu shell. En Mac, como un shell de login (lo que hace Terminal.app): Homebrew deja su PATH en
@@ -86,7 +89,8 @@ def comando_de(pid):
 
 
 def procesos_de_sesion(sid):
-    """Todos los procesos que arrancaron en la terminal de un panel (VTE le da su propia sesión)."""
+    """Todos los procesos que arrancaron en la terminal de un panel (VTE le da su propia sesión). OSError si no se
+    pueden ver."""
     pids = []
     if not ES_MAC:
         for entrada in os.listdir("/proc"):
@@ -102,8 +106,8 @@ def procesos_de_sesion(sid):
         return pids
     try:
         r = subprocess.run(["ps", "-A", "-o", "pid="], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.TimeoutExpired):
-        return pids
+    except subprocess.TimeoutExpired as e:
+        raise OSError("ps no contestó") from e
     for campo in r.stdout.split():
         with contextlib.suppress(ValueError, OSError):
             if os.getsid(int(campo)) == sid:
@@ -137,6 +141,37 @@ def comando_aviso(titulo, texto):
         titulo,
         texto,
     ]
+
+
+# --- el ícono en el Dock ---
+_NS_CRITICO = 0  # NSCriticalRequest: el ícono salta hasta que vuelves a la app (macOS lo ignora si ya estás en ella)
+_pedido_dock = None
+
+
+def mover_icono_dock(pide):
+    """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar). Se le pide a AppKit por
+    el runtime de Objective-C, que ya está cargado: GTK no tiene cómo."""
+    global _pedido_dock
+    try:
+        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+        clase, selector = objc.objc_getClass, objc.sel_registerName
+        clase.restype = selector.restype = ctypes.c_void_p
+        clase.argtypes = selector.argtypes = [ctypes.c_char_p]
+
+        def mandar(a, mensaje, devuelve, *argumentos):
+            enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
+            enviar.restype = devuelve
+            enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
+            return enviar(a, selector(mensaje), *argumentos)
+
+        app = mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+        if _pedido_dock is not None:
+            mandar(app, b"cancelUserAttentionRequest:", None, _pedido_dock)
+            _pedido_dock = None
+        if pide:
+            _pedido_dock = mandar(app, b"requestUserAttention:", ctypes.c_long, _NS_CRITICO)
+    except (OSError, AttributeError):
+        log.warning("no pude mover el ícono en el Dock", exc_info=True)
 
 
 # --- abrir al iniciar sesión ---

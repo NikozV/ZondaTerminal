@@ -10,7 +10,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 from zonda import ID_APP, NOMBRE, config, fiestas
-from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_aviso, comando_de, contenido_autoarranque
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_aviso, comando_de, contenido_autoarranque, mover_icono_dock
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
 MARCA_PATH = "__ZONDA_PATH__"  # antes del PATH, para encontrarlo entre lo que imprima tu .bashrc
@@ -70,6 +70,8 @@ def avisar(titulo, texto, grupo=None, sonido=None):
                 f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
         return
     if ES_MAC:  # sin D-Bus: lo muestra osascript
+        if sonido:
+            tocar(sonido)
         with contextlib.suppress(OSError):
             subprocess.Popen(comando_aviso(titulo, texto), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return
@@ -106,6 +108,7 @@ _REPRODUCTORES = (
     ("paplay", "--property=media.role=event"),
     ("pw-play", "--media-role=Zonda"),
     ("aplay", "-q"),
+    ("afplay",),  # el de Mac
 )
 
 
@@ -123,6 +126,9 @@ def pedir_atencion(pide):
     """Que el ícono de Zonda se mueva en el dock (o que deje de moverse). Es el pedido que inventó Unity y que entienden
     el dock de Ubuntu, Dash to Dock y KDE; los demás no le hacen caso. Va por D-Bus porque en Wayland GTK no tiene cómo."""
     if os.environ.get("ZONDA_DIR"):
+        return
+    if ES_MAC:
+        mover_icono_dock(pide)
         return
     datos = GLib.Variant("(sa{sv})", (f"application://{ID_APP}.desktop", {"urgent": GLib.Variant("b", pide)}))
     try:
