@@ -83,8 +83,10 @@ def leer_json(ruta, defecto):
 def escribir_json(ruta, datos):
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    # Con un temporal de nombre fijo (.proyectos.json.tmp), dos Zondas o dos guardados a la vez se pisaban a medio escribir
-    escribir_texto(ruta, json.dumps(datos, indent=2, ensure_ascii=False) + "\n")
+    # Con un temporal de nombre fijo (.proyectos.json.tmp), dos Zondas o dos guardados a la vez se pisaban a medio escribir.
+    # Los de Zonda quedan 0600 (antes 0664, aunque la carpeta sea 0700); los de los agentes, como estaban.
+    privado = Path(os.path.abspath(ruta)).is_relative_to(os.path.abspath(DIR))
+    escribir_texto(ruta, json.dumps(datos, indent=2, ensure_ascii=False) + "\n", privado=privado)
 
 
 def _entrada_valida(datos):

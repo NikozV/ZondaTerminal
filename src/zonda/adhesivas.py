@@ -98,7 +98,7 @@ class Tablero:
         for n in self.notas:
             if n.texto.strip() or n.cuando:
                 notas.append(asdict(n) | {"cuando": n.cuando.isoformat(timespec="minutes") if n.cuando else None})
-        escribir_texto(self.ruta, json.dumps({"version": 1, "notas": notas}, indent=2, ensure_ascii=False) + "\n")
+        escribir_texto(self.ruta, json.dumps({"version": 1, "notas": notas}, indent=2, ensure_ascii=False) + "\n", privado=True)
 
     def crear(self, proyecto=None):
         nota = Nota(proyecto=proyecto)

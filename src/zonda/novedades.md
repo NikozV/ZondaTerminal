@@ -80,6 +80,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
   imagen): lo que arma una consulta no carga imágenes de internet; las que están escritas en tus notas se ven como
   siempre.
 - Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
+- Los archivos de datos de Zonda (proyectos, sesión, cuentas, notas adhesivas, avisos de los agentes, registro) quedan
+  solo para ti (0600). Antes la carpeta era privada, pero los archivos de adentro no.
 
 ## 0.19.0 · 2026-12-18
 

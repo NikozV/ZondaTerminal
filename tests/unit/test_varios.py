@@ -134,6 +134,26 @@ def test_una_zonda_abierta_desde_una_terminal_usa_sus_datos(tmp_path):
     assert carpeta("zonda") == str(tmp_path / ".config" / "zonda")  # la ventana, en la de siempre
 
 
+def test_los_datos_de_zonda_quedan_solo_para_ti(tmp_path):
+    """La carpeta es 0700, pero los archivos quedaban 0664: si alguien la abría (o la copiaba), los leía."""
+    from zonda import config
+    from zonda.archivos import escribir_texto
+
+    adentro = config.DIR / "prueba-permisos.json"
+    adentro.write_text("{}")
+    adentro.chmod(0o664)  # uno de antes
+    config.escribir_json(adentro, {"a": 1})
+    assert adentro.stat().st_mode & 0o777 == 0o600
+    afuera = tmp_path / "settings.json"  # el de un agente: como estaba
+    afuera.write_text("{}")
+    afuera.chmod(0o644)
+    config.escribir_json(afuera, {"a": 1})
+    assert afuera.stat().st_mode & 0o777 == 0o644
+    escribir_texto(tmp_path / "nuevo.json", "{}", privado=True)
+    assert (tmp_path / "nuevo.json").stat().st_mode & 0o777 == 0o600
+    adentro.unlink()
+
+
 def test_acerca_de_sin_secuencias_de_escape_y_sin_correr_el_agente_cada_vez(tmp_path):
     """Un agente que cree estar en una terminal pone el título de la ventana y colores en su --version: «Acerca de»
     los mostraba crudos (]0;◇ Ready…). Y lo corría cada vez que lo abrías."""
