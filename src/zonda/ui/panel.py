@@ -691,6 +691,11 @@ class Panel:
         self.term.grab_focus()
         return False
 
+    def con_teclado(self):
+        """¿Estás escribiendo en este panel (en su terminal o en su buscador)?"""
+        foco = self.app.win.get_focus()
+        return foco is not None and foco.is_ancestor(self.caja)
+
     def _al_enfocar(self, *_):
         self.proyecto.ultimo_foco = self
         self.app.marcar_panel_activo(self)

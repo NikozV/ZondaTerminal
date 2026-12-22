@@ -5,7 +5,7 @@ En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
 - la carpeta de un proceso sale de libproc (lo mismo que usa psutil) y, si falla, de lsof;
 - su comando y los procesos de una terminal, de ps;
 - los avisos, de osascript; el ícono que se mueve en el Dock, de AppKit; y abrir al iniciar sesión, de un LaunchAgent;
-- los atajos van con Cmd en vez de Ctrl (las terminales siguen recibiendo Ctrl+C y compañía).
+- los atajos van con Cmd y casi siempre sin Shift, como en iTerm (las terminales siguen recibiendo Ctrl+C y compañía).
 """
 
 import contextlib
@@ -195,9 +195,53 @@ def contenido_autoarranque(programa, nombre, id_app, valor_exec):
 FUENTE_MAC = "Menlo 13"
 
 
+# Cada atajo como es en Linux → como es en Mac. Los de paneles son los de iTerm. Llevan Shift los que con Cmd solo ya
+# son otra cosa en cualquier app de Mac (⌘M minimiza, ⌘A elige todo, ⌘S guarda, ⌘G busca el que sigue).
+ATAJOS_MAC = {
+    "Ctrl+Shift+T": "⌘T",
+    "Ctrl+Shift+E": "⌘D",
+    "Ctrl+Shift+O": "⇧⌘D",
+    "Ctrl+Shift+X": "⇧⌘Enter",
+    "Ctrl+Shift+W": "⌘W",
+    "Ctrl+Shift+F": "⌘F",
+    "Ctrl+Shift+C": "⌘C",
+    "Ctrl+Shift+V": "⌘V",
+    "Alt+←": "⌥⌘←",
+    "Alt+→": "⌥⌘→",
+    "Alt+↑": "⌥⌘↑",
+    "Alt+↓": "⌥⌘↓",
+    "Ctrl+RePág": "⇧⌘[",
+    "Ctrl+AvPág": "⇧⌘]",
+    "Ctrl+Shift+RePág": "⌥⇧⌘↑",
+    "Ctrl+Shift+AvPág": "⌥⇧⌘↓",
+    **{f"Alt+{n}": f"⌘{n}" for n in range(1, 10)},
+    "Ctrl+Shift+N": "⌘N",
+    "Ctrl+Shift+B": "⌘B",
+    "Ctrl+Shift+L": "⌘L",
+    "Ctrl+Shift+D": "⇧⌘G",
+    "Ctrl+Shift+S": "⇧⌘S",
+    "Ctrl+Shift+M": "⇧⌘M",
+    "Ctrl+Shift+A": "⇧⌘A",
+}
+# Los que se escriben de otra manera: varios juntos, y los del Vault (ahí atrás y adelante son ⌘[ y ⌘], como en Safari)
+_TEXTOS_MAC = ATAJOS_MAC | {
+    "Ctrl+RePág / AvPág": "⇧⌘[ / ⇧⌘]",
+    "Ctrl+Shift+RePág / AvPág": "⌥⇧⌘↑ / ⌥⇧⌘↓",
+    "Ctrl+Shift+C / V": "⌘C / ⌘V",
+    "Alt+flechas": "⌥⌘ + flechas",
+    "Alt+←": "⌘[",
+    "Alt+→": "⌘]",
+    "Ctrl+clic": "⌘ + clic",
+}
+_RE_TEXTOS = re.compile("|".join(re.escape(t) + r"(?!\w)" for t in sorted(_TEXTOS_MAC, key=len, reverse=True)))
+
+
 def teclas(texto):
-    """Cómo se escribe un atajo en este sistema: «Ctrl+Shift+T» en Linux, «Cmd+Shift+T» en Mac."""
-    return re.sub(r"\bCtrl\b", "Cmd", texto) if ES_MAC else texto
+    """Un texto que nombra atajos, como se escriben en este sistema: «Ctrl+Shift+T» en Linux, «⌘T» en Mac."""
+    if not ES_MAC:
+        return texto
+    texto = _RE_TEXTOS.sub(lambda m: _TEXTOS_MAC[m.group()], texto)
+    return re.sub(r"\bCtrl\b\+?", "⌘", texto)
 
 
 def rutas_obsidian(home, xdg_config):

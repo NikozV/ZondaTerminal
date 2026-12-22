@@ -19,9 +19,29 @@ def mac(monkeypatch):
     monkeypatch.setattr(p, "ES_MAC", True)
 
 
-def test_los_atajos_se_escriben_con_cmd_en_mac(mac):
-    assert p.teclas("Nueva terminal (Ctrl+Shift+T)") == "Nueva terminal (Cmd+Shift+T)"
-    assert p.teclas("Ctrl+clic   abrir un enlace") == "Cmd+clic   abrir un enlace"
+@pytest.mark.parametrize(
+    ("en_linux", "en_mac"),
+    [
+        ("Nueva terminal (Ctrl+Shift+T)", "Nueva terminal (⌘T)"),
+        ("Terminales (Ctrl+Shift+D alterna con Cambios)", "Terminales (⇧⌘G alterna con Cambios)"),
+        ("Ctrl+RePág / AvPág", "⇧⌘[ / ⇧⌘]"),
+        ("Subir   (Ctrl+Shift+RePág)", "Subir   (⌥⇧⌘↑)"),
+        ("Ctrl+Shift+C / V", "⌘C / ⌘V"),
+        ("Alt+1 … Alt+9", "⌘1 … ⌘9"),
+        ("Alt+← / Alt+→", "⌘[ / ⌘]"),
+        ("Alt+flechas", "⌥⌘ + flechas"),
+        ("Ctrl+clic", "⌘ + clic"),
+        ("Ctrl + / − / 0", "⌘ + / − / 0"),
+        ("Commit (Ctrl+Enter)", "Commit (⌘Enter)"),
+        ("Ajustes (o `Ctrl+,`)", "Ajustes (o `⌘,`)"),
+    ],
+)
+def test_los_atajos_se_escriben_como_en_mac(mac, en_linux, en_mac):
+    assert p.teclas(en_linux) == en_mac
+
+
+def test_no_hay_dos_atajos_iguales_en_mac():
+    assert len(set(p.ATAJOS_MAC.values())) == len(p.ATAJOS_MAC)
 
 
 def test_en_linux_quedan_con_ctrl():

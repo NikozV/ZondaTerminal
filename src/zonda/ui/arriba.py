@@ -10,6 +10,7 @@ from pathlib import Path
 
 from zonda import cuentas
 from zonda.agentes import AGENTES
+from zonda.plataforma import teclas
 from zonda.textos import bonita, plural
 from zonda.ui.gtk import Gdk, GLib, Gtk
 
@@ -63,7 +64,7 @@ class ProyectosArriba:
         self.agregar.set_relief(Gtk.ReliefStyle.NONE)
         self.agregar.set_valign(Gtk.Align.CENTER)
         self.agregar.set_can_focus(False)
-        self.agregar.set_tooltip_text("Agregar un proyecto (Ctrl+Shift+N)")
+        self.agregar.set_tooltip_text(teclas("Agregar un proyecto (Ctrl+Shift+N)"))
         self.agregar.get_style_context().add_class("agregar-proyecto")
         self.agregar.connect("clicked", lambda *_: app.dialogo_agregar())
         self.caja_fichas.pack_start(self.agregar, False, False, 4)
@@ -244,7 +245,7 @@ class BarraIconos:
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         b = self._boton
         self.terminales = b(
-            "Terminales (Ctrl+Shift+D alterna con Cambios)",
+            teclas("Terminales (Ctrl+Shift+D alterna con Cambios)"),
             lambda p, _b: p.mostrar_vista("terminales"),
             "utilities-terminal-symbolic",
         )
@@ -259,7 +260,7 @@ class BarraIconos:
             menu=lambda p, boton: p._menu_agente(boton, al_costado=True),
         )
         self.terminal = b(
-            "Nueva terminal (Ctrl+Shift+T) — sale al lado. Clic derecho: abajo",
+            teclas("Nueva terminal (Ctrl+Shift+T) — sale al lado. Clic derecho: abajo"),
             lambda p, _b: p.agregar_panel("", "h"),
             "tab-new-symbolic",
             menu=self._menu_terminal,
@@ -270,7 +271,7 @@ class BarraIconos:
             "media-playback-start-symbolic",
         )
         self.tarea = b(
-            "Nueva tarea (Ctrl+Shift+B): un git worktree con su propia rama, su agente y su terminal",
+            teclas("Nueva tarea (Ctrl+Shift+B): un git worktree con su propia rama, su agente y su terminal"),
             lambda p, _b: app.dialogo_nueva_tarea(p),
             "list-add-symbolic",
         )

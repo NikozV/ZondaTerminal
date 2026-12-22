@@ -44,6 +44,7 @@ from zonda.git import ErrorGit, git, git_ok, rama_principal
 from zonda.plataforma import ES_MAC, teclas
 from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
+from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
 from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
@@ -370,8 +371,8 @@ class Zonda(Gtk.Application):
         """☰: Ajustes, los atajos, la ayuda y la versión. Todo lo que se configura está en Ajustes (ui/ajustes.py)."""
         menu = Gtk.Menu()
         for texto, accion, tecla in (
-            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, Gdk.ModifierType.CONTROL_MASK)),
-            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, Gdk.ModifierType.CONTROL_MASK)),
+            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
+            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
             (None, None, None),
             ("Manual de uso", self.abrir_manual, (Gdk.KEY_F1, 0)),
             ("Novedades", self.ver_novedades, None),
@@ -1231,12 +1232,22 @@ class Zonda(Gtk.Application):
         mods = ev.state & (ctrl | shift | alt)
         k = Gdk.keyval_to_lower(ev.keyval)
         panel, proyecto = self._panel_enfocado(), self.seleccionado()
-        if ES_MAC and mods == ctrl and k in (Gdk.KEY_c, Gdk.KEY_v) and panel and panel.term.has_focus():
-            if k == Gdk.KEY_c:  # en Mac se copia y se pega con Cmd, como en Terminal.app
-                panel.term.copy_clipboard_format(Vte.Format.TEXT)
-            else:
-                panel.term.paste_clipboard()
-            return True
+        if ES_MAC:
+            if self.notas.tiene_foco() and self.notas.atajo_mac(mods, k):
+                return True
+            if mods == ctrl and k == Gdk.KEY_q:
+                self.win.close()
+                return True
+            if mods == ctrl and k == Gdk.KEY_m:
+                self.win.iconify()
+                return True
+            if self.notas.tiene_foco() and self.notas.usa_el_editor(mods, k):
+                return False
+            if (atajo := atajos.en_linux(ev.state, k)) is None:
+                return False
+            mods, k = atajo
+            if mods == ctrl | shift and k == Gdk.KEY_w and not (panel and panel.con_teclado()):
+                return False  # ⌘W cierra lo que tienes adelante: escribiendo en otro lado, no una terminal
         if mods == ctrl | shift and k == Gdk.KEY_m:
             self.notas.alternar()
             return True

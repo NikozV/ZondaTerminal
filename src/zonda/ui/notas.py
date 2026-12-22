@@ -103,8 +103,8 @@ class Notas:
             tooltip_text="Mostrar u ocultar la lista de notas",
         )
         self.btn_arbol.connect("toggled", lambda b: self._poner_arbol(b.get_active()))
-        self.btn_atras = self._icono("go-previous-symbolic", "Atrás (Alt+←)", lambda *_: self.navegar(-1))
-        self.btn_adelante = self._icono("go-next-symbolic", "Adelante (Alt+→)", lambda *_: self.navegar(1))
+        self.btn_atras = self._icono("go-previous-symbolic", teclas("Atrás (Alt+←)"), lambda *_: self.navegar(-1))
+        self.btn_adelante = self._icono("go-next-symbolic", teclas("Adelante (Alt+→)"), lambda *_: self.navegar(1))
         self.lbl_ruta = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.START, margin_start=6)
         self.lbl_estado = Gtk.Label(margin_end=4)
         self.lbl_estado.get_style_context().add_class("info-git")
@@ -2259,6 +2259,21 @@ class Notas:
             self.navegar(-1 if k == Gdk.KEY_Left else 1)
             return True
         return False
+
+    def atajo_mac(self, mods, k):
+        """Los del Vault en Mac: los mismos con Cmd, y además ⌘[ y ⌘] (atrás y adelante) y ⌘W, que cierra el Vault y no
+        la terminal que quedó detrás."""
+        if mods == primario() and k in (Gdk.KEY_bracketleft, Gdk.KEY_bracketright):
+            self.navegar(-1 if k == Gdk.KEY_bracketleft else 1)
+            return True
+        if mods == primario() and k == Gdk.KEY_w:
+            self.poner_modo("oculto")
+            return True
+        return self.atajo(mods, k)
+
+    def usa_el_editor(self, mods, k):
+        """¿Es ⌘B (negrita) escribiendo una nota? En Mac es también «Nueva tarea», y ahí gana el editor."""
+        return self.texto.has_focus() and mods == primario() and k == Gdk.KEY_b
 
     def a_sesion(self):
         posiciones = dict(list(self.posiciones.items())[-40:])
