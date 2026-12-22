@@ -11,6 +11,17 @@ def test_que_agente_corre_cada_comando():
     assert (a.tipo_de(""), a.tipo_de("codex"), a.tipo_de("npm run dev")) == ("terminal", "agente", "comando")
 
 
+def test_que_agente_es_un_proceso_por_sus_argumentos():
+    assert a.agente_corriendo(["claude", "--resume", "abc"]) == "claude"
+    assert a.agente_corriendo(["/home/ana/.local/bin/claude"]) == "claude"
+    assert a.agente_corriendo(["node", "--no-warnings", "/usr/lib/node_modules/@openai/codex/bin/codex.js"]) == "codex"
+    assert a.agente_corriendo(["node", "/usr/local/bin/gemini", "-y"]) == "gemini"
+    assert a.agente_corriendo(["python3", "/pruebas/falsos/claude"]) == "claude"
+    assert a.agente_corriendo(["vim", "claude"]) is None  # editar un archivo que se llama claude no es Claude
+    assert a.agente_corriendo(["bash"]) is None
+    assert a.agente_corriendo([]) is None
+
+
 def test_estado_por_el_titulo_de_la_terminal():
     assert a.estado_por_titulo("⠼ proyecto") == "trabajando"  # Codex trabajando
     assert a.estado_por_titulo("[ ! ] Action Required | proyecto") == "atencion"

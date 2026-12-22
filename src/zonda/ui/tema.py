@@ -218,6 +218,7 @@ popover.background button { border-radius: 0; }
 menu, .menu, .context-menu { background: #1e1e27; padding: 6px; border-radius: 0; border: 1px solid #30303c; }
 menuitem { padding: 6px 12px; border-radius: 0; color: #e7e5f0; }
 menuitem:hover { background: alpha(#a78bfa, 0.2); }
+menuitem:disabled, menuitem:disabled label { color: alpha(#e7e5f0, 0.38); }
 tooltip.background { background: #2a2a36; border-radius: 0; border: none; }
 tooltip label { color: #ece9f5; }
 messagedialog.background, dialog.background { background: #1b1b23; }
