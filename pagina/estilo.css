@@ -105,6 +105,9 @@ h1 span {
   box-shadow: 0 8px 30px rgba(139, 108, 246, .35);
 }
 .boton.principal:hover { background: linear-gradient(180deg, #c4b1fd, #9779f7); }
+/* El de Mac: con su sello de la Beta, del color de la Beta */
+.boton.mac { display: inline-flex; align-items: center; gap: 10px; border-color: #24414a; }
+.boton.mac .sello { font-size: 11.5px; }
 .chico { font-size: 14px; color: var(--apagado); margin-top: 18px; }
 
 .captura-portada {
@@ -182,6 +185,10 @@ h1 span {
   font-size: 12px; font-weight: 600; color: #170f2e; background: var(--lila); padding: 2px 9px; border-radius: 999px;
 }
 .beta .puntos li::before { border-color: var(--beta-2); }
+.sello.prueba { color: #04222b; background: linear-gradient(90deg, var(--beta-1), var(--beta-2)); }
+/* El Mac: a lo ancho, debajo de las dos versiones (el texto a un lado, el comando al otro) */
+.version.mac { margin-top: 22px; display: grid; grid-template-columns: 5fr 7fr; gap: 32px; align-items: center; }
+.version.mac .comando { margin-bottom: 0; }
 .comando { margin-bottom: 18px; background: #0c0b11; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
 .comando-barra {
   display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 12px;
@@ -240,7 +247,7 @@ details p { color: var(--apagado); margin: 0 0 18px; }
   .portada { padding-top: 64px; }
   .funcion, .funcion.al-reves { grid-template-columns: 1fr; gap: 26px; margin-bottom: 80px; }
   .funcion.al-reves .funcion-texto { order: 0; }
-  .grilla, .versiones, .requisitos { grid-template-columns: 1fr; }
+  .grilla, .versiones, .requisitos, .version.mac { grid-template-columns: 1fr; }
   .seccion { padding-top: 80px; }
   .titulo-seccion { margin-bottom: 44px; }
   .novedades { padding: 6px 22px 18px; }
