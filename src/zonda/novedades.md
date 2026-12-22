@@ -38,6 +38,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Una nota hecha para trabar Zonda ya no la traba (ni al volver a abrirla): muchos `**` sin cerrar, citas `>` una
   dentro de otra, miles de notas incrustadas o una expresión regular de Dataview como `(a+)+`. Las expresiones que
   pueden tardar para siempre no se corren y la consulta dice por qué.
+- Renombrar una nota cambiando solo mayúsculas (`ideas` → `Ideas`) ya no pisa otra nota que se llame así.
 
 ## 0.19.0 · 2026-12-18
 
