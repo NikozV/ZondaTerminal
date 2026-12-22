@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from zonda import adhesivas
 from zonda.colores import RAMPAS, TEMA, tono_css
 from zonda.config import OPCIONES
+from zonda.plataforma import teclas
 from zonda.sistema import SONIDO_RECORDATORIO, avisar
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
@@ -195,7 +196,7 @@ class ColumnaAdhesivas:
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), self.estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2
         )
-        self.boton = Gtk.ToggleButton(tooltip_text="Notas adhesivas y recordatorios (Ctrl+Shift+A)")
+        self.boton = Gtk.ToggleButton(tooltip_text=teclas("Notas adhesivas y recordatorios (Ctrl+Shift+A)"))
         dentro = Gtk.Box(spacing=5)
         self.imagen = Gtk.Image()
         self.cuenta = Gtk.Label(no_show_all=True, valign=Gtk.Align.CENTER)

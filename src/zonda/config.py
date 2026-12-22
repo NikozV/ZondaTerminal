@@ -7,8 +7,9 @@ import sys
 import time
 from pathlib import Path
 
-from zonda import BETA, SUFIJO
+from zonda import BETA, ID_APP, SUFIJO
 from zonda.archivos import escribir_texto
+from zonda.plataforma import archivo_autoarranque
 
 HOME = Path.home()
 # Las terminales de Zonda les pasan su carpeta a los hooks como ZONDA_DATOS, que solo lee el modo hook: como ZONDA_DIR,
@@ -38,7 +39,7 @@ def _tareas():
 TAREAS = _tareas()
 # El ejecutable de Zonda (lo usan los hooks y el autoarranque). Lo fija zonda.cli al arrancar.
 SCRIPT = Path(sys.argv[0]).resolve()
-AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "autostart" / f"zonda{SUFIJO}.desktop"
+AUTOSTART = archivo_autoarranque(HOME, os.environ.get("XDG_CONFIG_HOME") or HOME / ".config", ID_APP, SUFIJO)
 
 # Un nombre de proyecto o de tarea es también una carpeta (zonda-tareas/proyecto/tarea) y una rama: «..» sacaba la tarea
 # de zonda-tareas, y uno que empieza con «-» se lee como una opción. \Z y no $, que deja pasar un salto de línea al final.

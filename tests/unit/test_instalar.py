@@ -4,6 +4,7 @@ una Zonda que no arrancaría. Corre con un HOME de mentira y un sudo falso: nunc
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,9 @@ REPO = Path(__file__).resolve().parents[2]
 FALSOS = """#!/bin/sh
 echo "$(basename "$0") $*" >> "$REGISTRO_FALSOS"
 """
+
+
+pytestmark = pytest.mark.skipif(sys.platform == "darwin", reason="lo que falta se instala con apt: en Mac, test_instalar_mac")
 
 
 @pytest.fixture

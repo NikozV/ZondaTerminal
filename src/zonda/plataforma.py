@@ -1,0 +1,263 @@
+"""Lo que cambia entre Linux y Mac: ver los procesos de una terminal, los avisos del escritorio, abrir al iniciar
+sesión, la fuente de la terminal y cómo se escriben los atajos.
+
+En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
+- la carpeta de un proceso sale de libproc (lo mismo que usa psutil) y, si falla, de lsof;
+- su comando y los procesos de una terminal, de ps;
+- los avisos, de osascript; el ícono que se mueve en el Dock, de AppKit; y abrir al iniciar sesión, de un LaunchAgent;
+- los atajos van con Cmd y casi siempre sin Shift, como en iTerm (las terminales siguen recibiendo Ctrl+C y compañía).
+"""
+
+import contextlib
+import ctypes
+import logging
+import os
+import plistlib
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+ES_MAC = sys.platform == "darwin"
+# Cómo se abre tu shell. En Mac, como un shell de login (lo que hace Terminal.app): Homebrew deja su PATH en
+# ~/.zprofile, que solo se lee así; sin eso no estarían ni git de Homebrew ni los agentes instalados con npm.
+BANDERA_SHELL = "-ilc" if ES_MAC else "-ic"  # para correr un comando con tu entorno
+SHELL_ABIERTA = ["-l"] if ES_MAC else []  # para dejar una terminal abierta
+
+
+# --- procesos ---
+def carpeta_de(pid):
+    """La carpeta en la que está parado un proceso, o None."""
+    if not ES_MAC:
+        try:
+            return os.readlink(f"/proc/{pid}/cwd")
+        except OSError:
+            return None
+    return _carpeta_libproc(pid) or _carpeta_lsof(pid)
+
+
+_PROC_PIDVNODEPATHINFO = 9  # struct proc_vnodepathinfo: dos vnode_info_path (carpeta actual y raíz)
+_VNODE_INFO = 152  # sizeof(struct vnode_info): vinfo_stat (136) + tipo, relleno y fsid
+_MAXPATHLEN = 1024
+
+
+def _carpeta_libproc(pid):
+    try:
+        libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
+        tam = 2 * (_VNODE_INFO + _MAXPATHLEN)
+        buf = ctypes.create_string_buffer(tam)
+        if libproc.proc_pidinfo(int(pid), _PROC_PIDVNODEPATHINFO, 0, buf, tam) <= 0:
+            return None
+    except (OSError, AttributeError, ValueError):
+        return None
+    ruta = buf.raw[_VNODE_INFO : _VNODE_INFO + _MAXPATHLEN].split(b"\0", 1)[0].decode("utf-8", "replace")
+    return ruta if ruta.startswith("/") else None
+
+
+def leer_lsof(salida):
+    """La carpeta en la salida de `lsof -a -d cwd -p PID -Fn` (la línea que empieza con n)."""
+    for linea in salida.splitlines():
+        if linea.startswith("n/"):
+            return linea[1:]
+    return None
+
+
+def _carpeta_lsof(pid):
+    try:
+        r = subprocess.run(["lsof", "-a", "-d", "cwd", "-p", str(int(pid)), "-Fn"], capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+    return leer_lsof(r.stdout)
+
+
+def comando_de(pid):
+    """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac salen de ps, partidos por
+    espacios: alcanza para reconocer un programa por su nombre."""
+    if not ES_MAC:
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                return [a.decode("utf-8", "replace") for a in f.read().split(b"\0") if a]
+        except OSError:
+            return []
+    try:
+        r = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(int(pid))], capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return []
+    return r.stdout.split()
+
+
+def procesos_de_sesion(sid):
+    """Todos los procesos que arrancaron en la terminal de un panel (VTE le da su propia sesión). OSError si no se
+    pueden ver."""
+    pids = []
+    if not ES_MAC:
+        for entrada in os.listdir("/proc"):
+            if not entrada.isdigit():
+                continue
+            try:
+                with open(f"/proc/{entrada}/stat") as f:
+                    stat = f.read()
+                if int(stat[stat.rfind(")") + 2 :].split()[3]) == sid:
+                    pids.append(int(entrada))
+            except (OSError, ValueError, IndexError):
+                pass
+        return pids
+    try:
+        r = subprocess.run(["ps", "-A", "-o", "pid="], capture_output=True, text=True, timeout=5)
+    except subprocess.TimeoutExpired as e:
+        raise OSError("ps no contestó") from e
+    for campo in r.stdout.split():
+        with contextlib.suppress(ValueError, OSError):
+            if os.getsid(int(campo)) == sid:
+                pids.append(int(campo))
+    return pids
+
+
+def todos_los_procesos():
+    """(pid, argumentos) de los procesos de este usuario que se pueden leer. Solo Linux (para la mudanza)."""
+    if ES_MAC or not os.path.isdir("/proc"):
+        return []
+    lista = []
+    for entrada in os.listdir("/proc"):
+        if entrada.isdigit():
+            lista.append((int(entrada), comando_de(entrada)))
+    return lista
+
+
+# --- avisos del escritorio ---
+def comando_aviso(titulo, texto):
+    """El comando que muestra un aviso en Mac (en Linux los manda Zonda por D-Bus: zonda/sistema.py). Los textos van
+    como argumentos, no dentro del AppleScript: así ninguna comilla los rompe."""
+    return [
+        "osascript",
+        "-e",
+        "on run argv",
+        "-e",
+        "display notification (item 2 of argv) with title (item 1 of argv)",
+        "-e",
+        "end run",
+        titulo,
+        texto,
+    ]
+
+
+# --- el ícono en el Dock ---
+_NS_CRITICO = 0  # NSCriticalRequest: el ícono salta hasta que vuelves a la app (macOS lo ignora si ya estás en ella)
+_pedido_dock = None
+
+
+def mover_icono_dock(pide):
+    """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar). Se le pide a AppKit por
+    el runtime de Objective-C, que ya está cargado: GTK no tiene cómo."""
+    global _pedido_dock
+    try:
+        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+        clase, selector = objc.objc_getClass, objc.sel_registerName
+        clase.restype = selector.restype = ctypes.c_void_p
+        clase.argtypes = selector.argtypes = [ctypes.c_char_p]
+
+        def mandar(a, mensaje, devuelve, *argumentos):
+            enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
+            enviar.restype = devuelve
+            enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
+            return enviar(a, selector(mensaje), *argumentos)
+
+        app = mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+        if _pedido_dock is not None:
+            mandar(app, b"cancelUserAttentionRequest:", None, _pedido_dock)
+            _pedido_dock = None
+        if pide:
+            _pedido_dock = mandar(app, b"requestUserAttention:", ctypes.c_long, _NS_CRITICO)
+    except (OSError, AttributeError):
+        log.warning("no pude mover el ícono en el Dock", exc_info=True)
+
+
+# --- abrir al iniciar sesión ---
+def archivo_autoarranque(home, xdg_config, id_app, sufijo=""):
+    if ES_MAC:
+        return Path(home) / "Library" / "LaunchAgents" / f"{id_app}.plist"
+    return Path(xdg_config) / "autostart" / f"zonda{sufijo}.desktop"
+
+
+def contenido_autoarranque(programa, nombre, id_app, valor_exec):
+    """Lo que va en ese archivo: un LaunchAgent en Mac, un .desktop en Linux."""
+    if ES_MAC:
+        return plistlib.dumps({"Label": id_app, "ProgramArguments": [str(programa)], "RunAtLoad": True}).decode()
+    return (
+        f"[Desktop Entry]\nType=Application\nName={nombre}\nExec={valor_exec(programa)}\nIcon={id_app}\n"
+        "X-GNOME-Autostart-enabled=true\n"
+    )
+
+
+# --- fuente y atajos ---
+FUENTE_MAC = "Menlo 13"
+
+
+# Cada atajo como es en Linux → como es en Mac. Los de paneles son los de iTerm. Llevan Shift los que con Cmd solo ya
+# son otra cosa en cualquier app de Mac (⌘M minimiza, ⌘A elige todo, ⌘S guarda, ⌘G busca el que sigue).
+ATAJOS_MAC = {
+    "Ctrl+Shift+T": "⌘T",
+    "Ctrl+Shift+E": "⌘D",
+    "Ctrl+Shift+O": "⇧⌘D",
+    "Ctrl+Shift+X": "⇧⌘Enter",
+    "Ctrl+Shift+W": "⌘W",
+    "Ctrl+Shift+F": "⌘F",
+    "Ctrl+Shift+C": "⌘C",
+    "Ctrl+Shift+V": "⌘V",
+    "Alt+←": "⌥⌘←",
+    "Alt+→": "⌥⌘→",
+    "Alt+↑": "⌥⌘↑",
+    "Alt+↓": "⌥⌘↓",
+    "Ctrl+RePág": "⇧⌘[",
+    "Ctrl+AvPág": "⇧⌘]",
+    "Ctrl+Shift+RePág": "⌥⇧⌘↑",
+    "Ctrl+Shift+AvPág": "⌥⇧⌘↓",
+    **{f"Alt+{n}": f"⌘{n}" for n in range(1, 10)},
+    "Ctrl+Shift+N": "⌘N",
+    "Ctrl+Shift+B": "⌘B",
+    "Ctrl+Shift+L": "⌘L",
+    "Ctrl+Shift+D": "⇧⌘G",
+    "Ctrl+Shift+S": "⇧⌘S",
+    "Ctrl+Shift+M": "⇧⌘M",
+    "Ctrl+Shift+A": "⇧⌘A",
+}
+# Los que se escriben de otra manera: varios juntos, y los del Vault (ahí atrás y adelante son ⌘[ y ⌘], como en Safari)
+_TEXTOS_MAC = ATAJOS_MAC | {
+    "Ctrl+RePág / AvPág": "⇧⌘[ / ⇧⌘]",
+    "Ctrl+Shift+RePág / AvPág": "⌥⇧⌘↑ / ⌥⇧⌘↓",
+    "Ctrl+Shift+C / V": "⌘C / ⌘V",
+    "Alt+flechas": "⌥⌘ + flechas",
+    "Alt+←": "⌘[",
+    "Alt+→": "⌘]",
+    "Ctrl+clic": "⌘ + clic",
+}
+_RE_TEXTOS = re.compile("|".join(re.escape(t) + r"(?!\w)" for t in sorted(_TEXTOS_MAC, key=len, reverse=True)))
+
+
+def teclas(texto):
+    """Un texto que nombra atajos, como se escriben en este sistema: «Ctrl+Shift+T» en Linux, «⌘T» en Mac."""
+    if not ES_MAC:
+        return texto
+    texto = _RE_TEXTOS.sub(lambda m: _TEXTOS_MAC[m.group()], texto)
+    return re.sub(r"\bCtrl\b\+?", "⌘", texto)
+
+
+def rutas_obsidian(home, xdg_config):
+    """(carpeta de configuración de Obsidian, dónde puede estar su obsidian.asar)."""
+    if ES_MAC:
+        home = Path(home)
+        return home / "Library" / "Application Support" / "obsidian", [
+            Path("/Applications/Obsidian.app/Contents/Resources/obsidian.asar"),
+            home / "Applications" / "Obsidian.app" / "Contents" / "Resources" / "obsidian.asar",
+        ]
+    return Path(xdg_config) / "obsidian", [
+        Path(p)
+        for p in (
+            "/opt/Obsidian/resources/obsidian.asar",
+            "/usr/lib/obsidian/resources/obsidian.asar",
+            "/usr/share/obsidian/resources/obsidian.asar",
+            "/snap/obsidian/current/resources/obsidian.asar",
+        )
+    ]

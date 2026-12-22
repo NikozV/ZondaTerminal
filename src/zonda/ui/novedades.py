@@ -11,6 +11,7 @@ import os
 from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, fiestas, novedades
 from zonda.colores import tono
 from zonda.config import PROYECTOS, SESION, escribir_json, leer_json
+from zonda.plataforma import teclas
 from zonda.ui.gtk import GdkPixbuf, Gtk
 
 log = logging.getLogger(__name__)
@@ -129,7 +130,7 @@ class VentanaNovedades:
                 punto = Gtk.Label(valign=Gtk.Align.START)
                 punto.set_markup(f"<span foreground='{color}'>•</span>")
                 texto = Gtk.Label(xalign=0, wrap=True, max_width_chars=64)
-                texto.set_markup(novedades.markup(linea))
+                texto.set_markup(novedades.markup(teclas(linea)))
                 fila.pack_start(punto, False, False, 0)
                 fila.pack_start(texto, True, True, 0)
                 caja.pack_start(fila, False, False, 0)

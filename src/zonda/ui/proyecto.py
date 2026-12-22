@@ -12,6 +12,7 @@ from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
 from zonda.divisiones import Division, deserializar, en_fila, hojas, quitar_hoja, reemplazar, serializar
 from zonda.git import ErrorGit, en_conflicto, git, git_ok
+from zonda.plataforma import teclas
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
 from zonda.ui.acciones_git import AccionesGit
@@ -283,7 +284,7 @@ class Proyecto:
         self.pagina = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         barra = self.barra = Gtk.Box(spacing=6)
         barra.pack_start(self._boton_agente(), False, False, 0)
-        terminal = self._boton_dividible("Terminal", "utilities-terminal-symbolic", "Nueva terminal (Ctrl+Shift+T)", "")
+        terminal = self._boton_dividible("Terminal", "utilities-terminal-symbolic", teclas("Nueva terminal (Ctrl+Shift+T)"), "")
         barra.pack_start(terminal, False, False, 0)
         comando = self._boton_comando()
         barra.pack_start(comando, False, False, 0)
@@ -383,7 +384,7 @@ class Proyecto:
         self.caja_cambios = Gtk.Box()
         if self.padre or self.git_top:
             self.vistas.add_titled(self.caja_cambios, "cambios", "Cambios")
-            selector = Gtk.StackSwitcher(stack=self.vistas, tooltip_text="Ctrl+Shift+D para alternar")
+            selector = Gtk.StackSwitcher(stack=self.vistas, tooltip_text=teclas("Ctrl+Shift+D para alternar"))
             barra.pack_start(selector, False, False, 0)
             barra.reorder_child(selector, 0)
             separador = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
@@ -403,7 +404,7 @@ class Proyecto:
             self.ocultables += [
                 (
                     (selector, separador),
-                    "Terminales / Cambios (Ctrl+Shift+D)",
+                    teclas("Terminales / Cambios (Ctrl+Shift+D)"),
                     lambda: self.mostrar_vista("terminales" if self.vistas.get_visible_child_name() == "cambios" else "cambios"),
                 ),
                 ((caja_rama, separador2), "Cambiar de rama…", self._ramas_desde_mas),
@@ -766,8 +767,8 @@ class Proyecto:
         antes, despues = ("Mover a la izquierda", "Mover a la derecha") if self.ficha else ("Subir", "Bajar")
         opciones = [
             ("Color…", lambda *_: GLib.idle_add(lambda: self.elegir_color(self.punto) and False), True),
-            (f"{antes}   (Ctrl+Shift+RePág)", lambda *_: self.app.mover(self, -1), posicion > 0),
-            (f"{despues}   (Ctrl+Shift+AvPág)", lambda *_: self.app.mover(self, 1), posicion < len(hermanos) - 1),
+            (teclas(f"{antes}   (Ctrl+Shift+RePág)"), lambda *_: self.app.mover(self, -1), posicion > 0),
+            (teclas(f"{despues}   (Ctrl+Shift+AvPág)"), lambda *_: self.app.mover(self, 1), posicion < len(hermanos) - 1),
             ("Abrir", lambda *_: self.abrir(), not self.abierto),
             ("Cerrar", lambda *_: self.cerrar(confirmar=True), self.abierto),
         ]

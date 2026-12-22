@@ -51,6 +51,7 @@ El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF des
 ## Requisitos
 
 - Linux con Python 3.11 o más nuevo y git.
+- **Mac: en prueba**, con GTK y VTE de Homebrew (ver [MAC.md](MAC.md)).
 - GTK 3, VTE 2.91 y, para ver las notas con formato, WebKitGTK 4.1 (sin WebKitGTK las notas se abren para editar).
   Para ver el código con colores en el visor, Pygments (sin él, se ve sin colores).
   En Ubuntu o Debian:

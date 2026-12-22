@@ -24,9 +24,10 @@ from zonda.git import (
     ref_sin_commitear,
     salida_de,
 )
+from zonda.plataforma import teclas
 from zonda.revision import mensaje_revision, referencia
 from zonda.textos import plural
-from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
+from zonda.ui.gtk import Gdk, GLib, Gtk, Pango, primario
 from zonda.ui.iconos import imagen_archivo
 from zonda.ui.panel_git import PanelGit
 from zonda.ui.selector_ramas import SelectorRamas
@@ -287,7 +288,7 @@ class Revisor:
         capa = Gtk.Overlay()
         capa.add(marco)
         pista = Gtk.Label(
-            label="Mensaje del commit  (Ctrl+Enter para confirmar)",
+            label=teclas("Mensaje del commit  (Ctrl+Enter para confirmar)"),
             xalign=0,
             yalign=0,
             margin_start=9,
@@ -305,7 +306,7 @@ class Revisor:
         self.btn_claude.connect("clicked", lambda *_: self.generar_mensaje())
         commit = Gtk.Box()
         commit.get_style_context().add_class("linked")
-        self.btn_commit = Gtk.Button(label="Commit", tooltip_text="Confirmar los archivos marcados (Ctrl+Enter)")
+        self.btn_commit = Gtk.Button(label="Commit", tooltip_text=teclas("Confirmar los archivos marcados (Ctrl+Enter)"))
         self.btn_commit.get_style_context().add_class("suggested-action")
         self.btn_commit.connect("clicked", lambda *_: self.commit())
         menu = Gtk.Menu()
@@ -336,7 +337,7 @@ class Revisor:
         return caja
 
     def _tecla_mensaje(self, vista, ev):
-        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and ev.state & Gdk.ModifierType.CONTROL_MASK:
+        if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and ev.state & primario():
             self.commit()
             return True
         return False
@@ -554,7 +555,7 @@ class Revisor:
                 self.app.aviso_salida(f"{nombre} no pudo escribir el mensaje", salida or "Sin respuesta.")
                 return
             self.mensaje.get_buffer().set_text(texto)
-            self.lbl_resultado.set_text("Revisa el mensaje y confirma con Commit (Ctrl+Enter).")
+            self.lbl_resultado.set_text(teclas("Revisa el mensaje y confirma con Commit (Ctrl+Enter)."))
             self.mensaje.grab_focus()
 
         argv, entrada = pedido_agente(agente, prompt)
@@ -1087,7 +1088,7 @@ class Revisor:
         marco = Gtk.ScrolledWindow(min_content_height=80, min_content_width=440, hscrollbar_policy=Gtk.PolicyType.NEVER)
         marco.add(texto)
         botones = Gtk.Box(spacing=6)
-        ayuda = Gtk.Label(label="Ctrl+Enter para guardar", xalign=0)
+        ayuda = Gtk.Label(label=teclas("Ctrl+Enter para guardar"), xalign=0)
         ayuda.get_style_context().add_class("info-git")
         cancelar = Gtk.Button(label="Cancelar")
         guardar = Gtk.Button(label="Guardar")
@@ -1112,7 +1113,7 @@ class Revisor:
             pop.popdown()
 
         def tecla(_w, ev):
-            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and ev.state & Gdk.ModifierType.CONTROL_MASK:
+            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and ev.state & primario():
                 al_guardar()
                 return True
             return False

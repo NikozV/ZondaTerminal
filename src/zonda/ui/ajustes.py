@@ -15,9 +15,10 @@ from zonda import BETA, NOMBRE, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, OPCIONES
+from zonda.plataforma import teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
-from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango
+from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, primario
 
 log = logging.getLogger(__name__)
 
@@ -229,7 +230,7 @@ class VentanaAjustes:
             else:
                 self.cerrar()
             return True
-        if ev.state & Gdk.ModifierType.CONTROL_MASK and ev.keyval == Gdk.KEY_f:
+        if ev.state & primario() and ev.keyval == Gdk.KEY_f:
             self.buscador.grab_focus()
             return True
         return False
@@ -747,9 +748,9 @@ class VentanaAjustes:
     def _atajos(self, p):
         for titulo, atajos in ATAJOS:
             filas = []
-            for teclas, que in atajos:
-                fila = self._fila(que, None, self._etiqueta(teclas, "teclas"))
-                fila.texto = normal(f"{que} {teclas}")
+            for atajo, que in atajos:
+                fila = self._fila(que, None, self._etiqueta(teclas(atajo), "teclas"))
+                fila.texto = normal(f"{que} {teclas(atajo)}")
                 filas.append(fila)
             self._grupo(p, titulo, filas)
 

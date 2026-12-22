@@ -6,6 +6,7 @@ import re
 
 from zonda.colores import TEMA, tono, tono_css
 from zonda.config import HOME
+from zonda.plataforma import ES_MAC, FUENTE_MAC
 from zonda.ui.gtk import Gio, GLib, Gtk
 
 log = logging.getLogger(__name__)
@@ -336,6 +337,8 @@ def vestir_boton(b):
 
 
 def fuente_monoespaciada():
+    if ES_MAC:
+        return FUENTE_MAC
     try:
         if Gio.SettingsSchemaSource.get_default().lookup("org.gnome.desktop.interface", True):
             return Gio.Settings.new("org.gnome.desktop.interface").get_string("monospace-font-name")

@@ -33,10 +33,12 @@ class _Escritorio:
 
 
 @pytest.fixture(autouse=True)
-def conexion_nueva():
-    sistema._bus_de_sesion.cache_clear()
+def conexion_nueva(monkeypatch):
+    monkeypatch.setattr(sistema, "ES_MAC", False)  # acá se prueba lo de Linux; en Mac llegarían avisos de verdad
+    conexion = sistema._bus_de_sesion
+    conexion.cache_clear()
     yield
-    sistema._bus_de_sesion.cache_clear()
+    conexion.cache_clear()
 
 
 @pytest.fixture

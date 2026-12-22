@@ -22,7 +22,9 @@ from conftest import DATOS, REPO, RepoDePrueba
 
 AQUI = REPO / "tests" / "integracion"
 INVISIBLES = bool(shutil.which("broadwayd")) and os.environ.get("ZONDA_PRUEBAS_VISIBLES") != "1"
+EN_MAC = sys.platform == "darwin"  # ahí no hay pantalla invisible: corren solo si las pides con ZONDA_PRUEBAS_VISIBLES=1
 HAY_PANTALLA = INVISIBLES or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+HAY_PANTALLA = HAY_PANTALLA or (EN_MAC and os.environ.get("ZONDA_PRUEBAS_VISIBLES") == "1")
 pytestmark = [
     pytest.mark.gui,
     pytest.mark.skipif(not HAY_PANTALLA, reason="hace falta una pantalla, o broadwayd (paquete libgtk-3-bin)"),
@@ -388,6 +390,19 @@ def test_notas(tmp_path):
     carpeta.mkdir()
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}], notas={"vault": str(vault)})
     correr("notas.py", tmp_path, vault)
+
+
+@pytest.mark.skipif(not EN_MAC, reason="son los atajos de Mac")
+def test_atajos_mac(tmp_path):
+    vault = tmp_path / "vault"
+    shutil.copytree(DATOS / "vault", vault)
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("feat: a", **{"a.txt": "a\n"})
+    otro = tmp_path / "otro"
+    otro.mkdir()
+    proyectos = [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}, {"nombre": "otro", "ruta": str(otro), "paneles": [""]}]
+    configurar(tmp_path, proyectos, notas={"vault": str(vault)})
+    correr("atajos_mac.py", tmp_path)
 
 
 def test_novedades(tmp_path):

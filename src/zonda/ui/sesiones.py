@@ -8,6 +8,7 @@ import uuid
 from zonda import config, sesiones
 from zonda.archivos import escribir_bytes
 from zonda.colores import COLORES_PROYECTO, tono
+from zonda.plataforma import teclas
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo
 from zonda.ui.tema import pintar
@@ -167,7 +168,7 @@ class BarraSesiones:
         self.cantidad.set_text(plural(cantidad, "proyecto"))
         self.boton.set_tooltip_text(
             f"Sesión «{app.sesion_actual}»: cada sesión tiene sus proyectos. "
-            "Clic para cambiar de sesión, crear otra o editarla (Ctrl+Shift+S pasa a la siguiente)."
+            + teclas("Clic para cambiar de sesión, crear otra o editarla (Ctrl+Shift+S pasa a la siguiente).")
         )
         for hijo in self.otras.get_children():
             hijo.destroy()
@@ -199,7 +200,8 @@ class BarraSesiones:
         que = "".join(f"\n{s}: {sesiones.describir(lista)}." for s, lista in otras)
         boton.set_tooltip_text(
             f"Sesión «{nombre}» · {plural(cantidad, 'proyecto')}. Clic para cambiar de sesión, crear otra o editarla "
-            f"(Ctrl+Shift+S pasa a la siguiente).{que}"
+            + teclas("(Ctrl+Shift+S pasa a la siguiente).")
+            + que
         )
         boton.connect("clicked", lambda b: self.abrir_menu(junto_a=b, posicion=Gtk.PositionType.RIGHT))
         if otras:
