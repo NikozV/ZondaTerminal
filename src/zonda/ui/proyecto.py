@@ -11,7 +11,7 @@ from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, opciones_ag
 from zonda.colores import COLORES_PROYECTO, TEMA, tono
 from zonda.config import EVENTOS, SCROLL
 from zonda.divisiones import Division, deserializar, en_fila, hojas, quitar_hoja, reemplazar, serializar
-from zonda.git import ErrorGit, git, git_ok
+from zonda.git import ErrorGit, en_conflicto, git, git_ok
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
 from zonda.ui.acciones_git import AccionesGit
@@ -1017,6 +1017,14 @@ class Proyecto:
                 return app.aviso(
                     "La tarea tiene cambios sin commitear", "Commitéalos primero (o pídeselo a tu agente) y vuelve a intentar."
                 )
+            if git_ok(top, "rev-parse", "--verify", "--quiet", f"refs/heads/{self.base}") is None:
+                # Una tarea vieja creada con HEAD separado (base «HEAD»), o su rama base ya no está: fusionar ahí
+                # dejaría el trabajo fuera de toda rama, y después «Borrar tarea» borraría la única que lo tiene
+                return app.aviso(
+                    f"«{self.base}» no es una rama",
+                    f"No sé en qué rama fusionar «{self.rama}». En la carpeta principal, cámbiate a la rama que quieres "
+                    f"y fusiona desde una terminal con git merge {self.rama}.",
+                )
             n = int(git(top, "rev-list", "--count", f"{self.base}..{self.rama}") or 0)
             if not n:
                 return app.aviso(
@@ -1045,7 +1053,7 @@ class Proyecto:
         try:
             git(top, "merge", "--no-ff", "-m", f"Fusionar tarea {self.rama}", self.rama)
         except ErrorGit as e:
-            conflictos = git_ok(top, "diff", "--name-only", "--diff-filter=U") or ""
+            conflictos = "\n".join(en_conflicto(top))
             if conflictos:
                 self.padre.ofrecer_resolver(top, conflictos, ["merge", "--abort"], f"La fusión de «{self.rama}»")
                 return
@@ -1178,7 +1186,7 @@ class Proyecto:
 
         def fin_merge(ok, salida):
             if not ok:
-                conflictos = git_ok(raiz, "diff", "--name-only", "--diff-filter=U")
+                conflictos = "\n".join(en_conflicto(raiz))
                 if conflictos:
                     self.ofrecer_resolver(raiz, conflictos, ["merge", "--abort"], "El pull")
                 else:

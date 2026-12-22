@@ -115,11 +115,11 @@ class Visor:
         aviso = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER)
         self.aviso = Gtk.Label(justify=Gtk.Justification.CENTER, wrap=True)
         self.aviso.get_style_context().add_class("vacio")
-        abrir = Gtk.Button(label="Abrir con su programa", halign=Gtk.Align.CENTER)
-        abrir.get_style_context().add_class("suggested-action")
-        abrir.connect("clicked", lambda *_: self.abrir_afuera())
+        self.b_afuera = Gtk.Button(label="Abrir con su programa", halign=Gtk.Align.CENTER)
+        self.b_afuera.get_style_context().add_class("suggested-action")
+        self.b_afuera.connect("clicked", lambda *_: self.abrir_afuera())
         aviso.pack_start(self.aviso, False, False, 0)
-        aviso.pack_start(abrir, False, False, 0)
+        aviso.pack_start(self.b_afuera, False, False, 0)
         self.pila.add_named(aviso, "aviso")
         self.caja.pack_start(self.pila, True, True, 0)
         # La caja no se muestra con show_all() de la ventana (no_show_all): se muestra su contenido acá y la caja
@@ -192,14 +192,17 @@ class Visor:
             return
         if self.tipo == "imagen":
             return self._mostrar_imagen()
-        if self.tipo in ("binario", "grande", "falta"):
+        if self.tipo in ("binario", "grande", "especial", "falta"):
             if self.tipo == "grande":
                 texto = f"Es muy grande para mostrarlo acá ({os.path.getsize(self.ruta) // 1_000_000} MB)."
             elif self.tipo == "binario":
                 texto = "Es un archivo binario: no se puede mostrar acá."
+            elif self.tipo == "especial":
+                texto = "No es un archivo común (es una tubería, un dispositivo o algo así): no se puede mostrar acá."
             else:
                 texto = "Ya no está: lo borraron o lo movieron."
             self.aviso.set_text(texto)
+            self.b_afuera.set_visible(self.tipo in ("binario", "grande"))  # una tubería o algo que ya no está, no
             self.info.set_text("")
             self.pila.set_visible_child_name("aviso")
             return

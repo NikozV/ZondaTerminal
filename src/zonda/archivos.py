@@ -1,15 +1,20 @@
 """Leer y escribir texto sin cambiar los saltos de línea ni dejar archivos a medias."""
 
 import contextlib
+import errno
 import os
 import shutil
+import stat
 import tempfile
 
 
 def leer_texto(ruta, tope=None):
     """El texto de un archivo tal cual (sin convertir los saltos de línea, para no cambiarlos al guardar).
     tope: cuántos caracteres leer como mucho."""
-    with open(ruta, encoding="utf-8", errors="replace", newline="") as f:
+    # Sin esperar: una tubería (FIFO) con el nombre de un archivo dejaría la lectura esperando para siempre
+    with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), encoding="utf-8", errors="replace", newline="") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise OSError(errno.EINVAL, "no es un archivo común", str(ruta))
         return f.read(tope if tope is not None else -1)
 
 

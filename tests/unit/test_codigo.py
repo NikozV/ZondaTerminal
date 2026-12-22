@@ -1,8 +1,11 @@
 """El visor de archivos: qué es cada archivo y cómo se colorea el código."""
 
+import os
+
 import pytest
 
-from zonda import codigo
+from zonda import codigo, git
+from zonda.archivos import leer_texto
 
 
 @pytest.fixture
@@ -22,6 +25,22 @@ def test_que_es_cada_archivo(archivos, monkeypatch):
     assert codigo.tipo(archivos / "no-existe.txt") == "falta"
     monkeypatch.setattr(codigo, "TOPE_TEXTO", 10)
     assert codigo.tipo(archivos / "a.py") == "grande"
+
+
+def test_una_tuberia_no_se_abre(tmp_path):
+    """Leer una tubería (FIFO) sin nadie que escriba no termina nunca: colgaba toda la ventana."""
+    fifo = tmp_path / "tubo.md"
+    os.mkfifo(fifo)
+    (tmp_path / "enlace.png").symlink_to(fifo)
+    assert codigo.tipo(fifo) == "especial"
+    assert codigo.tipo(tmp_path / "enlace.png") == "especial"  # aunque se llame como una imagen
+    assert codigo.tipo(tmp_path) == "especial"  # una carpeta tampoco es para el visor
+    assert git.contar_lineas(fifo) == "-"
+    with pytest.raises(OSError):
+        leer_texto(fifo)
+    comun = tmp_path / "t.txt"
+    comun.write_bytes(b"a\r\nb")
+    assert leer_texto(comun) == "a\r\nb" and git.contar_lineas(comun) == "2"
 
 
 @pytest.mark.skipif(not codigo.HAY_COLORES, reason="sin Pygments no hay colores")

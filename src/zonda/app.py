@@ -35,10 +35,12 @@ from zonda.config import (
     carpeta_privada,
     escribir_json,
     leer_json,
+    leer_proyectos,
     proyectos_de_la_estable,
+    respaldar,
     sugerir_preparacion,
 )
-from zonda.git import ErrorGit, git, git_ok
+from zonda.git import ErrorGit, git, git_ok, rama_principal
 from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui.actualizacion import Actualizaciones
@@ -85,6 +87,8 @@ class Zonda(Gtk.Application):
         self.ultimo_guardado = None
         self.ultimo_scroll = time.time()
         self.mtime_proyectos = 0
+        self.mtime_respaldado = None  # el proyectos.json roto del que ya se guardó una copia
+        self.sesion_sin_cargar = {}  # lo guardado de proyectos que estaban en un proyectos.json roto
         self.fuente = fuente_monoespaciada()
         self.escala = 1.0
         self.cola = []
@@ -153,32 +157,29 @@ class Zonda(Gtk.Application):
 
         if BETA and not PROYECTOS.exists():
             self._traer_de_la_estable()
-        en_disco = leer_json(PROYECTOS, {}).get("proyectos", [])
+        en_disco, completo = leer_proyectos()
+        copia = None if completo else self._respaldar_proyectos()
         self.sesiones, self.sesion_actual, self.elegidos, self.estilos = sesiones.desde_guardado(
-            sesion.get("sesiones"), [d.get("sesion") for d in en_disco if isinstance(d, dict)]
+            sesion.get("sesiones"), [d.get("sesion") for d in en_disco]
         )
         for datos in en_disco:
             self._cargar_proyecto(datos)
-        if any(not d.get("sesion") for d in en_disco if isinstance(d, dict)):
+        if any(not d.get("sesion") for d in en_disco):
             self._guardar_proyectos()  # los de antes (o de zt) quedan en la sesión abierta
         self.mtime_proyectos = self._mtime(PROYECTOS)
         self.lista.invalidate_filter()
         self.arriba.pedir()
 
         guardada = sesion.get("proyectos", {})
+        guardada = guardada if isinstance(guardada, dict) else {}
         for p in list(self.todos()):
-            info = guardada.get(p.clave)
-            if not info:
-                continue
-            p.guardados = info.get("paneles", [])
-            p.disposicion_guardada = info.get("disposicion")  # sesiones viejas no la tienen: van lado a lado
-            p.comentarios = info.get("comentarios", [])
-            p.actualizar_titulo_cambios()
-            if info.get("abierto"):
-                p.abrir()
-                p.mostrar_vista(info.get("vista") or "terminales")
-                if isinstance(info.get("archivo"), str) and os.path.isfile(info["archivo"]):
-                    p.abrir_archivo(info["archivo"], posicion=info.get("visor"))
+            if isinstance(info := guardada.get(p.clave), dict):
+                self._restaurar(p, info, abrir=True)
+        if not completo:
+            # Lo guardado de los que no se pudieron leer se conserva: si arreglas el archivo, vuelven como estaban
+            cargados = {p.clave for p in self.todos()}
+            self.sesion_sin_cargar = {k: v for k, v in guardada.items() if k not in cargados}
+            GLib.timeout_add(600, self._avisar_proyectos_rotos, copia)
 
         self.win.show_all()
         for p in self.todos():
@@ -638,8 +639,41 @@ class Zonda(Gtk.Application):
         return p
 
     def _guardar_proyectos(self):
+        if not leer_proyectos()[1]:
+            self._respaldar_proyectos()  # lo que había y no se pudo leer no se pierde al reescribirlo
         escribir_json(PROYECTOS, {"proyectos": [p.a_json() for p in self.proyectos]})
         self.mtime_proyectos = self._mtime(PROYECTOS)
+
+    def _respaldar_proyectos(self):
+        """Una copia del proyectos.json que no se pudo leer entero (una sola por cada versión del archivo)."""
+        mtime = self._mtime(PROYECTOS)
+        if not mtime or mtime == self.mtime_respaldado:
+            return None
+        self.mtime_respaldado = mtime
+        copia = respaldar(PROYECTOS)
+        log.warning("proyectos.json no se pudo leer entero; copia en %s", copia)
+        return copia
+
+    def _avisar_proyectos_rotos(self, copia):
+        donde = f"Guardé una copia como está ahora en {copia}." if copia else "No pude guardar una copia."
+        self.aviso(
+            "No pude leer todos tus proyectos",
+            "El archivo de proyectos (proyectos.json) tiene un error: quizás se editó a mano o se cortó al guardarse. "
+            f"Abrí los que se pudieron leer. {donde}",
+        )
+        return False
+
+    def _restaurar(self, p, info, abrir):
+        """Lo que guardó la sesión de un proyecto: sus paneles, cómo estaban y, si abrir, si estaba abierto."""
+        p.guardados = info.get("paneles", [])
+        p.disposicion_guardada = info.get("disposicion")  # sesiones viejas no la tienen: van lado a lado
+        p.comentarios = info.get("comentarios", [])
+        p.actualizar_titulo_cambios()
+        if abrir and info.get("abierto"):
+            p.abrir()
+            p.mostrar_vista(info.get("vista") or "terminales")
+            if isinstance(info.get("archivo"), str) and os.path.isfile(info["archivo"]):
+                p.abrir_archivo(info["archivo"], posicion=info.get("visor"))
 
     def seleccionado(self):
         fila = self.lista.get_selected_row() if self.win else None
@@ -760,12 +794,22 @@ class Zonda(Gtk.Application):
             return self.aviso(
                 "Este proyecto no es un repositorio git", "Las tareas usan git worktree: cada una trabaja en su propia rama."
             )
+        ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
+        if not ramas:  # un repo recién creado: su rama todavía no existe
+            return self.aviso(
+                "Todavía no hay una rama de la cual partir",
+                "Una tarea sale de una rama que ya tiene commits. Haz el primer commit (en Cambios) y vuelve a probar.",
+            )
+        # La base tiene que ser una rama: es adonde vuelve la tarea al fusionarla. Con HEAD separado (un commit suelto)
+        # se guardaba «HEAD», y fusionar dejaba el trabajo fuera de toda rama.
+        actual = git_ok(padre.git_top, "symbolic-ref", "--quiet", "--short", "HEAD")
+        if actual not in ramas:
+            principal = rama_principal(padre.git_top)
+            actual = principal if principal in ramas else ramas[0]
         d, grid, error = self.dialogo(f"Nueva tarea en {padre.nombre}", "Crear tarea")
         nombre = Gtk.Entry(activates_default=True, placeholder_text="login-con-google")
-        actual = git_ok(padre.git_top, "rev-parse", "--abbrev-ref", "HEAD") or "HEAD"
-        ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
         base = Gtk.ComboBoxText()
-        for r in ramas if actual in ramas else [actual] + ramas:
+        for r in ramas:
             base.append(r, r)
         base.set_active_id(base_inicial if base_inicial in ramas else actual)
         instruccion = Gtk.TextView(
@@ -1187,12 +1231,18 @@ class Zonda(Gtk.Application):
         return respuesta
 
     def _sincronizar_proyectos(self):
-        """Si agregaste o quitaste proyectos con `orq` mientras la app estaba abierta."""
+        """Si agregaste o quitaste proyectos con `zt` mientras la app estaba abierta."""
         mtime = self._mtime(PROYECTOS)
         if mtime == self.mtime_proyectos:
             return
         self.mtime_proyectos = mtime
-        en_disco = {d["nombre"]: d for d in leer_json(PROYECTOS, {}).get("proyectos", [])}
+        lista, completo = leer_proyectos()
+        if not mtime or not completo:
+            # Borrado, roto o a medio escribir: no se saca nada de la lista. Cuando vuelva a estar bien cambia su
+            # fecha y se sincroniza entonces.
+            log.warning("proyectos.json no se pudo leer entero: no lo sincronizo hasta que se arregle")
+            return
+        en_disco = {d["nombre"]: d for d in lista}
         for p in list(self.proyectos):
             if p.nombre not in en_disco and not any(x.abierto for x in [p, *p.tareas]):
                 for x in [*p.tareas, p]:
@@ -1201,7 +1251,10 @@ class Zonda(Gtk.Application):
         actuales = {p.nombre for p in self.proyectos}
         for nombre, datos in en_disco.items():
             if nombre not in actuales:
-                self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
+                p = self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
+                for x in [p, *p.tareas]:  # si estaba en un proyectos.json roto al abrir, vuelve como lo dejaste
+                    if isinstance(info := self.sesion_sin_cargar.pop(x.clave, None), dict):
+                        self._restaurar(x, info, abrir=False)
         self.lista.invalidate_filter()
         self.arriba.pedir()
         self._actualizar_vacio()
@@ -1598,7 +1651,7 @@ class Zonda(Gtk.Application):
             "ventana": ventana,
             "seleccionado": sel.clave if sel else None,
             "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos, self.estilos),
-            "proyectos": {p.clave: p.a_sesion() for p in self.todos()},
+            "proyectos": {**self.sesion_sin_cargar, **{p.clave: p.a_sesion() for p in self.todos()}},
         }
 
     def sesion_cambiada(self):

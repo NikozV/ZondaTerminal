@@ -132,6 +132,32 @@ def test_git(tmp_path):
     correr("git.py", tmp_path, r.ruta)
 
 
+@pytest.mark.parametrize("modo", ["entrada", "roto"])
+def test_proyectos_rotos(tmp_path, modo):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    buenos = [{"nombre": "uno", "ruta": str(a), "paneles": [""]}, {"nombre": "dos", "ruta": str(b), "paneles": [""]}]
+    configurar(tmp_path, buenos)
+    cfg = tmp_path / "cfg"
+    sesion = json.loads((cfg / "sesion.json").read_text())
+    sesion["proyectos"] = {"dos": {"abierto": False, "paneles": [{"cmd": "", "cwd": str(b)}, {"cmd": "", "cwd": str(b)}]}}
+    (cfg / "sesion.json").write_text(json.dumps(sesion))
+    if modo == "entrada":
+        (cfg / "proyectos.json").write_text(json.dumps({"proyectos": [buenos[0], {"nombre": "sin-ruta"}, buenos[1]]}))
+    else:
+        (cfg / "proyectos.json").write_text('{"proyectos": [{"nombre": "uno", "ruta": ')
+    correr("proyectos_rotos.py", tmp_path, modo, a, b)
+
+
+def test_repo_nuevo(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")  # sin commits
+    r.escribir("LEEME.md", "# Hola\n")
+    r.escribir("src/app.py", "print('hola')\n")
+    configurar(tmp_path, [{"nombre": "nuevo", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("repo_nuevo.py", tmp_path, r.ruta)
+
+
 def test_agentes(tmp_path):
     r = RepoDePrueba(tmp_path / "repo")
     r.commit("inicio", **{"a.txt": "a\n"})
