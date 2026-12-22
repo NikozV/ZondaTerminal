@@ -127,8 +127,11 @@ class Boveda:
                     continue
                 rel = os.path.join(rel_dir, nombre)
                 if nombre.lower().endswith(".md"):
+                    completa = os.path.join(raiz, nombre)
+                    if os.path.islink(completa) and self.rel_de(completa) is None:
+                        continue  # un enlace a un archivo de afuera del vault (~/.ssh/…): no se lee ni se muestra
                     try:
-                        info = os.stat(os.path.join(raiz, nombre))
+                        info = os.stat(completa)
                     except OSError:
                         continue
                     if not stat.S_ISREG(info.st_mode):

@@ -194,6 +194,11 @@ class GrupoDV:
         return self.filas if nombre == "rows" else None
 
 
+class TextoDeNota(str):
+    """Un texto tal como está escrito en una nota. Lo que arma la consulta (concatenar, replace…) da un str común: ese
+    no carga imágenes de internet, para que una consulta no pueda mandar a un servidor lo que leyó de otras notas."""
+
+
 def valor_dv(indice, valor, desde):
     """Un valor de las propiedades → lo que entiende Dataview: enlaces, fechas, números, listas."""
     if isinstance(valor, list):
@@ -223,7 +228,7 @@ def valor_dv(indice, valor, desde):
         return v.lower() == "true"
     if v.lower() in ("null", "~", ""):
         return None
-    return v
+    return TextoDeNota(v)
 
 
 def texto_dv(v):
@@ -268,6 +273,8 @@ def igual_dv(a, b):
         return a == b
     if isinstance(a, list) and isinstance(b, list):
         return len(a) == len(b) and all(igual_dv(x, y) for x, y in zip(a, b, strict=False))
+    if isinstance(a, str) and isinstance(b, str):
+        return a == b  # un TextoDeNota es un str: «"x" = campo» compara igual
     return type(a) is type(b) and a == b
 
 
@@ -295,7 +302,7 @@ def clave_grupo(v):
         return v.clave()
     if isinstance(v, (PaginaDV, TareaDV, GrupoDV, dict)):
         return id(v)
-    return (type(v).__name__, v)
+    return ("str" if isinstance(v, str) else type(v).__name__, v)
 
 
 def formato_luxon(fecha, formato):
@@ -965,17 +972,19 @@ class Dataview:
                 return self.valor_html(v[0], desde)
             return '<ul class="dv-lista">' + "".join(f"<li>{self.valor_html(x, desde)}</li>" for x in v) + "</ul>"
         if isinstance(v, str):
-            return self._inline(v, desde)
+            return self._inline(v, desde, remotas=isinstance(v, TextoDeNota))
         if isinstance(v, TareaDV):
             return self._inline(v.texto, v.pagina.rel)
         if isinstance(v, dict):
             return "<br>".join(f"<b>{_esc(str(k))}</b>: {self.valor_html(x, desde)}" for k, x in v.items())
         return _esc(texto_dv(v))
 
-    def _inline(self, texto, desde=None):
-        if not desde or desde == self.md.rel:
+    def _inline(self, texto, desde=None, remotas=True):
+        if (not desde or desde == self.md.rel) and remotas:
             return self.md.inline(texto)
-        return Markdown(self.b, desde, padre=self.md).inline(texto)
+        md = Markdown(self.b, desde or self.md.rel, padre=self.md)
+        md.sin_remotas = not remotas or self.md.sin_remotas
+        return md.inline(texto)
 
     def _tabla(self, q, filas, agrupado):
         cols = q["cols"]

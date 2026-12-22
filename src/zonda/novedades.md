@@ -63,6 +63,13 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - Una rama con un nombre que parece una opción de git (`--detach`, `--orphan=x`, que puede traer un repo ajeno) ya no
   se lee como opción: Zonda no cambia a ella y te avisa, y borrarla o fusionarla actúa sobre esa rama.
+- Una nota ajena ya no puede tapar tu nota con un enlace invisible: el HTML escrito en una nota no puede salirse de
+  sus atributos, y de un `style` solo quedan colores, letra, bordes y tamaños (nada de `position`, `transform` ni
+  márgenes negativos).
+- Una consulta de Dataview ya no puede mandar a internet lo que lee de tus otras notas (en la dirección de una
+  imagen): lo que arma una consulta no carga imágenes de internet; las que están escritas en tus notas se ven como
+  siempre.
+- Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
 
 ## 0.19.0 · 2026-12-18
 
