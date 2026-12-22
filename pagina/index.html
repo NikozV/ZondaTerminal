@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zonda · tus proyectos y sus agentes, en una sola ventana</title>
-  <meta name="description" content="Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Gratis y de código abierto, para Linux.">
+  <meta name="description" content="Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Gratis y de código abierto, para Linux (y en prueba para Mac).">
   <meta property="og:title" content="Zonda">
-  <meta property="og:description" content="Tus proyectos, cada uno con sus terminales y su agente de código, en una sola ventana. Para Linux, gratis y de código abierto.">
+  <meta property="og:description" content="Tus proyectos, cada uno con sus terminales y su agente de código, en una sola ventana. Para Linux (y en prueba para Mac), gratis y de código abierto.">
   <meta property="og:image" content="{{URL}}img/ventana.png">
   <meta property="og:url" content="{{URL}}">
   <meta property="og:type" content="website">
@@ -56,7 +56,7 @@
         <a class="boton principal" href="#instalar">Instalar en Linux</a>
         <a class="boton" href="{{REPO}}">Ver el código en GitHub</a>
       </div>
-      <p class="chico">Gratis y de código abierto · Versión {{VERSION}}</p>
+      <p class="chico">Gratis y de código abierto · Versión {{VERSION}} · <a href="#mac">En Mac, en prueba</a></p>
     </div>
 
     <figure class="captura-portada">
@@ -227,6 +227,32 @@ cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
       </div>
     </div>
 
+    <div class="version beta mac" id="mac">
+      <div>
+        <div class="version-cabeza">
+          <img src="img/zonda-beta.svg" alt="" width="56" height="56">
+          <div>
+            <h3>En Mac <span class="sello prueba">En prueba</span></h3>
+            <p>Por ahora solo la Beta, para que la pruebes</p>
+          </div>
+        </div>
+        <ul class="puntos">
+          <li>Probada en un Mac con Intel y MacPorts. Falta probarla en uno con chip Apple (M1 en adelante), con
+            <a href="https://brew.sh">Homebrew</a>: es lo de este comando.</li>
+          <li>Queda como «Zonda Beta» en tus Aplicaciones, con atajos de Mac: ⌘T abre una terminal, ⌘D divide, ⌘W cierra.</li>
+          <li>Si algo no anda, mira <a href="{{REPO}}/blob/develop/MAC.md">la guía</a> y <a href="{{REPO}}/issues">cuéntanos</a>.</li>
+        </ul>
+      </div>
+      <div class="comando">
+        <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+        <pre><code>brew install gtk+3 vte3 pygobject3 \
+<span class="sangria">    </span>adwaita-icon-theme librsvg git
+git clone -b develop \
+<span class="sangria">    </span>https://github.com/<wbr>NikozV/<wbr>ZondaTerminal.git zonda-beta
+cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
+      </div>
+    </div>
+
     <div class="requisitos">
       <div>
         <h4>Qué necesitas</h4>
@@ -271,13 +297,13 @@ cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
     </details>
     <details>
       <summary>¿Anda en Mac o en Windows?</summary>
-      <p>Por ahora, solo en Linux.</p>
+      <p>En Mac, en prueba: por ahora con <a href="#mac">la Beta</a>. Cuando quede firme, pasa a la estable. En Windows, no.</p>
     </details>
     <details>
       <summary>¿Dónde quedan mis datos?</summary>
       <p>En tu PC, en <code>~/.config/zonda</code>. Zonda no tiene servidores ni cuentas propias. Solo se conecta a GitHub, para
         buscar versiones nuevas; a Anthropic, si usas Claude, para mostrarte el uso de tu plan; y a las imágenes de internet que
-        tengan tus notas. Las dos últimas se apagan en ☰ → Opciones.</p>
+        tengan tus notas. Las dos últimas se apagan en ☰ → Ajustes.</p>
     </details>
     <details>
       <summary>¿Por qué «Zonda»?</summary>
