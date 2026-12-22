@@ -5,6 +5,7 @@ Cada módulo usa su propio logger: logging.getLogger(__name__).
 """
 
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 
 from zonda.config import DIR, carpeta_privada
@@ -21,6 +22,7 @@ def preparar(nivel=logging.INFO):
     try:
         carpeta_privada(DIR)
         manejador = RotatingFileHandler(DIR / "zonda.log", maxBytes=1_000_000, backupCount=2, encoding="utf-8")
+        os.chmod(DIR / "zonda.log", 0o600)  # las copias viejas (.1, .2) salen de renombrarlo: quedan igual
     except OSError:
         return
     manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))

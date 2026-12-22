@@ -2,6 +2,7 @@
 
 import os
 import re
+from html import unescape as html_unescape
 from pathlib import Path
 from urllib.parse import unquote, urlencode, urlsplit
 
@@ -32,6 +33,42 @@ from zonda.notas.texto import (
 )
 from zonda.textos import URL
 
+# Lo que se deja en un style="" escrito en una nota: colores, letra, bordes y tamaños. Sin position, transform, zoom ni
+# márgenes negativos (con eso un enlace invisible tapaba la nota entera y te hacía hacer clic donde no querías), y sin
+# url() ni barras invertidas (p\osition se lee position).
+ESTILOS = set(
+    """color background-color font-weight font-style font-size font-family font-variant text-align text-decoration
+    text-decoration-line text-decoration-color text-decoration-style text-transform text-indent line-height
+    letter-spacing word-spacing white-space vertical-align border border-top border-right border-bottom border-left
+    border-color border-style border-width border-radius border-collapse padding padding-top padding-right
+    padding-bottom padding-left margin margin-top margin-right margin-bottom margin-left width height max-width
+    max-height min-width min-height display list-style-type""".split()
+)
+
+# Una dirección suelta en una nota: termina donde empieza algo ya armado (un marcador \x00N\x00), si no se lo comía
+# («https://x</b>» dejaba el </b> adentro del enlace)
+URL_NOTA = URL.replace(r"[^\s", r"[^\x00\s")
+
+
+def estilo_seguro(estilo):
+    """Las declaraciones de un style="" que no pueden tapar la nota ni cargar nada; "" si no queda ninguna."""
+    quedan = []
+    for declaracion in limpiar(estilo).split(";"):
+        nombre, dos_puntos, valor = declaracion.partition(":")
+        nombre, valor = nombre.strip().lower(), valor.strip()
+        if not dos_puntos or nombre not in ESTILOS or not valor or re.search(r"[\\<>@]|url\(|expression|/\*", valor, re.I):
+            continue
+        if nombre.startswith("margin") and "-" in valor:
+            continue
+        if nombre == "display" and valor.lower() not in ("block", "inline", "inline-block", "none", "flex", "table-cell"):
+            continue
+        quedan.append(f"{nombre}: {valor}")
+    return "; ".join(quedan)
+
+
+TOPE_INCRUSTADAS = 100  # notas incrustadas (![[otra]]) en una nota, contando las de adentro
+TOPE_CITAS = 30  # citas una dentro de otra
+
 
 class Markdown:
     """Pasa una nota de Obsidian a HTML: propiedades, callouts, tareas, tablas, [[enlaces]], embebidos, mermaid…"""
@@ -44,6 +81,10 @@ class Markdown:
         self.slugs = {}
         self.usa_mermaid = self.usa_codigo = False
         self.titulos = []  # (nivel, texto, id) de los títulos de la nota, para el esquema
+        self.incrustadas = 0  # en la de arriba: cuántas notas se incrustaron en total (ver _incrustar)
+        self.segundos_regex = 0.0  # en la de arriba: lo que llevan las expresiones regulares de Dataview
+        self.prof_cita = 0
+        self.sin_remotas = False  # texto que armó una consulta de Dataview: sus imágenes de internet no se cargan
 
     # --- bloques ---
     def documento(self, texto):
@@ -195,6 +236,15 @@ class Markdown:
         )
 
     def _cita(self, dentro):
+        if self.prof_cita >= TOPE_CITAS:  # «> > > …» cientos de veces: sin tope, Python se queda sin pila
+            return "<blockquote>" + "<br>".join(_esc(x[1]) for x in dentro) + "</blockquote>"
+        self.prof_cita += 1
+        try:
+            return self._armar_cita(dentro)
+        finally:
+            self.prof_cita -= 1
+
+    def _armar_cita(self, dentro):
         m = re.match(r"^ *\[!([\w-]+)\]([+-]?) *(.*)$", dentro[0][1])
         if not m:
             return "<blockquote>" + self.bloques(dentro) + "</blockquote>"
@@ -342,7 +392,7 @@ class Markdown:
             return f"\x00{len(guardados) - 1}\x00"
 
         def enlace(m):
-            texto, url = m.group(1), m.group(2)
+            texto, url = m.group(1), plano(m.group(2), url=True)
             href = self._href(url)
             clase = ' class="wiki"' if href.startswith("orq:") else ""
             if re.fullmatch(URL, texto.strip()):
@@ -350,8 +400,22 @@ class Markdown:
             return guardar(f'<a{clase} href="{_attr(href)}">') + texto + guardar("</a>")
 
         def etiqueta(m):
-            html = self._etiqueta(m)
+            html = self._etiqueta(m, plano)
             return guardar(html) if html else m.group(0)
+
+        def plano(texto, url=False):
+            """Lo guardado, como texto: dentro de un atributo no puede ir HTML (con un " adentro, `" onerror=…` o
+            `" style=…` cerraban el atributo y agregaban otro). En una URL, nada de lo guardado: ni el resultado de una
+            consulta, que podría llevarse el contenido de otra nota."""
+            for _ in range(6):
+                if "\x00" not in texto:
+                    break
+                texto = re.sub(
+                    r"\x00(\d+)\x00",
+                    lambda m: "" if url else html_unescape(re.sub(r"<[^>]*>", "", guardados[int(m.group(1))])),
+                    texto,
+                )
+            return texto.replace("\x00", "")
 
         s = s.replace("\x00", "")
         s = re.sub(r" \^[A-Za-z0-9-]+$", "", s)  # ^id de bloque: Obsidian no lo muestra
@@ -359,27 +423,31 @@ class Markdown:
         s = re.sub(r"%%.*?%%", "", s)
         # Como Obsidian: <script>, <style> e <iframe> escritos en la nota no se muestran ni se ejecutan
         s = re.sub(r"<(script|style|iframe)\b[^>]*>.*?(</\1\s*>|$)", "", s, flags=re.I | re.S)
-        s = re.sub(r"!\[\[([^\[\]]+)\]\]", lambda m: guardar(self._incrustar(m.group(1))), s)
-        s = re.sub(r"\[\[([^\[\]]+)\]\]", lambda m: guardar(self._wikilink(m.group(1))), s)
+        s = re.sub(r"!\[\[([^\[\]]+)\]\]", lambda m: guardar(self._incrustar(plano(m.group(1)))), s)
+        s = re.sub(r"\[\[([^\[\]]+)\]\]", lambda m: guardar(self._wikilink(plano(m.group(1)))), s)
         s = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|~=<>$%^])", lambda m: guardar(_esc(m.group(1))), s)
         s = re.sub(
             r"!\[([^\]]*)\]\(\s*<?([^()<>\s]+)>?(?:\s+\"[^\"]*\")?\s*\)",
-            lambda m: guardar(self._imagen(m.group(2), m.group(1))),
+            lambda m: guardar(self._imagen(plano(m.group(2), url=True), plano(m.group(1)))),
             s,
         )
         s = re.sub(r"(?<!\])\[([^\[\]]+)\]\(\s*<?([^()<>\s]*(?:\([^()\s]*\)[^()<>\s]*)*)>?(?:\s+\"[^\"]*\")?\s*\)", enlace, s)
         s = re.sub(r"<(https?://[^>\s]+)>", lambda m: guardar(f'<a href="{_attr(m.group(1))}">{_esc(m.group(1))}</a>'), s)
-        s = re.sub(URL, lambda m: guardar(f'<a href="{_attr(m.group(0))}">{_esc(m.group(0))}</a>'), s)
-        s = re.sub(r"\[\^([^\]\s]+)\]", lambda m: guardar(f'<sup class="pie">[{_esc(m.group(1))}]</sup>'), s)
+        # Las etiquetas HTML antes que las direcciones sueltas: si no, la de <img src="https://…"> se volvía un enlace
+        # dentro del atributo, y la imagen salía rota
         s = re.sub(r"<(/?)([A-Za-z][A-Za-z0-9]*)((?:\s[^<>]*)?)/?>", etiqueta, s)
+        s = re.sub(URL_NOTA, lambda m: guardar(f'<a href="{_attr(m.group(0))}">{_esc(m.group(0))}</a>'), s)
+        s = re.sub(r"\[\^([^\]\s]+)\]", lambda m: guardar(f'<sup class="pie">[{_esc(m.group(1))}]</sup>'), s)
         s = re.sub(r"&(?!#?[A-Za-z0-9]+;)", "&amp;", s).replace("<", "&lt;").replace(">", "&gt;")
-        s = re.sub(r"\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*", r"<strong><em>\1</em></strong>", s)
-        s = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<strong>\1</strong>", s)
-        s = re.sub(r"(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)", r"<strong>\1</strong>", s)
-        s = re.sub(r"(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])", r"<em>\1</em>", s)
-        s = re.sub(r"(?<!\w)_(?=[^\s_])(.+?)(?<=[^\s_])_(?!\w)", r"<em>\1</em>", s)
-        s = re.sub(r"~~(?=\S)(.+?)(?<=\S)~~", r"<del>\1</del>", s)
-        s = re.sub(r"==(?=\S)(.+?)(?<=\S)==", r"<mark>\1</mark>", s)
+        # Lo de adentro no cruza otro delimitador igual: con .+? cada ** sin cerrar recorría el resto del párrafo, y una
+        # nota con muchos (100 KB) tardaba decenas de segundos con la ventana trabada.
+        s = re.sub(r"\*\*\*(?=\S)((?:[^*]|\*(?!\*\*))+?)(?<=\S)\*\*\*", r"<strong><em>\1</em></strong>", s)
+        s = re.sub(r"\*\*(?=\S)((?:[^*]|\*(?!\*))+?)(?<=\S)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<!\w)__(?=\S)((?:[^_]|_(?!_)|(?<=\w)__(?=\w))+?)(?<=\S)__(?!\w)", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<![\w*])\*(?=[^\s*])((?:[^*]|(?<=\s)\*(?=\s))+?)(?<=[^\s*])\*(?![\w*])", r"<em>\1</em>", s)
+        s = re.sub(r"(?<!\w)_(?=[^\s_])((?:[^_]|(?<=\w)_(?=\w))+?)(?<=[^\s_])_(?!\w)", r"<em>\1</em>", s)
+        s = re.sub(r"~~(?=\S)((?:[^~]|~(?!~))+?)(?<=\S)~~", r"<del>\1</del>", s)
+        s = re.sub(r"==(?=\S)((?:[^=]|=(?!=))+?)(?<=\S)==", r"<mark>\1</mark>", s)
         s = RE_TAG.sub(lambda m: f'<a class="tag" href="{_attr("orq:tag?" + urlencode({"t": m.group(1)}))}">#{m.group(1)}</a>', s)
         for _ in range(6):
             if "\x00" not in s:
@@ -387,7 +455,7 @@ class Markdown:
             s = re.sub(r"\x00(\d+)\x00", lambda m: guardados[int(m.group(1))], s)
         return s
 
-    def _etiqueta(self, m):
+    def _etiqueta(self, m, plano=lambda texto, url=False: texto):
         """HTML escrito en la nota: solo pasan etiquetas inofensivas, sin scripts ni eventos."""
         cierre, nombre, atributos = m.group(1), m.group(2).lower(), m.group(3) or ""
         if nombre not in PERMITIDAS:
@@ -400,12 +468,15 @@ class Markdown:
             if clave not in ATRIBUTOS:
                 continue
             valor = valor[1:-1] if valor[:1] in "\"'" and len(valor) >= 2 else valor
+            valor = plano(valor, url=clave in ("href", "src"))
             if clave == "href":
                 valor = self._href(valor)
             elif clave == "src":
                 valor = self._src(valor)
-            elif clave == "style" and re.search(r"expression|javascript|url\(|position", limpiar(valor), re.I):
-                continue  # sin position: un enlace no puede taparte la nota entera
+            elif clave == "style":
+                valor = estilo_seguro(valor)
+                if not valor:
+                    continue
             partes.append(f' {clave}="{_attr(valor)}"')
         return f"<{nombre}{''.join(partes)}>"
 
@@ -449,8 +520,11 @@ class Markdown:
                 return f'<audio src="{uri}" controls></audio>'
             return f'<a class="adjunto" href="{uri}">📎 {_esc(os.path.basename(adjunto))}</a>'
         rel = self.b.i.resolver(nombre, self.rel) if nombre else self.rel
-        if not bloque or not rel or self.prof >= 2 or rel == self.rel and not ancla:
+        # Hasta dos niveles y cien en total: una nota con mil ![[otra]], que a su vez tiene mil, se dibujaba un millón
+        # de veces con la ventana trabada
+        if not bloque or not rel or self.prof >= 2 or rel == self.rel and not ancla or self.tope.incrustadas >= TOPE_INCRUSTADAS:
             return self._wikilink(cuerpo)
+        self.tope.incrustadas += 1
         try:
             lineas = lineas_md(leer_texto(self.b.ruta(rel)))
         except OSError:
@@ -464,12 +538,12 @@ class Markdown:
 
     def _imagen(self, url, alt):
         alt, _, ancho = alt.partition("|")
-        if es_remota(url) and not OPCIONES["imagenes_remotas"]:
+        if es_remota(url) and (not OPCIONES["imagenes_remotas"] or self.sin_remotas):
             # No se carga (avisaría al autor de la nota que la abriste): queda un enlace para verla si quieres
             texto = alt.strip() or urlsplit(limpiar(url)).netloc
             return (
                 f'<a class="imagen-remota" href="{_attr(self._href(url))}" title="Imagen de internet: no se carga '
-                f'(☰ → Opciones)">🖼 {_esc(texto)}</a>'
+                f'(☰ → Ajustes → Notas y recordatorios)">🖼 {_esc(texto)}</a>'
             )
         tam = f' width="{ancho.strip()}"' if ancho.strip().isdigit() else ""
         return f'<img src="{_attr(self._src(url))}" alt="{_attr(alt)}"{tam}>'
@@ -487,7 +561,7 @@ class Markdown:
 
     def _src(self, url):
         url = limpiar(url)
-        if es_remota(url) and not OPCIONES["imagenes_remotas"]:
+        if es_remota(url) and (not OPCIONES["imagenes_remotas"] or self.sin_remotas):
             return ""
         if re.match(r"^(https?:|data:image/)", url, re.I):
             return url
@@ -531,6 +605,7 @@ def politica_nota(nonce, remotas=True):
         "style-src 'unsafe-inline' file:; "
         f"img-src file: data:{' https: http:' if remotas else ''}; "
         "font-src file: data:; "
+        "media-src file:; "  # los videos y audios incrustados (![[clase.mp4]]), que son del vault: sin esto no andaban
         "connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     )
 

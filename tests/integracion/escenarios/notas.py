@@ -68,6 +68,41 @@ def pasos(e):
     e.verificar(problema is None, "renombra", problema)
     e.esperar(lambda: os.path.exists(os.path.join(VAULT, "proyectos/alfa/td/resueltas/TD-002.md")), "el archivo se movió")
     e.esperar(lambda: n.boveda.i.resolver("TD-002") == "proyectos/alfa/td/resueltas/TD-002.md", "el índice lo encuentra")
+    with open(os.path.join(VAULT, "ideas.md"), "w") as f:
+        f.write("las de ideas\n")
+    with open(os.path.join(VAULT, "Ideas.md"), "w") as f:
+        f.write("las de Ideas\n")
+    n.boveda.i = n.boveda.escanear()
+    problema = n.renombrar("ideas.md", "Ideas")
+    e.verificar(
+        problema == "Ya hay una nota con ese nombre en esa carpeta.", "cambiar solo mayúsculas no pisa otra nota", problema
+    )
+    e.verificar(leer("Ideas.md") == "las de Ideas\n" and leer("ideas.md") == "las de ideas\n", "las dos siguen como estaban")
+    os.remove(os.path.join(VAULT, "Ideas.md"))
+    e.verificar(n.renombrar("ideas.md", "Ideas") is None, "si no hay otra, se renombra")
+    e.esperar(lambda: os.path.exists(os.path.join(VAULT, "Ideas.md")), "el archivo cambió de nombre")
+
+    e.seccion("Una nota que no está en UTF-8 no se reescribe")
+    latin = os.path.join(VAULT, "latin.md")
+    original = "# Latin\n\n- [ ] acción pendiente\n".encode("latin-1")
+    with open(latin, "wb") as f:
+        f.write(original)
+    with open(os.path.join(VAULT, os.fsdecode(b"caf\xe9.md")), "w") as f:
+        f.write("un nombre que no es UTF-8\n")
+    n.boveda.i = n.boveda.escanear()
+    e.verificar("latin.md" in n.boveda.i.notas, "se lee", list(n.boveda.i.notas)[:5])
+    e.verificar(all("\udce9" not in r for r in n.boveda.i.notas), "y el nombre que GTK no puede mostrar se saltea")
+    abrir("latin.md", "latin")
+    n_dialogos = len(e.dialogos)
+    n.poner_edicion(True)
+    e.verificar(not n.editando, "no se abre para editar")
+    n.marcar_tarea("latin.md", 2)
+    e.bombear(0.3)
+    avisos = e.dialogos_desde(n_dialogos)
+    e.verificar(avisos == ["Esta nota no se puede editar acá", "No se puede tildar acá"], "y lo explica", avisos)
+    with open(latin, "rb") as f:
+        e.verificar(f.read() == original, "el archivo queda como estaba")
+    os.remove(os.path.join(VAULT, os.fsdecode(b"caf\xe9.md")))
 
     e.seccion("Buscar en todo el vault")
     n.buscar.set_text("timeout")

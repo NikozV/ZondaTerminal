@@ -8,6 +8,7 @@ import uuid
 from zonda import config, sesiones
 from zonda.archivos import escribir_bytes
 from zonda.colores import COLORES_PROYECTO, tono
+from zonda.plataforma import teclas
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo
 from zonda.ui.tema import pintar
@@ -141,6 +142,9 @@ class BarraSesiones:
         self.boton.connect("clicked", lambda *_: self.abrir_menu())
         self.caja.pack_start(self.otras, False, False, 0)
         self.caja.pack_start(self.boton, False, False, 0)
+        # La sesión como un círculo, para el pie de la barra de íconos (☰ → Ajustes → Apariencia, ui/arriba.py)
+        self.iconos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.icono = None
 
     def pendientes(self):
         estados = ((self.app.sesion_de(p), p.clave, p.estado()[0]) for p in self.app.todos())
@@ -164,7 +168,7 @@ class BarraSesiones:
         self.cantidad.set_text(plural(cantidad, "proyecto"))
         self.boton.set_tooltip_text(
             f"Sesión «{app.sesion_actual}»: cada sesión tiene sus proyectos. "
-            "Clic para cambiar de sesión, crear otra o editarla (Ctrl+Shift+S pasa a la siguiente)."
+            + teclas("Clic para cambiar de sesión, crear otra o editarla (Ctrl+Shift+S pasa a la siguiente).")
         )
         for hijo in self.otras.get_children():
             hijo.destroy()
@@ -174,6 +178,42 @@ class BarraSesiones:
                 self.otras.pack_start(tarjeta, False, False, 0)
                 tarjeta.show_all()
         self.otras.set_visible(bool(self.otras.get_children()))
+        self._llenar_iconos(pendientes, cantidad)
+
+    def _llenar_iconos(self, pendientes, cantidad):
+        """El círculo de la sesión abierta, con su aro: un clic abre el globo de siempre para elegir otra. Uno solo,
+        para que el pie de la barra no crezca con cada sesión; si algo te espera en otra, lleva un punto (naranja si
+        alguno pide permiso)."""
+        app = self.app
+        nombre = app.sesion_actual
+        for hijo in self.iconos.get_children():
+            hijo.destroy()
+        boton = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False, halign=Gtk.Align.CENTER)
+        boton.get_style_context().add_class("sesion-icono")
+        boton.get_style_context().add_class("actual")
+        boton.nombre = nombre
+        capa = Gtk.Overlay()
+        avatar = Avatar(26)
+        avatar.poner(nombre, *apariencia(app, nombre))
+        capa.add(avatar)
+        otras = [(s, pendientes[s]) for s in app.sesiones if pendientes.get(s)]  # en el orden de las sesiones
+        que = "".join(f"\n{s}: {sesiones.describir(lista)}." for s, lista in otras)
+        boton.set_tooltip_text(
+            f"Sesión «{nombre}» · {plural(cantidad, 'proyecto')}. Clic para cambiar de sesión, crear otra o editarla "
+            + teclas("(Ctrl+Shift+S pasa a la siguiente).")
+            + que
+        )
+        boton.connect("clicked", lambda b: self.abrir_menu(junto_a=b, posicion=Gtk.PositionType.RIGHT))
+        if otras:
+            punto = Gtk.Box(halign=Gtk.Align.END, valign=Gtk.Align.START)
+            punto.get_style_context().add_class("insignia")
+            if any(e == "atencion" for _s, lista in otras for _p, e in lista):
+                punto.get_style_context().add_class("permiso")
+            capa.add_overlay(punto)
+        boton.add(capa)
+        self.iconos.pack_start(boton, False, False, 0)
+        self.icono = boton
+        self.iconos.show_all()
 
     def _tarjeta(self, nombre, lista):
         """«Trabajo te espera →»: otra sesión donde un agente terminó (en verde) o pide permiso (en naranja)."""
@@ -196,11 +236,12 @@ class BarraSesiones:
         boton.connect("clicked", lambda *_: self.app.cambiar_sesion(nombre))
         return boton
 
-    def abrir_menu(self):
+    def abrir_menu(self, junto_a=None, posicion=Gtk.PositionType.TOP):
         """El globo de la sesión: las sesiones (la abierta marcada) y crear, editar o borrar. Un globo y no un menú:
-        se dibuja dentro de la ventana, como el de «Hoy US$»."""
+        se dibuja dentro de la ventana, como el de «Hoy US$». Sale sobre la sesión del pie de la lista, o junto_a otro
+        botón (el círculo de la barra de íconos)."""
         app = self.app
-        pop = Gtk.Popover(relative_to=self.boton, position=Gtk.PositionType.TOP)
+        pop = Gtk.Popover(relative_to=junto_a or self.boton, position=posicion)
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin=6, width_request=260)
         pendientes = self.pendientes()
 

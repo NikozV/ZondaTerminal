@@ -3,6 +3,7 @@
 import os
 import re
 import stat
+import sys
 
 import pytest
 
@@ -168,7 +169,7 @@ def test_el_vault_no_lee_lo_que_no_es_un_archivo(boveda, vault):
     assert "Inicio.md" in i.notas
 
 
-# --- imágenes de internet en las notas (☰ → Opciones) ---
+# --- imágenes de internet en las notas (☰ → Ajustes → Notas y recordatorios) ---
 @pytest.fixture
 def sin_imagenes_remotas():
     from zonda.config import OPCIONES
@@ -195,9 +196,11 @@ def test_sin_imagenes_de_internet_queda_un_enlace(boveda, sin_imagenes_remotas):
 
 
 # --- el acceso del escritorio, con una carpeta personal con espacios ---
+SOLO_LINUX = pytest.mark.skipif(sys.platform == "darwin", reason="los .desktop son de Linux")
 RARA = 'casa con espacios y $signo `raro` "x"'
 
 
+@SOLO_LINUX
 def test_el_acceso_del_escritorio_anda_con_cualquier_ruta(tmp_path):
     import time
 
@@ -223,6 +226,7 @@ def test_el_acceso_del_escritorio_anda_con_cualquier_ruta(tmp_path):
     assert marca.exists()
 
 
+@SOLO_LINUX
 def test_el_instalador_escribe_el_acceso_con_comillas(tmp_path):
     import subprocess
 

@@ -1,5 +1,6 @@
 """La aplicación: la ventana principal, la sesión y los atajos."""
 
+import json
 import logging
 import os
 import re
@@ -8,6 +9,7 @@ import signal
 import threading
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import gi
 
@@ -26,7 +28,6 @@ from zonda.config import (
     AUTOSTART,
     DIR,
     HOME,
-    NOMBRE_VALIDO,
     OPCIONES,
     PROYECTOS,
     SCROLL,
@@ -35,20 +36,27 @@ from zonda.config import (
     carpeta_privada,
     escribir_json,
     leer_json,
+    leer_proyectos,
+    problema_con_nombre,
     proyectos_de_la_estable,
+    respaldar,
     sugerir_preparacion,
 )
-from zonda.git import ErrorGit, git, git_ok
-from zonda.sistema import entorno_interactivo, escribir_autoarranque, limpiar_entorno
+from zonda.git import ErrorGit, git, git_ok, rama_principal
+from zonda.plataforma import ES_MAC, teclas
+from zonda.sistema import entorno_interactivo, entorno_sin_preguntas, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
+from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
-from zonda.ui.adhesivas import PRUEBA_SEG, ColumnaAdhesivas
+from zonda.ui.adhesivas import ColumnaAdhesivas
+from zonda.ui.arriba import ProyectosArriba
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte, primario
 from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.orden import OrdenConMouse
+from zonda.ui.panel import rematar_al_salir
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
 from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
@@ -66,6 +74,11 @@ from zonda.ui.uso import UsoDelPlan
 log = logging.getLogger(__name__)
 
 
+def _por_json(datos):
+    """Los datos como quedan al escribirlos y volver a leerlos (tuplas → listas), para compararlos con los del disco."""
+    return json.loads(json.dumps(datos))
+
+
 class Zonda(Gtk.Application):
     def __init__(self):
         prueba = "ZONDA_DIR" in os.environ
@@ -74,6 +87,7 @@ class Zonda(Gtk.Application):
         )
         self.win = None
         self.ventana_novedades = None  # el cartel de novedades, si está abierto
+        self.ajustes = None  # ☰ → Ajustes, si está abierta (ui/ajustes.py)
         self.proyectos = []  # solo los de primer nivel; cada uno tiene sus .tareas
         self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
         self.sesion_actual = sesiones.PRIMERA
@@ -84,6 +98,11 @@ class Zonda(Gtk.Application):
         self.ultimo_guardado = None
         self.ultimo_scroll = time.time()
         self.mtime_proyectos = 0
+        self.mtime_respaldado = None  # el proyectos.json roto del que ya se guardó una copia
+        # Cada proyecto como lo leyó o lo escribió Zonda por última vez: así se distingue lo que cambiaste afuera (zt,
+        # un editor) de lo que cambiaste en la app, y ninguno pisa al otro (ver _sincronizar_proyectos)
+        self.conocidos = {}
+        self.sesion_sin_cargar = {}  # lo guardado de proyectos que estaban en un proyectos.json roto
         self.fuente = fuente_monoespaciada()
         self.escala = 1.0
         self.cola = []
@@ -152,31 +171,31 @@ class Zonda(Gtk.Application):
 
         if BETA and not PROYECTOS.exists():
             self._traer_de_la_estable()
-        en_disco = leer_json(PROYECTOS, {}).get("proyectos", [])
+        en_disco, completo = leer_proyectos()
+        copia = None if completo else self._respaldar_proyectos()
         self.sesiones, self.sesion_actual, self.elegidos, self.estilos = sesiones.desde_guardado(
-            sesion.get("sesiones"), [d.get("sesion") for d in en_disco if isinstance(d, dict)]
+            sesion.get("sesiones"), [d.get("sesion") for d in en_disco]
         )
+        self.conocidos = {d["nombre"]: d for d in en_disco}
+        self.mtime_proyectos = self._mtime(PROYECTOS)  # lo que se acaba de leer: no hay nada que sincronizar
         for datos in en_disco:
             self._cargar_proyecto(datos)
-        if any(not d.get("sesion") for d in en_disco if isinstance(d, dict)):
+        if any(not d.get("sesion") for d in en_disco):
             self._guardar_proyectos()  # los de antes (o de zt) quedan en la sesión abierta
         self.mtime_proyectos = self._mtime(PROYECTOS)
         self.lista.invalidate_filter()
+        self.arriba.pedir()
 
         guardada = sesion.get("proyectos", {})
+        guardada = guardada if isinstance(guardada, dict) else {}
         for p in list(self.todos()):
-            info = guardada.get(p.clave)
-            if not info:
-                continue
-            p.guardados = info.get("paneles", [])
-            p.disposicion_guardada = info.get("disposicion")  # sesiones viejas no la tienen: van lado a lado
-            p.comentarios = info.get("comentarios", [])
-            p.actualizar_titulo_cambios()
-            if info.get("abierto"):
-                p.abrir()
-                p.mostrar_vista(info.get("vista") or "terminales")
-                if isinstance(info.get("archivo"), str) and os.path.isfile(info["archivo"]):
-                    p.abrir_archivo(info["archivo"], posicion=info.get("visor"))
+            if isinstance(info := guardada.get(p.clave), dict):
+                self._restaurar(p, info, abrir=True)
+        if not completo:
+            # Lo guardado de los que no se pudieron leer se conserva: si arreglas el archivo, vuelven como estaban
+            cargados = {p.clave for p in self.todos()}
+            self.sesion_sin_cargar = {k: v for k, v in guardada.items() if k not in cargados}
+            GLib.timeout_add(600, self._avisar_proyectos_rotos, copia)
 
         self.win.show_all()
         for p in self.todos():
@@ -186,6 +205,7 @@ class Zonda(Gtk.Application):
         elegido = next((p for p in self.todos() if p.clave == sesion.get("seleccionado")), None)
         self._elegir_en_sesion(elegido)
         self.barra_sesiones.actualizar()
+        self.arriba.poner(OPCIONES["proyectos_arriba"])
         if self.explorador_al_inicio:
             self.boton_explorador.set_active(True)
         self.notas.restaurar(ventana.get("notas") or {})
@@ -251,12 +271,12 @@ class Zonda(Gtk.Application):
 
         self.cabecera = Gtk.HeaderBar(show_close_button=True, title=NOMBRE)
         self.boton_explorador = Gtk.ToggleButton(
-            tooltip_text="Explorador: archivos y git del proyecto (Ctrl+Shift+L)",
+            tooltip_text=teclas("Explorador: archivos y git del proyecto (Ctrl+Shift+L)"),
             image=Gtk.Image.new_from_icon_name("sidebar-show-symbolic", Gtk.IconSize.BUTTON),
         )
         self.boton_explorador.connect("toggled", lambda b: self.explorador.poner_visible(b.get_active()))
         self.cabecera.pack_start(self.boton_explorador)
-        self.boton_notas = Gtk.ToggleButton(tooltip_text="Vault: tus notas de Obsidian para leer y editar (Ctrl+Shift+M)")
+        self.boton_notas = Gtk.ToggleButton(tooltip_text=teclas("Vault: tus notas de Obsidian para leer y editar (Ctrl+Shift+M)"))
         caja_notas = Gtk.Box(spacing=5)
         caja_notas.pack_start(
             Gtk.Image.new_from_icon_name("accessories-dictionary-symbolic", Gtk.IconSize.BUTTON), False, False, 0
@@ -284,7 +304,7 @@ class Zonda(Gtk.Application):
         win.set_titlebar(self.cabecera)
 
         self.division = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-        lateral = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        lateral = self.lateral = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
         self.lista.set_sort_func(self._ordenar)
         self.lista.set_filter_func(self._filtrar)  # solo los proyectos de la sesión abierta
@@ -292,7 +312,7 @@ class Zonda(Gtk.Application):
         # Clic en un proyecto mientras las notas ocupan toda la ventana: vuelve a sus terminales
         self.lista.connect("row-activated", lambda *_: self.notas.modo == "completo" and self.notas.poner_modo("oculto"))
         # «Agregar proyecto» va justo debajo del último proyecto (dentro de lo que se desplaza)
-        self.boton_agregar = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text="Agregar un proyecto (Ctrl+Shift+N)")
+        self.boton_agregar = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text=teclas("Agregar un proyecto (Ctrl+Shift+N)"))
         caja = Gtk.Box(spacing=8)
         caja.pack_start(Gtk.Image.new_from_icon_name("list-add-symbolic", Gtk.IconSize.BUTTON), False, False, 0)
         caja.pack_start(Gtk.Label(label="Agregar proyecto", xalign=0), True, True, 0)
@@ -349,106 +369,56 @@ class Zonda(Gtk.Application):
         self.actualizaciones = Actualizaciones(self)
         todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         todo.pack_start(self.actualizaciones.barra, False, False, 0)
+        # ☰ → Ajustes: los proyectos en una tira arriba y una barra de íconos a la izquierda (ocultas si no)
+        self.arriba = ProyectosArriba(self)
+        todo.pack_start(self.arriba.tira, False, False, 0)
         # Y a la derecha de todo, las notas adhesivas: quedan a la vista también con Cambios o el Vault
         ancho = Gtk.Box()
+        ancho.pack_start(self.arriba.barra.caja, False, False, 0)
         ancho.pack_start(self.division, True, True, 0)
         ancho.pack_start(self.adhesivas.caja, False, False, 0)
         todo.pack_start(ancho, True, True, 0)
         win.add(todo)
 
     def _menu_principal(self):
+        """☰: Ajustes, los atajos, la ayuda y la versión. Todo lo que se configura está en Ajustes (ui/ajustes.py)."""
         menu = Gtk.Menu()
-        auto = Gtk.CheckMenuItem(label=f"Abrir {NOMBRE} al iniciar sesión")
-        auto.set_active(AUTOSTART.exists())
-        auto.connect("toggled", lambda item: self._autoarranque(item.get_active()))
-        comandos = Gtk.MenuItem(label="Comandos personalizados…")
-        comandos.connect("activate", lambda *_: self.editar_comandos())
-        atajos = Gtk.MenuItem(label="Atajos de teclado")
-        atajos.connect("activate", lambda *_: self._mostrar_atajos())
-        carpeta = Gtk.MenuItem(label="Abrir carpeta de datos")
-        carpeta.connect("activate", lambda *_: Gtk.show_uri_on_window(self.win, DIR.as_uri(), Gtk.get_current_event_time()))
-        alfabetico = Gtk.MenuItem(label="Ordenar proyectos de la A a la Z")
-        alfabetico.connect("activate", lambda *_: self.ordenar_alfabeticamente())
-        tema = Gtk.MenuItem(label="Tema")
-        temas = Gtk.Menu()
-        grupo = None
-        self.items_tema = {}
-        for clave, datos in TEMAS.items():
-            if datos.get("retro") and not any(TEMAS[c].get("retro") for c in self.items_tema):
-                temas.append(Gtk.SeparatorMenuItem())  # los modernos arriba, los retro abajo
-            item = Gtk.RadioMenuItem.new_with_label_from_widget(grupo, datos["nombre"])
-            grupo = grupo or item
-            item.set_active(clave == TEMA["actual"])
-            item.connect("toggled", lambda i, c=clave: i.get_active() and self.aplicar_tema(c))
-            temas.append(item)
-            self.items_tema[clave] = item
-        tema.set_submenu(temas)
-        agente = Gtk.MenuItem(label="Agente por defecto")
-        agentes = Gtk.Menu()
-        grupo = None
-        self.items_agente = {}
-        for clave, datos in AGENTES.items():
-            item = Gtk.RadioMenuItem.new_with_label_from_widget(grupo, datos["largo"])
-            grupo = grupo or item
-            item.set_active(clave == AGENTE["defecto"])
-            item.connect("toggled", lambda i, c=clave: i.get_active() and self.poner_agente_defecto(c))
-            agentes.append(item)
-            self.items_agente[clave] = item
-        agente.set_submenu(agentes)
-        agente.connect(
-            "activate",
-            lambda *_: [
-                i.set_label(AGENTES[c]["largo"] + ("" if ruta_agente(c, refrescar=True) else "   (no instalado)"))
-                for c, i in self.items_agente.items()
-            ],
-        )
-        opciones = Gtk.MenuItem(label="Opciones")
-        sub = Gtk.Menu()
-        self.items_opcion = {}
-        for clave, texto in (
-            ("guardar_pantallas", "Guardar lo que muestra cada terminal"),
-            ("correr_comandos", "Al abrir, volver a correr los comandos de los paneles"),
-            ("imagenes_remotas", "Cargar las imágenes de internet en las notas"),
-            ("costo_hoy", "Mostrar arriba el uso de tu plan de Claude (o lo de hoy, con una clave de API)"),
-            ("sonido_recordatorios", "Sonido en los recordatorios"),
-            ("zumbido_recordatorios", "Zumbido en los recordatorios (tiembla la ventana, o su ícono si estás en otra cosa)"),
+        for texto, accion, tecla in (
+            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
+            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
+            (None, None, None),
+            ("Manual de uso", self.abrir_manual, (Gdk.KEY_F1, 0)),
+            ("Novedades", self.ver_novedades, None),
+            ("Buscar actualizaciones", lambda: self.actualizaciones.buscar(a_mano=True), None),
+            (None, None, None),
+            (f"Acerca de {NOMBRE}", self.acerca_de, None),
         ):
-            item = Gtk.CheckMenuItem(label=texto, active=OPCIONES[clave])
-            item.connect("toggled", lambda i, c=clave: self.poner_opcion(c, i.get_active()))
-            sub.append(item)
-            self.items_opcion[clave] = item
-        probar = Gtk.MenuItem(label=f"Probar un recordatorio en {PRUEBA_SEG} segundos")
-        probar.connect("activate", lambda *_: self.adhesivas.probar())
-        sub.append(probar)
-        opciones.set_submenu(sub)
-        buscar_version = Gtk.MenuItem(label="Buscar actualizaciones")
-        buscar_version.connect("activate", lambda *_: self.actualizaciones.buscar(a_mano=True))
-        manual = Gtk.MenuItem(label="Manual de uso   (F1)")
-        manual.connect("activate", lambda *_: self.abrir_manual())
-        ver_novedades = Gtk.MenuItem(label="Novedades")
-        ver_novedades.connect("activate", lambda *_: self.ver_novedades())
-        acerca = Gtk.MenuItem(label=f"Acerca de {NOMBRE}")
-        acerca.connect("activate", lambda *_: self.acerca_de())
-        for item in (
-            tema,
-            agente,
-            Gtk.SeparatorMenuItem(),
-            alfabetico,
-            Gtk.SeparatorMenuItem(),
-            auto,
-            opciones,
-            comandos,
-            atajos,
-            carpeta,
-            Gtk.SeparatorMenuItem(),
-            manual,
-            ver_novedades,
-            buscar_version,
-            acerca,
-        ):
+            if texto is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            item = Gtk.MenuItem(label=texto)
+            if tecla:
+                item.get_child().set_accel(*tecla)
+            item.connect("activate", lambda _i, a=accion: a())
             menu.append(item)
         menu.show_all()
         return Gtk.MenuButton(popup=menu, image=Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+
+    def abrir_ajustes(self, seccion=None):
+        """☰ → Ajustes (Ctrl+,), en esa sección (apariencia, agentes, terminales, notas, general o atajos)."""
+        from zonda.ui.ajustes import VentanaAjustes
+
+        if self.ajustes:
+            if seccion:
+                self.ajustes.ir(seccion)
+            self.ajustes.win.present()
+        else:
+            self.ajustes = VentanaAjustes(self, seccion or "apariencia")
+        return self.ajustes
+
+    def padre_dialogos(self):
+        """Sobre qué ventana van los diálogos: Ajustes si está abierta (es modal), si no la principal."""
+        return self.ajustes.win if self.ajustes else self.win
 
     def alternar_modo(self):
         """Claro ↔ oscuro, al momento: estilos, terminales, diffs, grafo y notas."""
@@ -461,7 +431,6 @@ class Zonda(Gtk.Application):
         if clave == AGENTE["defecto"]:
             return
         if not ruta_agente(clave, refrescar=True):
-            GLib.idle_add(lambda: self.items_agente[AGENTE["defecto"]].set_active(True) and False)
             return self.ofrecer_instalar(clave)
         AGENTE["defecto"] = clave
         for p in self.proyectos:
@@ -473,7 +442,7 @@ class Zonda(Gtk.Application):
         """El agente no está instalado: cómo se instala, con la opción de dejar el comando escrito en una terminal."""
         a = AGENTES[agente]
         d = Gtk.MessageDialog(
-            transient_for=self.win,
+            transient_for=self.padre_dialogos(),
             modal=True,
             message_type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.NONE,
@@ -541,9 +510,8 @@ class Zonda(Gtk.Application):
             self.explorador.actualizar()
         self.notas.aplicar_tema()
         self.adhesivas.aplicar_tema()
-        item = getattr(self, "items_tema", {}).get(TEMA["actual"])
-        if item and not item.get_active():
-            item.set_active(True)
+        if self.ajustes:
+            self.ajustes.aplicar_tema()
         self.sesion_cambiada()
 
     # --- orden de la lista ---
@@ -571,6 +539,7 @@ class Zonda(Gtk.Application):
         a, b = lista.index(p), lista.index(hermanos[i + delta])  # entre ellos puede haber de otras sesiones
         lista[a], lista[b] = lista[b], lista[a]
         self.orden_cambiado()
+        GLib.idle_add(self._fila_a_la_vista, p.fila)
 
     def ordenar_alfabeticamente(self):
         self.proyectos.sort(key=lambda p: p.nombre.lower())
@@ -578,6 +547,7 @@ class Zonda(Gtk.Application):
 
     def orden_cambiado(self):
         self.lista.invalidate_sort()
+        self.arriba.pedir()
         self._guardar_proyectos()
         self.sesion_cambiada()
 
@@ -600,15 +570,20 @@ class Zonda(Gtk.Application):
         self.paginas.add_named(p.pagina, f"p:{p.clave}")
         p.fila.show_all()
         p.pagina.show_all()
-        p.contenido.set_visible_child_name("abierto" if p.abierto else "cerrado")
+        if p.abierto:
+            p.contenido.set_visible_child_name("abierto")
+        else:
+            p.mostrar_cerrado()
         p.refrescar_fila()
         p.aplicar_tema()
+        self.arriba.pedir()
 
     def _ocultar(self, p):
         if self.seleccionado() is p:
             self.lista.unselect_row(p.fila)
         self.lista.remove(p.fila)
         self.paginas.remove(p.pagina)
+        self.arriba.pedir()
 
     def _cargar_proyecto(self, datos):
         p = Proyecto(self, datos)
@@ -625,8 +600,46 @@ class Zonda(Gtk.Application):
         return p
 
     def _guardar_proyectos(self):
-        escribir_json(PROYECTOS, {"proyectos": [p.a_json() for p in self.proyectos]})
+        if not leer_proyectos()[1]:
+            self._respaldar_proyectos()  # lo que había y no se pudo leer no se pierde al reescribirlo
+        # Lo que cambió afuera desde la última vez (un zt agregar de recién) entra antes de reescribir el archivo
+        self._sincronizar_proyectos()
+        lista = [_por_json(p.a_json()) for p in self.proyectos]
+        escribir_json(PROYECTOS, {"proyectos": lista})
         self.mtime_proyectos = self._mtime(PROYECTOS)
+        self.conocidos = {d["nombre"]: d for d in lista}
+
+    def _respaldar_proyectos(self):
+        """Una copia del proyectos.json que no se pudo leer entero (una sola por cada versión del archivo)."""
+        mtime = self._mtime(PROYECTOS)
+        if not mtime or mtime == self.mtime_respaldado:
+            return None
+        self.mtime_respaldado = mtime
+        copia = respaldar(PROYECTOS)
+        log.warning("proyectos.json no se pudo leer entero; copia en %s", copia)
+        return copia
+
+    def _avisar_proyectos_rotos(self, copia):
+        donde = f"Guardé una copia como está ahora en {copia}." if copia else "No pude guardar una copia."
+        self.aviso(
+            "No pude leer todos tus proyectos",
+            "El archivo de proyectos (proyectos.json) tiene un error: quizás se editó a mano o se cortó al guardarse. "
+            f"Abrí los que se pudieron leer. {donde}",
+        )
+        return False
+
+    def _restaurar(self, p, info, abrir):
+        """Lo que guardó la sesión de un proyecto: sus paneles, cómo estaban y, si abrir, si estaba abierto."""
+        p.guardados = info.get("paneles", [])
+        p.disposicion_guardada = info.get("disposicion")  # sesiones viejas no la tienen: van lado a lado
+        p.zoom_guardado = info.get("maximizado")
+        p.comentarios = info.get("comentarios", [])
+        p.actualizar_titulo_cambios()
+        if abrir and info.get("abierto"):
+            p.abrir()
+            p.mostrar_vista(info.get("vista") or "terminales")
+            if isinstance(info.get("archivo"), str) and os.path.isfile(info["archivo"]):
+                p.abrir_archivo(info["archivo"], posicion=info.get("visor"))
 
     def seleccionado(self):
         fila = self.lista.get_selected_row() if self.win else None
@@ -637,6 +650,7 @@ class Zonda(Gtk.Application):
             self.cabecera.set_subtitle(None)
             return
         p = fila.proyecto
+        GLib.idle_add(self._fila_a_la_vista, fila)  # con Ctrl+AvPág o Alt+N quedaba elegido uno que no se veía
         self.uso_plan.mostrar_cuenta(p.cuenta if p.agente == "claude" else None)
         if self.notas.modo == "completo":
             self.notas.poner_modo("oculto")
@@ -653,6 +667,21 @@ class Zonda(Gtk.Application):
         p.visto()
         GLib.idle_add(p.enfocar)
         self.sesion_cambiada()
+
+    def _fila_a_la_vista(self, fila):
+        """Desplaza la lista lo justo para que se vea la fila (después de que se acomodó, por eso en idle)."""
+        if fila.get_parent() is not self.lista or not fila.get_mapped():
+            return False
+        y = fila.translate_coordinates(self.lista.get_parent(), 0, 0)
+        if y is None:
+            return False
+        arriba, alto = y[1], fila.get_allocated_height()
+        ajuste = self.lateral.get_vadjustment()
+        if arriba < ajuste.get_value():
+            ajuste.set_value(arriba)
+        elif arriba + alto > ajuste.get_value() + ajuste.get_page_size():
+            ajuste.set_value(arriba + alto - ajuste.get_page_size())
+        return False
 
     def mover_seleccion(self, delta):
         filas = self.visibles()
@@ -718,8 +747,8 @@ class Zonda(Gtk.Application):
             ruta, n = carpeta.get_filename(), nombre.get_text().strip()
             if not ruta or not os.path.isdir(ruta):
                 error.set_text("Elige una carpeta.")
-            elif not NOMBRE_VALIDO.match(n):
-                error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+            elif problema_con_nombre(n):
+                error.set_text(problema_con_nombre(n))
             elif any(p.nombre == n for p in self.proyectos):
                 error.set_text(f"Ya hay un proyecto llamado «{n}».")
             elif claude.get_active() and not ruta_agente(cuentas.separar(cual.get_active_id())[0], refrescar=True):
@@ -747,12 +776,22 @@ class Zonda(Gtk.Application):
             return self.aviso(
                 "Este proyecto no es un repositorio git", "Las tareas usan git worktree: cada una trabaja en su propia rama."
             )
+        ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
+        if not ramas:  # un repo recién creado: su rama todavía no existe
+            return self.aviso(
+                "Todavía no hay una rama de la cual partir",
+                "Una tarea sale de una rama que ya tiene commits. Haz el primer commit (en Cambios) y vuelve a probar.",
+            )
+        # La base tiene que ser una rama: es adonde vuelve la tarea al fusionarla. Con HEAD separado (un commit suelto)
+        # se guardaba «HEAD», y fusionar dejaba el trabajo fuera de toda rama.
+        actual = git_ok(padre.git_top, "symbolic-ref", "--quiet", "--short", "HEAD")
+        if actual not in ramas:
+            principal = rama_principal(padre.git_top)
+            actual = principal if principal in ramas else ramas[0]
         d, grid, error = self.dialogo(f"Nueva tarea en {padre.nombre}", "Crear tarea")
         nombre = Gtk.Entry(activates_default=True, placeholder_text="login-con-google")
-        actual = git_ok(padre.git_top, "rev-parse", "--abbrev-ref", "HEAD") or "HEAD"
-        ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
         base = Gtk.ComboBoxText()
-        for r in ramas if actual in ramas else [actual] + ramas:
+        for r in ramas:
             base.append(r, r)
         base.set_active_id(base_inicial if base_inicial in ramas else actual)
         instruccion = Gtk.TextView(
@@ -806,8 +845,8 @@ class Zonda(Gtk.Application):
         d.show_all()
         while d.run() == Gtk.ResponseType.OK:
             n = nombre.get_text().strip()
-            if not NOMBRE_VALIDO.match(n):
-                error.set_text("El nombre solo puede tener letras, números, '.', '-' y '_'.")
+            if problema_con_nombre(n):
+                error.set_text(problema_con_nombre(n))
             elif any(t.nombre == n for t in padre.tareas):
                 error.set_text(f"Ya hay una tarea llamada «{n}» en este proyecto.")
             elif git_ok(padre.git_top, "check-ref-format", "--branch", n) is None:
@@ -835,9 +874,9 @@ class Zonda(Gtk.Application):
             raise ErrorGit(f"Ya existe la carpeta {bonita(worktree)}.")
         worktree.parent.mkdir(parents=True, exist_ok=True)
         if git_ok(top, "rev-parse", "--verify", "--quiet", f"refs/heads/{nombre}") is not None:
-            git(top, "worktree", "add", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
+            git(top, "worktree", "add", "--end-of-options", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
         else:
-            git(top, "worktree", "add", "-b", nombre, str(worktree), base)
+            git(top, "worktree", "add", "-b", nombre, "--end-of-options", str(worktree), base)
         # Si el proyecto es una subcarpeta del repo, la tarea trabaja en la misma subcarpeta.
         relativa = os.path.relpath(os.path.realpath(padre.ruta), os.path.realpath(top))
         ruta = worktree if relativa == "." else worktree / relativa
@@ -866,20 +905,39 @@ class Zonda(Gtk.Application):
         t.actualizar_git()
         return t
 
+    @staticmethod
+    def _sin_fusionar(top, t, hay_base):
+        """Cuántos commits de la rama de la tarea no están en su base o, si la base ya no existe, en ninguna otra rama ni
+        en el remoto: los que se pierden al borrarla. None si git no lo puede contar."""
+        if hay_base:
+            cuenta = git_ok(top, "rev-list", "--count", "--end-of-options", f"{t.base}..refs/heads/{t.rama}")
+        else:
+            otras = (f"--exclude={t.rama}", "--branches", "--tags", "--remotes")  # con --branches, sin refs/heads/
+            cuenta = git_ok(top, "rev-list", "--count", f"refs/heads/{t.rama}", "--not", *otras)
+        try:
+            return int(cuenta)
+        except (TypeError, ValueError):
+            return None
+
     def borrar_tarea(self, t, preguntar=True, borrar_rama=None):
         top = t.padre.git_top
         existe = os.path.isdir(t.worktree)
         sucios = len((git_ok(t.worktree, "status", "--porcelain") or "").splitlines()) if existe else 0
-        try:
-            sin_fusionar = int(git_ok(top, "rev-list", "--count", f"{t.base}..{t.rama}") or 0)
-        except ValueError:
-            sin_fusionar = 0
+        hay_rama = git_ok(top, "rev-parse", "-q", "--verify", f"refs/heads/{t.rama}^{{commit}}") is not None
+        hay_base = git_ok(top, "rev-parse", "-q", "--verify", "--end-of-options", f"{t.base}^{{commit}}") is not None
+        sin_fusionar = self._sin_fusionar(top, t, hay_base) if hay_rama else 0
         if preguntar:
             lineas = [f"Se cierran sus terminales y se borra la carpeta {bonita(t.worktree)}."]
             if sucios:
                 lineas.append(f"⚠ Tiene {plural(sucios, 'archivo')} sin commitear: se pierden.")
-            if sin_fusionar:
-                lineas.append(f"⚠ La rama tiene {plural(sin_fusionar, 'commit')} que no están en «{t.base}».")
+            if sin_fusionar is None:
+                lineas.append("⚠ No pude ver si la rama tiene commits que no están en otra: no la borres sin mirarla.")
+            elif sin_fusionar:
+                estan = f"{plural(sin_fusionar, 'commit')} que no {'está' if sin_fusionar == 1 else 'están'}"
+                if hay_base:
+                    lineas.append(f"⚠ La rama tiene {estan} en «{t.base}».")
+                else:
+                    lineas.append(f"⚠ «{t.base}» ya no existe, y la rama tiene {estan} en ninguna otra.")
             d = Gtk.MessageDialog(
                 transient_for=self.win,
                 modal=True,
@@ -888,11 +946,12 @@ class Zonda(Gtk.Application):
                 text=f"¿Borrar la tarea «{t.nombre}»?",
             )
             d.format_secondary_text("\n".join(lineas))
+            # Marcada solo si se sabe que no se pierde nada (antes, una base borrada contaba como «0 sin fusionar»)
             rama = Gtk.CheckButton(label=f"Borrar también la rama «{t.rama}»", active=sin_fusionar == 0)
-            if sin_fusionar:
+            if sin_fusionar != 0:
                 rama.set_tooltip_text("Si la borras, esos commits se pierden")
             d.get_message_area().pack_start(rama, False, False, 0)
-            rama.show()
+            rama.set_visible(hay_rama)
             d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
             d.add_button("Borrar tarea", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
             respuesta = d.run()
@@ -907,9 +966,9 @@ class Zonda(Gtk.Application):
             git(top, "worktree", "remove", "--force", t.worktree) if existe else git(top, "worktree", "prune")
         except ErrorGit as e:
             errores.append(str(e))
-        if borrar_rama and not errores:
+        if borrar_rama and hay_rama and not errores:
             try:
-                git(top, "branch", "-D", t.rama)
+                git(top, "branch", "-D", "--end-of-options", t.rama)
             except ErrorGit as e:
                 errores.append(str(e))
         try:
@@ -1018,6 +1077,7 @@ class Zonda(Gtk.Application):
         self._deseleccionar()  # la fila elegida va a quedar oculta: que no siga elegida
         self.sesion_actual = nombre
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._elegir_en_sesion()
         self.barra_sesiones.actualizar()
         self.sesion_cambiada()
@@ -1043,6 +1103,7 @@ class Zonda(Gtk.Application):
         self.elegidos[nombre] = p.clave  # al ir a esa sesión, te recibe él
         self._guardar_proyectos()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         if estaba_elegido:
             self._elegir_en_sesion()
         self._actualizar_vacio()
@@ -1112,6 +1173,7 @@ class Zonda(Gtk.Application):
             self.sesion_actual = nuevo
         self._guardar_proyectos()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._actualizar_vacio()
 
     PASARLOS, QUITARLOS = 1, 2  # lo que contestas al borrar una sesión que tiene proyectos
@@ -1139,6 +1201,7 @@ class Zonda(Gtk.Application):
         if suyos:
             self._guardar_proyectos()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._actualizar_vacio()
         if not self.seleccionado():
             self._elegir_en_sesion()
@@ -1170,24 +1233,78 @@ class Zonda(Gtk.Application):
         return respuesta
 
     def _sincronizar_proyectos(self):
-        """Si agregaste o quitaste proyectos con `orq` mientras la app estaba abierta."""
+        """Si agregaste o quitaste proyectos con `zt` mientras la app estaba abierta."""
         mtime = self._mtime(PROYECTOS)
         if mtime == self.mtime_proyectos:
             return
         self.mtime_proyectos = mtime
-        en_disco = {d["nombre"]: d for d in leer_json(PROYECTOS, {}).get("proyectos", [])}
+        lista, completo = leer_proyectos()
+        if not mtime or not completo:
+            # Borrado, roto o a medio escribir: no se saca nada de la lista. Cuando vuelva a estar bien cambia su
+            # fecha y se sincroniza entonces.
+            log.warning("proyectos.json no se pudo leer entero: no lo sincronizo hasta que se arregle")
+            return
+        en_disco = {d["nombre"]: d for d in lista}
+        antes, self.conocidos = self.conocidos, dict(en_disco)
+        sin_aplicar = []
         for p in list(self.proyectos):
-            if p.nombre not in en_disco and not any(x.abierto for x in [p, *p.tareas]):
-                for x in [*p.tareas, p]:
-                    self._ocultar(x)
-                self.proyectos.remove(p)
+            datos, visto = en_disco.get(p.nombre), antes.get(p.nombre)
+            if datos == visto:
+                continue  # afuera no lo tocaron (o es uno que agregaste en Zonda y todavía no se guardó)
+            abierto = any(x.abierto for x in [p, *p.tareas])
+            if datos is None:  # lo quitaste con zt
+                if not abierto:
+                    for x in [*p.tareas, p]:
+                        self._ocultar(x)
+                    self.proyectos.remove(p)
+            elif not abierto and _por_json(p.a_json()) == visto:
+                self._recargar(p, datos)  # lo editaste a mano (zt editar) y en Zonda sigue como estaba
+            else:
+                sin_aplicar.append(p.nombre)
         actuales = {p.nombre for p in self.proyectos}
         for nombre, datos in en_disco.items():
-            if nombre not in actuales:
-                self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
+            if nombre not in actuales and nombre not in antes:  # si estaba antes, lo quitaste en Zonda recién
+                p = self._cargar_proyecto(datos)  # sin sesión (zt agregar): va a la abierta
+                for x in [p, *p.tareas]:  # si estaba en un proyectos.json roto al abrir, vuelve como lo dejaste
+                    if isinstance(info := self.sesion_sin_cargar.pop(x.clave, None), dict):
+                        self._restaurar(x, info, abrir=False)
+        self.lista.invalidate_sort()
         self.lista.invalidate_filter()
+        self.arriba.pedir()
         self._actualizar_vacio()
         self.barra_sesiones.actualizar()
+        if sin_aplicar:
+            copia = respaldar(PROYECTOS, "sin-aplicar")
+            log.warning("cambios de proyectos.json sin aplicar (%s); copia en %s", ", ".join(sin_aplicar), copia)
+            GLib.idle_add(self._avisar_sin_aplicar, sin_aplicar, copia)
+
+    def _recargar(self, p, datos):
+        """Vuelve a armar un proyecto cerrado (y sus tareas) con lo que tiene ahora proyectos.json."""
+        sesion = {x.clave: x.a_sesion() for x in [p, *p.tareas]}
+        elegido = self.seleccionado() in [p, *p.tareas]
+        lugar = self.proyectos.index(p)
+        for x in [*p.tareas, p]:
+            self._ocultar(x)
+        self.proyectos.remove(p)
+        nuevo = self._cargar_proyecto(datos)
+        self.proyectos.remove(nuevo)
+        self.proyectos.insert(lugar, nuevo)
+        for x in [nuevo, *nuevo.tareas]:
+            if isinstance(info := sesion.get(x.clave), dict):
+                self._restaurar(x, info, abrir=False)
+            x.actualizar_git()
+        if elegido:
+            self.lista.select_row(nuevo.fila)
+
+    def _avisar_sin_aplicar(self, nombres, copia):
+        cuales = ", ".join(f"«{n}»" for n in nombres)
+        donde = f" Guardé el archivo como lo dejaste en {copia}." if copia else ""
+        self.aviso(
+            "No apliqué lo que cambiaste en proyectos.json",
+            f"{cuales} {'estaba abierto' if len(nombres) == 1 else 'estaban abiertos'} (o también lo cambiaste en Zonda), "
+            f"así que sigue como lo tiene Zonda.{donde} Ciérralo y vuelve a hacer el cambio.",
+        )
+        return False
 
     @staticmethod
     def _mtime(ruta):
@@ -1213,15 +1330,37 @@ class Zonda(Gtk.Application):
         return None
 
     def _atajos(self, win, ev):
-        ctrl, shift, alt = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+        ctrl, shift, alt = primario(), Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK  # ctrl: Cmd en Mac
         mods = ev.state & (ctrl | shift | alt)
         k = Gdk.keyval_to_lower(ev.keyval)
         panel, proyecto = self._panel_enfocado(), self.seleccionado()
+        if ES_MAC:
+            if self.notas.tiene_foco() and self.notas.atajo_mac(mods, k):
+                return True
+            if mods == ctrl and k == Gdk.KEY_q:
+                self.win.close()
+                return True
+            if mods == ctrl and k == Gdk.KEY_m:
+                self.win.iconify()
+                return True
+            if self.notas.tiene_foco() and self.notas.usa_el_editor(mods, k):
+                return False
+            if (atajo := atajos.en_linux(ev.state, k)) is None:
+                return False
+            mods, k = atajo
+            if mods == ctrl | shift and k == Gdk.KEY_w and not (panel and panel.con_teclado()):
+                return False  # ⌘W cierra lo que tienes adelante: escribiendo en otro lado, no una terminal
         if mods == ctrl | shift and k == Gdk.KEY_m:
             self.notas.alternar()
             return True
         if not mods and k == Gdk.KEY_F1:
             self.abrir_manual()
+            return True
+        if mods == ctrl and k == Gdk.KEY_comma:
+            self.abrir_ajustes()
+            return True
+        if mods & ctrl and k == Gdk.KEY_question:  # el ? lleva Shift en casi todos los teclados
+            self.abrir_ajustes("atajos")
             return True
         if self.notas.tiene_foco() and self.notas.atajo(mods, k):
             return True
@@ -1263,7 +1402,11 @@ class Zonda(Gtk.Application):
                 self.adhesivas.alternar()
                 return True
             if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
-                destino = panel or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
+                destino = (
+                    panel
+                    or proyecto.zoom
+                    or (proyecto.ultimo_foco if proyecto.ultimo_foco in proyecto.paneles else proyecto.paneles[0])
+                )
                 destino.abrir_busqueda()
                 return True
         if mods == alt and proyecto and k in (Gdk.KEY_Left, Gdk.KEY_Right, Gdk.KEY_Up, Gdk.KEY_Down):
@@ -1338,43 +1481,10 @@ class Zonda(Gtk.Application):
         self.ventana_novedades = novedades.todas(self)
         return self.ventana_novedades
 
-    def _mostrar_atajos(self):
-        texto = (
-            "Ctrl+Shift+N   agregar proyecto\n"
-            "Ctrl+Shift+B   nueva tarea (rama + worktree)\n"
-            "Ctrl+Shift+D   ver Terminales / Cambios (diff)\n"
-            "Enter o doble clic en el diff   comentar líneas\n"
-            "Ctrl+Shift+E   dividir: terminal al lado\n"
-            "Ctrl+Shift+O   dividir: terminal abajo\n"
-            "Ctrl+Shift+X   maximizar / restaurar el panel\n"
-            "Ctrl+Shift+F   buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)\n"
-            "Ctrl+Shift+L   mostrar / ocultar el explorador\n"
-            "Ctrl+Shift+M   vault (tus notas de Obsidian)\n"
-            "Ctrl+Shift+S   pasar a la siguiente sesión\n"
-            "Ctrl+Shift+A   notas adhesivas y recordatorios (Esc: volver a la terminal)\n"
-            "  en las notas: Ctrl+E leer / editar · Ctrl+O buscar · Ctrl+N nueva\n"
-            "  Alt+← / Alt+→ atrás / adelante · [[ para enlazar otra nota\n"
-            "Alt+flechas   pasar al panel de al lado\n"
-            "Ctrl+Shift+T   nueva terminal\n"
-            "Ctrl+Shift+W   cerrar el panel\n"
-            "Ctrl+Shift+C / V   copiar / pegar\n"
-            "Clic derecho en la terminal   copiar, pegar y tus comandos personalizados\n"
-            "Ctrl+RePág / AvPág   anterior / siguiente\n"
-            "Ctrl+Shift+RePág / AvPág   subir / bajar el proyecto en la lista\n"
-            "Arrastrar un proyecto en la lista   cambiar su lugar\n"
-            "Alt+1 … Alt+9   ir al elemento N de la lista\n"
-            "Ctrl + / − / 0   tamaño de letra\n"
-            "Ctrl+clic   abrir un enlace\n"
-            "F1   manual de uso"
-        )
-        self.aviso("Atajos de teclado", texto, mono=True)
-
     def correr(self, cwd, argv, al_terminar, entrada=None, extra_env=None, solo_stdout=False):
         """Ejecuta git o un agente sin congelar la ventana. al_terminar(ok, salida) se llama al final.
         solo_stdout: la salida es solo lo que imprime en stdout (lo de stderr se agrega solo si falla)."""
-        entorno = dict(entorno_interactivo())
-        entorno["GIT_TERMINAL_PROMPT"] = "0"  # que falle con un mensaje en vez de quedarse esperando una clave
-        entorno.update(extra_env or {})
+        entorno = entorno_sin_preguntas(extra_env)
         banderas = Gio.SubprocessFlags.STDOUT_PIPE | (
             Gio.SubprocessFlags.STDERR_PIPE if solo_stdout else Gio.SubprocessFlags.STDERR_MERGE
         )
@@ -1416,6 +1526,11 @@ class Zonda(Gtk.Application):
         ):
             extra = (extra + "\n" if extra else "") + (
                 "Git necesita tu usuario/contraseña o tu clave. Hazlo una vez en una terminal y queda guardado para las próximas."
+            )
+        elif "Host key verification failed" in salida:
+            extra = (extra + "\n" if extra else "") + (
+                "Es la primera vez que te conectas a ese servidor (o cambió su huella). Conéctate una vez desde una terminal "
+                "para aceptarla, y después funciona desde acá."
             )
         d = Gtk.MessageDialog(
             transient_for=self.win, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text=titulo
@@ -1480,7 +1595,11 @@ class Zonda(Gtk.Application):
 
     def aviso(self, titulo, detalle, mono=False):
         d = Gtk.MessageDialog(
-            transient_for=self.win, modal=True, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK, text=titulo
+            transient_for=self.padre_dialogos(),
+            modal=True,
+            message_type=Gtk.MessageType.INFO,
+            buttons=Gtk.ButtonsType.OK,
+            text=titulo,
         )
         if mono:
             d.format_secondary_markup(f"<tt>{GLib.markup_escape_text(detalle)}</tt>")
@@ -1490,7 +1609,8 @@ class Zonda(Gtk.Application):
         d.destroy()
 
     def poner_opcion(self, clave, valor):
-        """☰ → Opciones. Dejar de guardar las pantallas borra lo que ya estaba guardado (primero pregunta)."""
+        """☰ → Ajustes. Dejar de guardar las pantallas borra lo que ya estaba guardado (primero pregunta: si dices que no,
+        no cambia nada)."""
         if OPCIONES.get(clave) == valor:
             return
         if clave == "guardar_pantallas" and not valor:
@@ -1501,16 +1621,19 @@ class Zonda(Gtk.Application):
                 "Al volver a abrir, las terminales empiezan vacías.",
                 "Dejar de guardar",
             ):
-                self.items_opcion[clave].set_active(True)
                 return
             for archivo in guardadas:
                 archivo.unlink(missing_ok=True)
         OPCIONES[clave] = valor
+        if clave == "proyectos_arriba":
+            self.arriba.poner(valor)
         if clave == "costo_hoy":
             self.costo.actualizar()
             self.uso_plan.opcion_cambiada()
         if clave == "imagenes_remotas" and self.notas.rel and not self.notas.editando and self.notas.disco:
             self.notas.render(frac=self.notas.frac)  # la nota abierta, con o sin sus imágenes de internet
+        if self.ajustes:
+            self.ajustes.aplicar_tema()  # la forma de la lista, elegida en sus tarjetas
         self.sesion_cambiada()
 
     def abrir_enlace(self, uri, tiempo=None):
@@ -1521,9 +1644,13 @@ class Zonda(Gtk.Application):
         if que == "nada":
             log.warning("enlace con código, no se abre: %.80s", uri)
             return False
+        archivo = enlaces.esquema(uri) == "file"
         if que == "preguntar" and not self.confirmar(
-            "¿Abrir este enlace?",
-            f"{enlaces.limpiar(uri)}\n\nNo es una página web: se abre con el programa que tenga asignado tu sistema, "
+            "¿Abrir este archivo?" if archivo else "¿Abrir este enlace?",
+            f"{bonita(unquote(urlsplit(uri).path))}\n\nSe abre con el programa que tenga asignado tu sistema para ese tipo de "
+            "archivo, y eso puede ejecutar algo (un script, un lanzador). Ábrelo solo si sabes qué es."
+            if archivo
+            else f"{enlaces.limpiar(uri)}\n\nNo es una página web: se abre con el programa que tenga asignado tu sistema, "
             "y eso puede ejecutar algo. Ábrelo solo si sabes qué es.",
             "Abrir",
             destructivo=False,
@@ -1538,7 +1665,11 @@ class Zonda(Gtk.Application):
 
     def confirmar(self, titulo, detalle, accion, destructivo=True):
         d = Gtk.MessageDialog(
-            transient_for=self.win, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE, text=titulo
+            transient_for=self.padre_dialogos(),
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text=titulo,
         )
         d.format_secondary_text(detalle)
         d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
@@ -1578,7 +1709,7 @@ class Zonda(Gtk.Application):
             "ventana": ventana,
             "seleccionado": sel.clave if sel else None,
             "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos, self.estilos),
-            "proyectos": {p.clave: p.a_sesion() for p in self.todos()},
+            "proyectos": {**self.sesion_sin_cargar, **{p.clave: p.a_sesion() for p in self.todos()}},
         }
 
     def sesion_cambiada(self):
@@ -1597,7 +1728,10 @@ class Zonda(Gtk.Application):
 
     def _autoguardar(self):
         if not self.saliendo:
-            self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+            try:
+                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+            except Exception:  # un error (disco lleno, un panel raro) apagaba este reloj: no se guardaba más hasta reiniciar
+                log.exception("error al guardar la sesión")
         return True
 
     def _cada_segundo(self):
@@ -1634,6 +1768,7 @@ class Zonda(Gtk.Application):
             if p.padre and p.abierto and self.segundos % 5 == 0:
                 p.actualizar_git()
         self.barra_sesiones.actualizar()  # lo que te espera en las otras sesiones (solo se rehace si cambió)
+        self.arriba.actualizar()  # la rama y lo demás de la barra de íconos, si está a la vista (idem)
         if self.segundos % 5 == 0:
             self.explorador.refrescar_estados()
             sel = self.seleccionado()
@@ -1654,12 +1789,18 @@ class Zonda(Gtk.Application):
         self.adhesivas.al_salir()
         self.guardar(pantallas=True)
         self.saliendo = True
+        cerrados = []
         for p in self.todos():
             for panel in p.paneles:
                 try:
-                    panel.matar()
+                    if cerrado := panel.matar():
+                        cerrados.append(cerrado)
                 except Exception:  # un panel que no se deja cerrar no puede impedir que Zonda se cierre
                     log.exception("no pude cerrar el panel %s al salir", panel.id)
+        try:
+            rematar_al_salir(cerrados)
+        except Exception:
+            log.exception("no pude rematar lo que quedó de los paneles")
         self.quit()
 
     def _al_cerrar_ventana(self, *_):

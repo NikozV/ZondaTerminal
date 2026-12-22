@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 from zonda.agentes import nombre_agente
+from zonda.archivos import nombre_visible
 from zonda.colores import COLORES_GIT, tono
 from zonda.git import estados_git
 from zonda.textos import bonita
@@ -99,8 +100,7 @@ class Explorador:
             self._recordar_expandidas()
             self.p = proyecto
             self.modelo.clear()
-            if self.visible:
-                self.actualizar()
+            self.actualizar()
 
     def raiz_git(self):
         if not self.p:
@@ -108,7 +108,11 @@ class Explorador:
         return self.p.worktree if self.p.padre else self.p.git_top
 
     def actualizar(self):
-        if not self.visible or not self.p:
+        if not self.visible:
+            return
+        if not self.p:  # una sesión vacía: antes quedaba la ruta del proyecto anterior
+            self.lbl_raiz.set_text("")
+            self.modelo.clear()
             return
         self.lbl_raiz.set_text(bonita(self.p.ruta))
         self._cargar_arbol()
@@ -190,6 +194,12 @@ class Explorador:
 
         entradas.sort(key=lambda e: (not es_carpeta(e), e.name.lower()))
         for e in entradas[: self.MAX_ENTRADAS]:
+            if nombre_visible(e.name) != e.name:
+                # Un nombre que no es UTF-8: GTK no lo puede guardar ni mostrar (fallaba el árbol entero). Se ve con �,
+                # apagado y sin ruta, así que no se abre.
+                visible = f"<span alpha='45%'><i>{GLib.markup_escape_text(nombre_visible(e.name))}</i></span>"
+                self.modelo.append(padre, [None, visible, "", False, True, "", ""])
+                continue
             dir_ = es_carpeta(e)
             nombre, estado = self._marcas(e.path, e.name, dir_)
             icono = icono_material(e.name, dir_) or (
@@ -278,7 +288,9 @@ class Explorador:
         else:
             opciones += [
                 ("Abrir", lambda *_: self.p.abrir_archivo(ruta)),
-                ("Abrir con su programa", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).as_uri(), ev.time)),
+                # Lo de un repo ajeno no es confiable: un .desktop o un script se abren ejecutándose. Se pregunta igual que
+                # con un enlace (salvo lo que solo se mira: PDF, imágenes, documentos…)
+                ("Abrir con su programa", lambda *_: self.app.abrir_enlace(Path(ruta).as_uri(), ev.time)),
                 ("Mostrar en su carpeta", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).parent.as_uri(), ev.time)),
             ]
         menu = Gtk.Menu()

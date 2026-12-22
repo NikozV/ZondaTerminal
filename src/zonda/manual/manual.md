@@ -24,7 +24,7 @@ Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su 
 - [Vault](#vault)
 - [Notas adhesivas y recordatorios](#notas-adhesivas-y-recordatorios)
 - [Apariencia](#apariencia)
-- [Opciones](#opciones)
+- [Ajustes](#ajustes)
 - [Atajos de teclado](#atajos-de-teclado)
 - [Dónde están tus datos](#dónde-están-tus-datos)
 - [Actualizaciones](#actualizaciones)
@@ -41,7 +41,7 @@ Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su 
 Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que guardar: la sesión se guarda sola. Al volver a abrir Zonda, cada proyecto vuelve con sus paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
 
 > [!info] Abrir Zonda al encender la PC
-> En el menú ☰ marca **Abrir Zonda al iniciar sesión**.
+> En ☰ → **Ajustes** → General, prende **Abrir Zonda al iniciar sesión**.
 
 ## La ventana
 
@@ -52,6 +52,8 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 - **Clic derecho** en un proyecto: elegir su color, subirlo o bajarlo, moverlo a otra sesión, abrirlo o cerrarlo, crear una tarea, quitarlo de la lista.
 - **Al pie de la lista**, la sesión en la que estás (ver [Sesiones](#sesiones)).
 
+Si prefieres los proyectos en una tira arriba, como pestañas, mira [Los proyectos arriba](#los-proyectos-arriba).
+
 **La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
@@ -60,7 +62,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 Zonda se lo pregunta a Anthropic cada 5 minutos con el login que Claude Code guarda para cada cuenta, como hace `/usage`. Ese login solo viaja a Anthropic: Zonda no lo guarda ni lo anota en ningún lado. Si venció, Zonda no lo renueva: espera a que lo haga Claude Code la próxima vez que lo uses.
 
-**Si usas una clave de API** (sin plan), en su lugar aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API, con el detalle por modelo. Sale de lo que Claude Code guarda en tu PC, sin consultar nada en internet. Las dos cosas se ocultan en ☰ → **Opciones**.
+**Si usas una clave de API** (sin plan), en su lugar aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API, con el detalle por modelo. Sale de lo que Claude Code guarda en tu PC, sin consultar nada en internet. Las dos cosas se ocultan en ☰ → **Ajustes** → Agentes.
 
 ![Lo de hoy en Claude Code, con su detalle](img/costo-hoy.png)
 
@@ -105,7 +107,7 @@ Cada proyecto tiene sus paneles: terminales, agentes o comandos. Los divides al 
 - El menú ⋮ de cada panel tiene todo esto, más **Agente al lado** y **Agente abajo**.
 - **Clic derecho** en la terminal: copiar, pegar, tus [comandos personalizados](#comandos-personalizados), buscar, dividir y cerrar.
 
-Copia y pega con <kbd>Ctrl+Shift+C</kbd> y <kbd>Ctrl+Shift+V</kbd>. Cambia el tamaño de la letra con <kbd>Ctrl +</kbd>, <kbd>Ctrl −</kbd> y <kbd>Ctrl 0</kbd>. Abre un enlace con <kbd>Ctrl+clic</kbd>.
+Copia y pega con <kbd>Ctrl+Shift+C</kbd> y <kbd>Ctrl+Shift+V</kbd>. Cuando un agente usa el mouse (Claude en pantalla completa), lo que marcas arrastrando también queda marcado para la terminal, y se copia igual: en su panel y también si lo abriste escribiendo `claude` en una terminal. Cambia el tamaño de la letra con <kbd>Ctrl +</kbd>, <kbd>Ctrl −</kbd> y <kbd>Ctrl 0</kbd>. Abre un enlace con <kbd>Ctrl+clic</kbd>.
 
 ## Comandos personalizados
 
@@ -113,7 +115,7 @@ Atajos a lo que escribes seguido: conectar la VPN, hacer un deploy, un `git pull
 
 Un nombre con «/» arma submenús: `deploy/pull` y `deploy/build` quedan juntos dentro de **deploy**.
 
-Se editan en ☰ → **Comandos personalizados…** (o **Comandos → Editar comandos…**):
+Se editan en ☰ → **Ajustes** → Terminales (**Agregar o editar comandos**), o en **Comandos → Editar comandos…**:
 
 ![Comandos personalizados](img/comandos.png)
 
@@ -137,7 +139,7 @@ Zonda trabaja con tres agentes de código:
 | Codex CLI | `codex` |
 | Gemini CLI | `gemini` |
 
-- **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Agente por defecto**.
+- **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Ajustes** → Agentes.
 - **Varias cuentas:** si tienes más de una de un agente, cada proyecto puede usar la suya (ver abajo).
 - **Si no está instalado,** Zonda te dice cómo instalarlo.
 - **Al reabrir,** cada panel de agente retoma su conversación donde quedó.
@@ -146,7 +148,13 @@ Zonda trabaja con tres agentes de código:
 
 ### Varias cuentas
 
-Cada agente guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: Claude Code en `~/.claude`, Codex en `~/.codex` y Gemini CLI en `~/.gemini`, si no le dices otra. Con una carpeta por cuenta (la del trabajo, la personal), cada una tiene su propio login. Para usarlas en Zonda, crea `cuentas.json` en la carpeta de datos (☰ → **Abrir carpeta de datos**):
+Cada agente guarda tu sesión, tus ajustes y tus conversaciones en una carpeta: Claude Code en `~/.claude`, Codex en `~/.codex` y Gemini CLI en `~/.gemini`, si no le dices otra. Con una carpeta por cuenta (la del trabajo, la personal), cada una tiene su propio login.
+
+Se agregan en ☰ → **Ajustes** → Agentes → **Agregar una cuenta**: un nombre, su agente y su carpeta (Zonda te propone una a partir del nombre, como `~/.claude-personal`). Con el lápiz cambias el nombre o la carpeta, y con la papelera la quitas de Zonda: la carpeta, con tu login y tus conversaciones, queda donde está.
+
+![Las cuentas, en Ajustes](img/ajustes-agentes.png)
+
+Se guardan en `cuentas.json`, en la carpeta de datos, y también lo puedes escribir a mano:
 
 ```json
 {"version": 1, "cuentas": [
@@ -354,7 +362,7 @@ Escribe directamente en el papel: se guarda solo. <kbd>Esc</kbd> vuelve a la ter
 
 **Cuando llega la hora**, Zonda te manda una notificación del sistema con una campanita y la ventana tiembla un momento, como el zumbido del viejo Messenger. Si la tenías minimizada o estabas en otra app, la campanita suena igual y el ícono de Zonda se mueve en el dock hasta que vuelves. La nota queda con un borde naranja y el botón de arriba dice cuántos recordatorios llegaron. Si es de otro proyecto, aparece primero, en «De otros proyectos», y un clic en su nombre te lleva ahí. Con la campanita eliges **Listo, ya está**, o lo dejas para más tarde.
 
-El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Opciones**. Ahí mismo, **Probar un recordatorio en 5 segundos** te muestra cómo quedó, con tiempo para minimizar Zonda si quieres ver el ícono. La campanita usa el volumen de los sonidos del sistema y suena también con «No molestar», como una alarma: en ese modo no aparece el cartel del aviso, que queda en la lista, y el ícono no se mueve. Si apagaste los sonidos del sistema o sus animaciones, Zonda les hace caso.
+El sonido y el zumbido se apagan, cada uno por su lado, en ☰ → **Ajustes** → Notas y recordatorios. Ahí mismo, **Probar en 5 s** te muestra cómo quedó, con tiempo para minimizar Zonda si quieres ver el ícono. La campanita usa el volumen de los sonidos del sistema y suena también con «No molestar», como una alarma: en ese modo no aparece el cartel del aviso, que queda en la lista, y el ícono no se mueve. Si apagaste los sonidos del sistema o sus animaciones, Zonda les hace caso.
 
 > [!note] El ícono que se mueve
 > Funciona con el dock de Ubuntu y con Dash to Dock. Otros escritorios pueden mostrarlo a su manera o no mostrarlo.
@@ -366,7 +374,7 @@ Si quitas un proyecto de Zonda, sus notas no se borran: pasan a verse en General
 
 ## Apariencia
 
-Hay seis temas, cada uno en modo oscuro y claro. El tema se elige en ☰ → **Tema**; el botón ☀ de arriba pasa de oscuro a claro y vuelve.
+Hay seis temas, cada uno en modo oscuro y claro. El tema se elige en ☰ → **Ajustes** → Apariencia, con una foto de cada uno, y se aplica al momento; el botón ☀ de arriba pasa de oscuro a claro y vuelve.
 
 Los dos modernos son **Brisa** y **Rústico**.
 
@@ -387,19 +395,37 @@ En claro, Fósforo y Ámbar son papel de impresora, con tinta de su color, y Tur
 
 Las terminales, el diff y las notas siguen el tema y el modo que elijas.
 
-## Opciones
+### Los proyectos arriba
 
-En ☰ → **Opciones**:
+Si prefieres la lista de proyectos en horizontal, como pestañas, elige en ☰ → **Ajustes** → Apariencia la forma **Arriba, con barra de íconos**. Se aplica al momento, en cualquier tema; si la apagas, vuelves a la lista de siempre, con el mismo orden y el mismo proyecto elegido.
 
-- **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágala: también se borra lo que ya estaba guardado.
-- **Al abrir, volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si la apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
-- **Mostrar arriba el uso de tu plan de Claude.** La barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
-- **Sonido en los recordatorios** y **Zumbido en los recordatorios.** Cómo te avisan las [notas adhesivas](#notas-adhesivas-y-recordatorios). **Probar un recordatorio en 5 segundos** muestra uno de ejemplo.
-- **Cargar las imágenes de internet en las notas.** Como en Obsidian. Si la apagas, en lugar de cada imagen queda un enlace para verla: así el autor de una nota no se entera de que la abriste.
+![Los proyectos arriba, con la barra de íconos](img/proyectos-arriba.png)
+
+- **Arriba**, los proyectos de la sesión abierta como pestañas, en el orden de la lista: la elegida, unida a lo de abajo y con una raya de su color. Cada una muestra su aviso en corto al lado del nombre (**te espera**, **permiso**), y entero en el tooltip, junto a la ruta; las tareas van al lado de su proyecto, con lo que cambiaron. Clic para ir a uno; clic derecho, su menú de siempre (en lugar de subir y bajar, dice a la izquierda y a la derecha). Si no entran, la rueda del mouse corre la tira. El **+** del final agrega un proyecto.
+- **A la izquierda**, la barra del proyecto elegido, con íconos: Terminales y Cambios, la rama (con su nombre corto debajo; clic para cambiarla), un panel nuevo con su agente, una terminal, un comando y una tarea nueva. Con clic derecho, el agente y la terminal te dejan elegir si el panel sale al lado o abajo (y el agente, qué agente usa el proyecto). Al pie, abrir la carpeta, cerrar y quitar de la lista; en una tarea, fusionar y borrar.
+- **Abajo de todo**, tu sesión, en un círculo con un aro: un clic abre el globo de siempre para cambiar de sesión, crear, editar o borrar. Si algo te espera en otra sesión, el círculo lleva un punto: verde si un agente terminó, naranja si alguno pide permiso (el tooltip dice dónde).
+
+Pasa el mouse por un ícono para ver qué hace. El explorador, el Vault y las notas adhesivas quedan donde estaban.
+
+## Ajustes
+
+Todo lo que se configura está en ☰ → **Ajustes** (o <kbd>Ctrl+,</kbd>). Los cambios se aplican al momento, sin botón de aceptar: si eliges un tema, ves cambiar Zonda detrás de la ventana. El buscador de arriba encuentra un ajuste por su nombre o por lo que hace («zumbido», «imágenes»), y <kbd>Esc</kbd> la cierra.
+
+![Ajustes](img/ajustes.png)
+
+- **Apariencia.** El tema, con una foto de cada uno, y si lo quieres oscuro o claro. La forma de la lista de proyectos: a la izquierda, o arriba con la barra de íconos (ver [Los proyectos arriba](#los-proyectos-arriba)). **Ordenar de la A a la Z** los ordena una vez; después los sigues moviendo a mano.
+- **Agentes.** El agente por defecto, con cuáles tienes instalados (y cómo instalar los que no). Tus [cuentas](#varias-cuentas). Y **Mostrar arriba el uso de tu plan de Claude**: la barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
+- **Terminales.**
+    - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágalo: también se borra lo que ya estaba guardado.
+    - **Volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si lo apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
+    - Tus [comandos personalizados](#comandos-personalizados), cada uno con un interruptor para mostrarlo u ocultarlo.
+- **Notas y recordatorios.** **Cargar las imágenes de internet**: como en Obsidian; si lo apagas, en lugar de cada imagen queda un enlace para verla, y así el autor de una nota no se entera de que la abriste. El **sonido** y el **zumbido** de las [notas adhesivas](#notas-adhesivas-y-recordatorios), y **Probar en 5 s** para ver uno de ejemplo.
+- **General.** Abrir Zonda al iniciar sesión, la carpeta de tus datos y las actualizaciones.
+- **Atajos de teclado.** Los mismos de la tabla de abajo.
 
 ## Atajos de teclado
 
-También están en ☰ → **Atajos de teclado**.
+También están en ☰ → **Atajos de teclado** (<kbd>Ctrl+?</kbd>), que abre Ajustes en esa sección.
 
 | Atajo | Qué hace |
 |---|---|
@@ -425,11 +451,12 @@ También están en ☰ → **Atajos de teclado**.
 | <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd> | Ir al elemento N de la lista |
 | <kbd>Ctrl +</kbd> / <kbd>−</kbd> / <kbd>0</kbd> | Tamaño de letra |
 | <kbd>Ctrl+clic</kbd> | Abrir un enlace |
+| <kbd>Ctrl+,</kbd> | Ajustes |
 | <kbd>F1</kbd> | Este manual |
 
 ## Dónde están tus datos
 
-Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abrir. ☰ → **Abrir carpeta de datos** te lleva ahí.
+Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abrir. ☰ → **Ajustes** → General → **Abrir** te lleva ahí.
 
 | Archivo | Qué es |
 |---|---|
@@ -440,7 +467,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
 | `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
-| `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Opciones**). |
+| `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Ajustes** → Terminales). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
 | `zonda.log` | El registro de errores. |
 

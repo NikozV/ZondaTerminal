@@ -292,6 +292,7 @@ for _clave, _t in TEMAS.items():
 MODO = {"actual": "oscuro"}
 CLARO = {
     # fondos
+    "#0d0d12": "#e6e5ee",
     "#121218": "#f4f3f8",
     "#15151c": "#fbfbfe",
     "#16161c": "#ffffff",

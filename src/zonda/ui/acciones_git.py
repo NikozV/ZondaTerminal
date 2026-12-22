@@ -5,7 +5,7 @@ import shlex
 from zonda import cuentas
 from zonda.agentes import carpeta_pedidos, nombre_agente, pedido_agente, ruta_agente
 from zonda.colores import tono
-from zonda.git import QUE_HACE, ErrorGit, git, git_ok, rama_principal, salida_de
+from zonda.git import QUE_HACE, ErrorGit, en_conflicto, git, git_ok, rama_principal, salida_de
 from zonda.textos import plural
 from zonda.ui.explicacion import VentanaExplicacion
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
@@ -32,7 +32,7 @@ class AccionesGit:
         return {"hash": partes[0], "corto": partes[1], "asunto": partes[2], "padres": partes[3].split()}
 
     def en_mi_rama(self, ref):
-        return git_ok(self.raiz(), "merge-base", "--is-ancestor", ref, "HEAD") is not None
+        return git_ok(self.raiz(), "merge-base", "--is-ancestor", "--end-of-options", ref, "HEAD") is not None
 
     def sin_commitear(self):
         return len((git_ok(self.raiz(), "status", "--porcelain", "--untracked-files=no") or "").splitlines())
@@ -54,7 +54,7 @@ class AccionesGit:
                 if al_ok:
                     al_ok(salida)
             else:
-                conflictos = (git_ok(raiz, "diff", "--name-only", "--diff-filter=U") or "").strip()
+                conflictos = "\n".join(en_conflicto(raiz))
                 if conflictos:
                     self.p.ofrecer_resolver(raiz, conflictos, abortar, QUE_HACE.get(argv[1], "La operación"))
                 else:
@@ -74,7 +74,7 @@ class AccionesGit:
         if rama:
             actual = self.actual()
             base = actual if rama != actual else rama_principal(raiz)
-            if base and base != rama and git_ok(raiz, "merge-base", base, rama):
+            if base and base != rama and git_ok(raiz, "merge-base", "--end-of-options", base, rama):
                 commits = git_ok(raiz, "log", "--no-merges", "--format=%h %s", "--end-of-options", f"{base}..{rama}") or ""
                 cambios = salida_de(["git", "-C", raiz, "diff", "--stat", "--patch", "--end-of-options", f"{base}...{rama}"])
                 que = f"la rama «{rama}» (lo que tiene que «{base}» no tiene)"
@@ -364,7 +364,7 @@ class AccionesGit:
             texto = mensaje.get_text().strip()
             push = subir.get_active()
             d.destroy()
-            argv = ["git", "tag", *(["-a", "-m", texto] if texto else []), n, info["hash"]]
+            argv = ["git", "tag", *(["-a", "-m", texto] if texto else []), "--end-of-options", n, info["hash"]]
             remoto = (git_ok(self.raiz(), "remote") or "origin").split()[0]
 
             def subir_tag(_salida, remoto=remoto, n=n):
@@ -433,7 +433,7 @@ class AccionesGit:
     # --- una rama ---
     def fusionar_rama(self, rama):
         raiz, actual = self.raiz(), self.actual()
-        n = int(git_ok(raiz, "rev-list", "--count", f"HEAD..{rama}") or 0)
+        n = int(git_ok(raiz, "rev-list", "--count", "--end-of-options", f"HEAD..{rama}") or 0)
         if not n:
             return self.app.aviso("No hay nada para traer", f"«{actual}» ya tiene todos los commits de «{rama}».")
         if self.sin_commitear():
@@ -448,7 +448,7 @@ class AccionesGit:
             destructivo=False,
         ):
             return
-        self._correr(["git", "merge", "--no-edit", rama], "No se pudo fusionar", abortar=["merge", "--abort"])
+        self._correr(["git", "merge", "--no-edit", "--end-of-options", rama], "No se pudo fusionar", abortar=["merge", "--abort"])
 
     def renombrar_rama(self, rama):
         tarea = self.rama_de_tarea(rama)
@@ -457,7 +457,7 @@ class AccionesGit:
                 "Esa rama es de una tarea", f"La usa la tarea «{tarea.nombre}». Cambiar su nombre la desarmaría."
             )
         nombre = Gtk.Entry(text=rama, activates_default=True, width_chars=32)
-        subida = git_ok(self.raiz(), "rev-parse", "--abbrev-ref", f"{rama}@{{upstream}}")
+        subida = git_ok(self.raiz(), "for-each-ref", "--format=%(upstream:short)", f"refs/heads/{rama}") or None
         texto = (
             f"En el remoto sigue «{GLib.markup_escape_text(subida)}» con el nombre viejo. Con el nombre nuevo se publica la "
             "próxima vez que hagas Push."
@@ -474,7 +474,7 @@ class AccionesGit:
                 error.set_text(problema)
                 continue
             try:
-                git(self.raiz(), "branch", "-m", rama, n)
+                git(self.raiz(), "branch", "-m", "--end-of-options", rama, n)
                 if subida:
                     git_ok(self.raiz(), "branch", "--unset-upstream", n)
             except ErrorGit as e:
@@ -521,7 +521,7 @@ class AccionesGit:
         if not ok:
             return
         try:
-            git(raiz, "branch", "-D", rama)
+            git(raiz, "branch", "-D", "--end-of-options", rama)
         except ErrorGit as e:
             self.app.aviso("No se pudo borrar la rama", str(e))
         self._despues()
@@ -529,8 +529,8 @@ class AccionesGit:
     def comparar(self, rama):
         """Los commits que tiene esa rama y la tuya no (y cuántos al revés)."""
         raiz, actual = self.raiz(), self.actual()
-        salida = git_ok(raiz, "log", "--format=%h%x1f%s%x1f%an%x1f%ar", "-n", "300", f"HEAD..{rama}") or ""
-        al_reves = int(git_ok(raiz, "rev-list", "--count", f"{rama}..HEAD") or 0)
+        salida = git_ok(raiz, "log", "--format=%h%x1f%s%x1f%an%x1f%ar", "-n", "300", "--end-of-options", f"HEAD..{rama}") or ""
+        al_reves = int(git_ok(raiz, "rev-list", "--count", "--end-of-options", f"{rama}..HEAD") or 0)
         commits = [renglon.split("\x1f") for renglon in salida.splitlines() if renglon.count("\x1f") == 3]
         d = Gtk.Dialog(
             title=f"«{rama}» comparada con «{actual}»",

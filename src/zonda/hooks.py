@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 
+from zonda.archivos import escribir_texto
 from zonda.config import EVENTOS, carpeta_privada
 from zonda.contexto import desde_estado, final_de, statusline_propia, ultimo_uso_claude
 
@@ -38,9 +39,7 @@ def modo_estado():
             info["porcentaje"] = min(100.0, 100 * info["usados"] / info["ventana"])
         if info and re.fullmatch(r"[0-9a-f]{8,32}", panel):
             carpeta_privada(EVENTOS)
-            tmp = EVENTOS / f".{panel}.contexto.tmp"
-            tmp.write_text(json.dumps(info))
-            tmp.replace(EVENTOS / f"{panel}.contexto.json")
+            escribir_texto(EVENTOS / f"{panel}.contexto.json", json.dumps(info), privado=True)
     except Exception:  # nunca puede cortar al agente
         log.exception("barra de estado")
     propia = statusline_propia()
@@ -93,9 +92,7 @@ def modo_hook():
             }
         info.update(agente=agente, t=time.time())
         carpeta_privada(EVENTOS)
-        tmp = EVENTOS / f".{panel}.tmp"
-        tmp.write_text(json.dumps(info))
-        tmp.replace(EVENTOS / f"{panel}.json")
+        escribir_texto(EVENTOS / f"{panel}.json", json.dumps(info), privado=True)
     except Exception:  # un hook nunca puede cortar al agente: el problema queda en el registro
         log.exception("hook de %s", agente)
     finally:

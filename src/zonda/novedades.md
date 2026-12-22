@@ -10,6 +10,104 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## 0.20.0 · 2026-12-22
+
+### Nuevo
+
+- **Ajustes**: ☰ → Ajustes (o `Ctrl+,`) junta en una ventana todo lo que se configura, con un buscador. El tema se elige con una foto de cada uno y se aplica al momento; también el modo claro u oscuro, la forma de la lista de proyectos, el agente por defecto, las terminales, los recordatorios y los atajos. El menú ☰ quedó corto.
+- **Tus cuentas, sin escribir `cuentas.json`**: en Ajustes → Agentes las agregas, les cambias el nombre o la carpeta y las quitas.
+- **Los proyectos arriba**, si lo prefieres: en ☰ → Ajustes → Apariencia, «Arriba, con barra de íconos» pone tus proyectos
+  en una tira arriba, como pestañas (la elegida, con una raya de su color, y cada una con su aviso al lado del nombre), y
+  los botones del proyecto y tu sesión en una barra de íconos a la izquierda (con un punto si algo te espera en otra
+  sesión). Se aplica al momento, y se vuelve a la lista de siempre igual de fácil.
+- **Zonda en Mac, en prueba**: con los atajos de iTerm (`⌘T` abre una terminal, `⌘D` divide, `⌘W` cierra) y su lugar en Aplicaciones. Cómo instalarla y qué falta está en `MAC.md`, en el repositorio.
+- En Mac, `⌘K` limpia la terminal, `⌘←` y `⌘→` van al principio y al final de la línea, y `⌘Borrar` borra hasta el principio. Las combinaciones con ⌘ que Zonda no usa ya no le mandan nada a la terminal.
+
+### Arreglos
+
+- En Mac, los acentos, la ñ y los signos que se hacen con Option se escriben en la terminal, y Option con las flechas salta de palabra en palabra. Si usas Option como Meta en emacs o en el shell, se prende en Ajustes → Terminales.
+- En Claude, lo que marcas con el mouse ya se puede copiar: **Copiar** del clic derecho y `Ctrl+Shift+C` ya no quedan apagados. Anda en su panel y también si lo abriste escribiendo `claude` en una terminal.
+- En el tema Brisa, lo que no se puede elegir en un menú se ve apagado (antes se veía igual que lo demás).
+- Si el archivo de tus proyectos tiene un error (editado a mano, o cortado al guardarse), Zonda abre igual con los que se
+  pueden leer, te avisa y guarda una copia como estaba. Si se rompe con Zonda abierta, ya no desaparecen los
+  proyectos cerrados ni lo que tenían guardado.
+- Abrir una tubería (FIFO) desde el explorador ya no cuelga Zonda: el visor dice que no es un archivo común.
+- A mitad de una fusión, las casillas de Cambios ya no la arruinan: marcar un archivo que choca pregunta si todavía
+  tiene `<<<<<<<`, «todos» no marca los que chocan, y desmarcar todos ya no deshace la fusión.
+- Un conflicto en un archivo con ñ, tildes o espacios en el nombre se muestra con ⚠ y se puede resolver (antes no
+  dejaba terminar la fusión).
+- En un repo recién creado, Cambios muestra los archivos nuevos y puedes hacer el primer commit (antes mostraba un
+  error de git). «Nueva tarea» ahí te explica que primero hace falta ese commit.
+- Una tarea creada con HEAD separado sale de una rama, y una vieja que quedó con base «HEAD» ya no se fusiona en un
+  commit suelto: antes, al fusionarla y borrarla, el trabajo quedaba fuera de toda rama.
+- Una nota hecha para trabar Zonda ya no la traba (ni al volver a abrirla): muchos `**` sin cerrar, citas `>` una
+  dentro de otra, miles de notas incrustadas o una expresión regular de Dataview como `(a+)+`. Las expresiones que
+  pueden tardar para siempre no se corren y la consulta dice por qué.
+- Renombrar una nota cambiando solo mayúsculas (`ideas` → `Ideas`) ya no pisa otra nota que se llame así.
+- Escribir `zonda` (o `zonda-beta`) en una terminal de Zonda ya no abre otra Zonda aparte sobre los mismos proyectos:
+  trae al frente la que ya está, y la Beta usa sus propios datos.
+- Un proyecto o una tarea ya no se puede llamar «..», «.algo» o «-algo» (una tarea de un proyecto «..» quedaba fuera
+  de la carpeta de tareas), ni tener más de 64 caracteres. Lo mismo con `zt agregar`.
+- Una nota adhesiva vacía ya se puede borrar (antes «Borrar la nota» no hacía nada).
+- Al borrar una tarea cuya rama base ya no existe, «Borrar también la rama» ya no viene marcada: Zonda cuenta los
+  commits que no están en ninguna otra rama y te avisa (antes los daba por fusionados y se podían perder).
+- Lo que cambias a mano en el archivo de proyectos con Zonda abierta (`zt editar`) ya no se pierde: un proyecto
+  cerrado toma el cambio al momento, y si estaba abierto Zonda te avisa y guarda una copia del archivo como lo
+  dejaste. Un `zt agregar` justo antes de que Zonda guarde tampoco se pierde.
+- Un `comandos.json` con un error ya no se reemplaza por una lista vacía: queda como está, con una copia al lado,
+  hasta que lo arregles.
+- Un error al guardar la sesión ya no apaga el guardado automático hasta reiniciar Zonda.
+- Zonda ya no estropea los archivos que no están en UTF-8 (Latin-1, por ejemplo): una nota así se lee pero no se edita
+  ni se tilda acá, y un conflicto en un archivo así se resuelve con tu editor. Antes se guardaban con � en lugar de
+  los caracteres que no entendía.
+- Un archivo cuyo nombre no es UTF-8 ya no rompe el explorador ni Cambios: se ve con �.
+- En una ventana angosta, lo que no entra en la barra del proyecto pasa a un botón de tres puntitos, siempre a la
+  vista en el borde derecho. Antes la barra se cortaba y Carpeta, Cerrar o Quitar no se podían usar.
+- En las notas, una imagen o un enlace escritos en HTML con una dirección de internet (`<img src="https://…">`) ya no
+  salen rotos, y los videos y audios del vault que incrustas (`![[clase.mp4]]`) se reproducen.
+- En los temas retro, «Sesión 34 %» y los íconos de la barra de título van del color de la barra: en Turbo claro eran
+  negros sobre azul y casi no se leían.
+- Un aviso del escritorio con un mensaje larguísimo de un agente se recorta a 200 caracteres: antes tapaba media
+  pantalla.
+- «Acerca de» ya no muestra caracteres raros en la versión de un agente, y no corre cada agente cada vez que lo abres.
+- El visor dice «No tienes permiso para leerlo» en vez de «Ya no está», y un archivo en Latin-1 (uno viejo de Windows)
+  se ve con sus tildes, con «Latin-1» abajo.
+- En una sesión sin proyectos, el explorador ya no muestra la carpeta del proyecto anterior.
+- Con Ctrl+AvPág, Ctrl+RePág o Alt+número, la lista de proyectos se desplaza hasta el que eliges (antes quedaba
+  elegido uno que no se veía).
+- Buscar en una terminal ya no aplasta a las de al lado: en un panel angosto, la barra de búsqueda se recorta (Enter
+  igual busca) y la × queda a la vista.
+- Buscar en una terminal que quedó detrás de otra maximizada ya no cierra Zonda de golpe: la búsqueda maximiza la
+  terminal donde buscas.
+- Si cierras una por una todas las terminales de un proyecto, el cartel ya no promete que vuelve todo como lo dejaste:
+  dice que arranca como la primera vez.
+- La terminal que tenías maximizada vuelve maximizada al reabrir Zonda (y al volver a abrir el proyecto).
+- Cerrar una terminal (o Zonda) también cierra un programa que no se dejaba cerrar, como un agente colgado: a los 3
+  segundos se lo corta. Antes quedaba corriendo sin terminal.
+- Si abriste Zonda desde una terminal, Push, Pull y Fusionar ya no se quedan esperando la clave de ssh en esa terminal
+  (que no ves): usan tu programa de claves, o avisan. Si es la primera vez que te conectas a un servidor, el aviso
+  dice qué hacer.
+- En Cambios, cuando el agente escribe y la lista se refresca, el diff que estabas leyendo se queda donde estaba
+  (antes volvía arriba). Y en un repo grande, el refresco ya no traba la ventana.
+- Fusionar una tarea ya no congela la ventana mientras git trabaja (por ejemplo, con un hook que corre las pruebas).
+
+### Seguridad
+
+- Una rama con un nombre que parece una opción de git (`--detach`, `--orphan=x`, que puede traer un repo ajeno) ya no
+  se lee como opción: Zonda no cambia a ella y te avisa, y borrarla o fusionarla actúa sobre esa rama.
+- Una nota ajena ya no puede tapar tu nota con un enlace invisible: el HTML escrito en una nota no puede salirse de
+  sus atributos, y de un `style` solo quedan colores, letra, bordes y tamaños (nada de `position`, `transform` ni
+  márgenes negativos).
+- Una consulta de Dataview ya no puede mandar a internet lo que lee de tus otras notas (en la dirección de una
+  imagen): lo que arma una consulta no carga imágenes de internet; las que están escritas en tus notas se ven como
+  siempre.
+- Un `.md` que es un enlace a un archivo de afuera del vault ya no se lee como nota.
+- Los archivos de datos de Zonda (proyectos, sesión, cuentas, notas adhesivas, avisos de los agentes, registro) quedan
+  solo para ti (0600). Antes la carpeta era privada, pero los archivos de adentro no.
+- «Abrir con su programa» (en el explorador y en Cambios) pregunta antes de abrir un archivo que puede ejecutar algo,
+  como un lanzador .desktop o un script, igual que los enlaces de las notas. Los PDF, las imágenes y los documentos se
+  abren directo.
+
 ## 0.19.0 · 2026-12-18
 
 ### Nuevo

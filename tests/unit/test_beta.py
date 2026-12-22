@@ -12,6 +12,7 @@ from conftest import RepoDePrueba
 from zonda import actualizar, config, leer_canal
 
 REPO = Path(__file__).resolve().parents[2]
+SOLO_LINUX = pytest.mark.skipif(sys.platform == "darwin", reason="los accesos .desktop son de Linux: en Mac, test_instalar_mac")
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 
@@ -51,7 +52,7 @@ def casa(tmp_path):
 
 def entorno_de(casa):
     """Tu entorno con el HOME de mentira y sin las carpetas de las pruebas: así cada Zonda elige las suyas."""
-    entorno = {k: v for k, v in os.environ.items() if k not in ("ZONDA_DIR", "ZONDA_TAREAS", "XDG_CONFIG_HOME")}
+    entorno = {k: v for k, v in os.environ.items() if k not in ("ZONDA_DIR", "ZONDA_DATOS", "ZONDA_TAREAS", "XDG_CONFIG_HOME")}
     return entorno | {"HOME": str(casa), "XDG_DATA_HOME": str(casa / ".local" / "share"), "XDG_CACHE_HOME": str(casa / ".cache")}
 
 
@@ -68,6 +69,7 @@ def acceso(casa, id_app):
     return dict(linea.split("=", 1) for linea in texto.splitlines() if "=" in linea)
 
 
+@SOLO_LINUX
 def test_al_actualizar_el_acceso_de_inicio_de_sesion_toma_el_nombre_nuevo(casa):
     """Hasta la 0.17 la app se llamaba Zonda Terminal, y ese acceso lo escribe la app: el instalador lo pone al día."""
     inicio = casa / ".config" / "autostart"
@@ -81,6 +83,7 @@ def test_al_actualizar_el_acceso_de_inicio_de_sesion_toma_el_nombre_nuevo(casa):
     assert "Name=Zonda Beta\n" in (inicio / "zonda-beta.desktop").read_text()
 
 
+@SOLO_LINUX
 def test_la_beta_se_instala_al_lado_de_la_estable(casa):
     salida_estable = instalar(casa)
     salida_beta = instalar(casa, "--beta")
@@ -151,7 +154,8 @@ def test_la_beta_instalada_usa_lo_suyo(casa):
     assert r.returncode == 0, r.stderr
     app, datos, act = r.stdout.splitlines()
     assert app == "Zonda Beta|ar.zonda.Terminal.Beta|zonda-beta.svg|Beta"
-    assert datos == f"{casa}/.config/zonda-beta|{casa}/zonda-tareas-beta|zonda-beta.desktop"
+    inicio = "ar.zonda.Terminal.Beta.plist" if sys.platform == "darwin" else "zonda-beta.desktop"
+    assert datos == f"{casa}/.config/zonda-beta|{casa}/zonda-tareas-beta|{inicio}"
     assert act == f"{paquete}|zonda-beta|3600|{casa}/.cache/zonda-beta/actualizacion"
 
 

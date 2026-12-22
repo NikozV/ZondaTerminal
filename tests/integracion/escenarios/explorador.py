@@ -38,6 +38,8 @@ def pasos(e):
     e.verificar("M" in raiz["a.txt"][5], "un archivo cambiado lleva M", raiz["a.txt"][5])
     e.verificar("U" in raiz["nuevo.txt"][5], "uno nuevo lleva U", raiz["nuevo.txt"][5])
     e.verificar(type(raiz["src"][0]).__name__ in ("Pixbuf", "ThemedIcon"), "cada fila tiene ícono")
+    raros = [(f[1], f[2]) for f in ex.modelo if "caf�.txt" in f[1]]
+    e.verificar(len(raros) == 1 and raros[0][1] == "", "un nombre que no es UTF-8 se ve con �, y no se abre", raros)
     ex.arbol.expand_row(ex.modelo.get_path(raiz["src"].iter), False)
     e.bombear(0.3)
     e.verificar(list(filas(ex.modelo, raiz["src"].iter)) == ["main.py"], "abrir una carpeta muestra su contenido")
@@ -78,6 +80,17 @@ def pasos(e):
     )
     p.abrir_archivo(str(Path(p.ruta) / "dato.bin"))
     e.verificar(v.pila.get_visible_child_name() == "aviso", "un binario no se muestra: se ofrece abrirlo con su programa")
+    p.abrir_archivo(str(Path(p.ruta) / "secreto.txt"))
+    e.verificar(
+        v.pila.get_visible_child_name() == "aviso" and v.aviso.get_text() == "No tienes permiso para leerlo.",
+        "uno que no puedes leer lo dice (antes: «Ya no está»)",
+        v.aviso.get_text(),
+    )
+    p.abrir_archivo(str(Path(p.ruta) / "viejo.txt"))
+    buf = v.texto.get_buffer()
+    e.esperar(lambda: "Latin-1" in v.info.get_text(), "uno en Latin-1 lo dice abajo")
+    contenido = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+    e.verificar(contenido == "año, café y 5 €\n", "y se ve con sus tildes, sin �", contenido)
     v.cerrar()
     e.verificar(not v.caja.get_visible(), "«×» cierra el visor")
 

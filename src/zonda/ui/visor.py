@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
 from zonda import codigo
+from zonda.archivos import leer_para_mostrar
 from zonda.colores import MODO, TEMA, TEMAS, color_notas, tono_css
 from zonda.config import OPCIONES
 from zonda.notas.markdown import CSS_NOTA, Markdown, politica_nota
@@ -43,6 +44,7 @@ class Visor:
         self.app = proyecto.app
         self.ruta = None
         self.tipo = None
+        self.codificacion = "UTF-8"
         self.mtime = None
         self.web = None
         self.generacion = 0  # para descartar un coloreado viejo si abriste otro archivo mientras tanto
@@ -115,11 +117,11 @@ class Visor:
         aviso = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER)
         self.aviso = Gtk.Label(justify=Gtk.Justification.CENTER, wrap=True)
         self.aviso.get_style_context().add_class("vacio")
-        abrir = Gtk.Button(label="Abrir con su programa", halign=Gtk.Align.CENTER)
-        abrir.get_style_context().add_class("suggested-action")
-        abrir.connect("clicked", lambda *_: self.abrir_afuera())
+        self.b_afuera = Gtk.Button(label="Abrir con su programa", halign=Gtk.Align.CENTER)
+        self.b_afuera.get_style_context().add_class("suggested-action")
+        self.b_afuera.connect("clicked", lambda *_: self.abrir_afuera())
         aviso.pack_start(self.aviso, False, False, 0)
-        aviso.pack_start(abrir, False, False, 0)
+        aviso.pack_start(self.b_afuera, False, False, 0)
         self.pila.add_named(aviso, "aviso")
         self.caja.pack_start(self.pila, True, True, 0)
         # La caja no se muestra con show_all() de la ventana (no_show_all): se muestra su contenido acá y la caja
@@ -192,14 +194,19 @@ class Visor:
             return
         if self.tipo == "imagen":
             return self._mostrar_imagen()
-        if self.tipo in ("binario", "grande", "falta"):
+        if self.tipo in ("binario", "grande", "especial", "sin_permiso", "falta"):
             if self.tipo == "grande":
                 texto = f"Es muy grande para mostrarlo acá ({os.path.getsize(self.ruta) // 1_000_000} MB)."
             elif self.tipo == "binario":
                 texto = "Es un archivo binario: no se puede mostrar acá."
+            elif self.tipo == "especial":
+                texto = "No es un archivo común (es una tubería, un dispositivo o algo así): no se puede mostrar acá."
+            elif self.tipo == "sin_permiso":
+                texto = "No tienes permiso para leerlo."
             else:
                 texto = "Ya no está: lo borraron o lo movieron."
             self.aviso.set_text(texto)
+            self.b_afuera.set_visible(self.tipo in ("binario", "grande"))  # una tubería o algo que ya no está, no
             self.info.set_text("")
             self.pila.set_visible_child_name("aviso")
             return
@@ -211,9 +218,9 @@ class Visor:
         self.pila.set_visible_child_name("codigo")
         posicion = self.desliza.get_vadjustment().get_value() if conservar else 0
         try:
-            texto = Path(self.ruta).read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            self.tipo = "falta"
+            texto, self.codificacion = leer_para_mostrar(self.ruta)
+        except OSError as e:
+            self.tipo = "sin_permiso" if isinstance(e, PermissionError) else "falta"
             return self._mostrar()
         self.generacion += 1
         generacion, nombre = self.generacion, os.path.basename(self.ruta)
@@ -222,7 +229,7 @@ class Visor:
         buf = self.numeros.get_buffer()
         buf.insert_with_tags_by_name(buf.get_start_iter(), "\n".join(str(i) for i in range(1, lineas + 1)), "tenue")
         self.texto.get_buffer().set_text(texto)  # primero sin colores: se ve enseguida
-        self.info.set_text(plural(lineas, "línea"))
+        self.info.set_text(self._info(lineas))
         GLib.idle_add(lambda: self.desliza.get_vadjustment().set_value(posicion) and False)
 
         def colorear():  # en un hilo: un archivo grande tarda
@@ -231,10 +238,15 @@ class Visor:
 
         threading.Thread(target=colorear, daemon=True).start()
 
+    def _info(self, lineas, lenguaje=None):
+        """«12 líneas · Python», y la codificación si no es UTF-8 (para que sepas por qué se ve así)."""
+        partes = [plural(lineas, "línea"), lenguaje, None if self.codificacion == "UTF-8" else self.codificacion]
+        return " · ".join(p for p in partes if p)
+
     def _poner_colores(self, generacion, lenguaje, partes, lineas, posicion):
         if generacion != self.generacion or not any(estilo for estilo, _ in partes):
             if generacion == self.generacion and lenguaje:
-                self.info.set_text(f"{plural(lineas, 'línea')} · {lenguaje}")
+                self.info.set_text(self._info(lineas, lenguaje))
             return False
         buf = self.texto.get_buffer()
         buf.set_text("")
@@ -244,7 +256,7 @@ class Visor:
                 buf.insert_with_tags_by_name(fin, fragmento, estilo)
             else:
                 buf.insert(fin, fragmento)
-        self.info.set_text(plural(lineas, "línea") + (f" · {lenguaje}" if lenguaje else ""))
+        self.info.set_text(self._info(lineas, lenguaje))
         GLib.idle_add(lambda: self.desliza.get_vadjustment().set_value(posicion) and False)
         return False
 
@@ -265,9 +277,9 @@ class Visor:
         if self.web is None:
             self._crear_web()
         try:
-            texto = Path(self.ruta).read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            self.tipo = "falta"
+            texto, self.codificacion = leer_para_mostrar(self.ruta)
+        except OSError as e:
+            self.tipo = "sin_permiso" if isinstance(e, PermissionError) else "falta"
             return self._mostrar()
         rel = self.relativa()
         cuerpo = Markdown(_Carpeta(self.p.ruta), rel).documento(texto)
@@ -281,7 +293,7 @@ class Visor:
         )
         self.uri_doc = Path(self.ruta).as_uri()
         self.web.load_html(pagina, self.uri_doc)
-        self.info.set_text("Markdown")
+        self.info.set_text("Markdown" if self.codificacion == "UTF-8" else f"Markdown · {self.codificacion}")
         self.pila.set_visible_child_name("web")
 
     def _crear_web(self):

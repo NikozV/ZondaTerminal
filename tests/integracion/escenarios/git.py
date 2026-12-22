@@ -146,6 +146,35 @@ def pasos(e):
         "el aviso explica y no deja terminar todavía",
         rv.lbl_conflicto.get_text(),
     )
+
+    e.seccion("Las casillas, a mitad de la fusión")
+    escribir("nuevo.txt", "n\n")
+    rv.actualizar()
+    e.esperar(lambda: any(f.archivo["ruta"] == "nuevo.txt" for f in rv.lista.get_children()), "aparece un archivo nuevo")
+    fila_a = next(f for f in rv.lista.get_children() if f.archivo["ruta"] == "a.txt")
+    n = len(e.dialogos)
+    e.respuestas.append(Gtk.ResponseType.CANCEL)
+    fila_a.marca.clicked()
+    e.bombear(0.5)
+    preguntas = e.dialogos_desde(n)
+    e.verificar("Todavía tiene marcas de conflicto" in preguntas, "marcar uno que choca pregunta antes", preguntas)
+    e.verificar(g.en_conflicto(REPO) == ["a.txt"], "y si dices que no, sigue en conflicto", sh("status", "--short"))
+    rv.chk_todos.clicked()  # marcar todos
+    e.bombear(0.5)
+    e.verificar(sh("status", "--short", "--", "nuevo.txt") == "A  nuevo.txt", "«todos» marca los que no chocan")
+    e.verificar(g.en_conflicto(REPO) == ["a.txt"], "pero no el que choca (con sus <<<<<<<)", sh("status", "--short"))
+    rv.chk_todos.clicked()  # y desmarcarlos
+    e.bombear(0.5)
+    e.verificar(sh("status", "--short", "--", "nuevo.txt") == "?? nuevo.txt", "desmarcar todos los saca del commit")
+    e.verificar(
+        os.path.exists(MERGE_HEAD) and g.en_conflicto(REPO) == ["a.txt"],
+        "sin deshacer la fusión ni el conflicto",
+        sh("status", "--short"),
+    )
+    os.remove(os.path.join(REPO, "nuevo.txt"))
+    rv.actualizar()
+    e.esperar_git()
+
     rv.lista.select_row(next(f for f in rv.lista.get_children() if f.archivo["ruta"] == "a.txt"))
     e.bombear(0.4)
     botones = [b.get_label() for b in e.widgets(rv.vista, Gtk.Button)]
@@ -220,6 +249,26 @@ def pasos(e):
         sh("rev-parse", "--short", "HEAD") == destino and sh("status", "--porcelain") != "",
         "reset (mixto): la rama vuelve atrás y los cambios quedan en la carpeta",
     )
+
+    e.seccion("Ramas con nombres que parecen opciones")
+    # git acepta refs así (update-ref, o un remoto ajeno): antes, cambiar a «--detach» corría git switch --detach
+    sh("stash", "push", "-u", "-q", "-m", "prueba")
+    rama = sh("branch", "--show-current")
+    for ref in ("refs/heads/--detach", "refs/remotes/origin/--orphan=x", "refs/heads/-malo"):
+        sh("update-ref", ref, "HEAD")
+    n = len(e.dialogos)
+    p.cambiar_rama("--detach")
+    p.cambiar_rama("origin/--orphan=x", remota=True)
+    e.esperar_git()
+    avisos = e.dialogos_desde(n)
+    e.verificar(sum("no sirve como nombre de rama" in t for t in avisos) == 2, "no cambia a esas ramas: avisa", avisos)
+    e.verificar(sh("branch", "--show-current") == rama, "y la carpeta sigue en su rama, sin HEAD separado ni huérfana")
+    acc.borrar_rama("-malo")
+    e.esperar_git()
+    e.verificar(sh("rev-parse", "-q", "--verify", "refs/heads/-malo") == "", "borrar una rama «-malo» la borra a ella")
+    for ref in ("refs/heads/--detach", "refs/remotes/origin/--orphan=x"):
+        sh("update-ref", "-d", ref)
+    sh("stash", "pop", "-q")
 
 
 sys.exit(Escenario().correr(pasos))

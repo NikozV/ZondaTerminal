@@ -8,6 +8,7 @@ import re
 import shlex
 import signal
 import sys
+import termios
 import time
 import uuid
 from pathlib import Path
@@ -15,6 +16,7 @@ from pathlib import Path
 from zonda import config, cuentas
 from zonda.agentes import (
     AGENTES,
+    agente_corriendo,
     agente_de,
     conversacion_codex,
     estado_por_titulo,
@@ -36,10 +38,12 @@ from zonda.config import (
 )
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
-from zonda.sistema import SHELL, guarda_claves, procesos_de_sesion
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
+from zonda.sistema import SHELL, guarda_claves, programa_al_frente
 from zonda.textos import URL, bonita, plural
+from zonda.ui import atajos
 from zonda.ui.comandos import menu_comandos
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte, primario
 from zonda.ui.tema import pintar
 
 log = logging.getLogger(__name__)
@@ -54,6 +58,50 @@ PCRE2_CASELESS = 0x00000008
 
 
 PENDIENTE = "⏎ Enter para correr:"  # un comando restaurado que espera que lo corras
+ESPERA_KILL = 3  # segundos que tiene lo de un panel cerrado para irse solo, antes del SIGKILL
+
+
+def rematar(sesion):
+    """SIGKILL a lo que siga vivo en la sesión de un panel ya cerrado: un programa que ignoró SIGHUP y SIGTERM (un
+    agente colgado) quedaba corriendo sin terminal. Se vuelve a listar la sesión (no los pids de antes): si un pid se
+    reusó, ya no está en ella."""
+    try:
+        pids = procesos_de_sesion(sesion)
+    except OSError:
+        return
+    for pid in pids:
+        if guarda_claves(pid):
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        else:
+            log.info("el proceso %s no se cerró con SIGTERM: SIGKILL", pid)
+
+
+def rematar_al_salir(cerrados, espera=ESPERA_KILL):
+    """Al salir de Zonda no hay después: se espera hasta `espera` segundos (solo si algo sigue vivo) y se remata.
+    cerrados: lo que devolvió Panel.matar de cada panel, (shell, pids). La shell no cuenta: es hija de Zonda y queda
+    como zombi hasta que se la recoja, aunque ya haya terminado."""
+    otros = [pid for shell, pids in cerrados for pid in pids if pid != shell]
+    limite = time.monotonic() + espera
+    while otros and time.monotonic() < limite:
+        time.sleep(0.05)
+        otros = [pid for pid in otros if _existe(pid)]
+    if otros:
+        for shell, _ in cerrados:
+            rematar(shell)
+
+
+def _existe(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
 
 
 class Panel:
@@ -80,6 +128,10 @@ class Panel:
         self.contexto = None  # cuánto contexto usa el agente (contexto.py): el anillo junto a la lupa
         self._mtime_contexto = None
         self._codex = (None, None, 0.0)  # (conversación, su archivo, cuándo se buscó)
+        self._apretado = None  # dónde empezó el arrastre del mouse (para elegir_como_terminal)
+        self._con_option = False  # mientras se le da a la terminal una tecla con Option (solo en Mac)
+        self._repitiendo = False
+        self._eleccion_repetida = False
         self._crear_widgets()
 
     # --- widgets ---
@@ -98,22 +150,22 @@ class Panel:
         self.estado_lbl.get_style_context().add_class("estado")
         cerrar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
-        cerrar.set_tooltip_text("Cerrar este panel (Ctrl+Shift+W)")
+        cerrar.set_tooltip_text(teclas("Cerrar este panel (Ctrl+Shift+W)"))
         cerrar.connect("clicked", lambda *_: self.proyecto.cerrar_panel(self))
         menu = Gtk.Menu()
         self.item_comandos = Gtk.MenuItem(label="Comandos")  # su submenú se arma al abrir: tus comandos pueden cambiar
         menu.append(self.item_comandos)
         menu.append(Gtk.SeparatorMenuItem())
         for texto, fn in [
-            ("Buscar…   (Ctrl+Shift+F)", lambda *_: self.abrir_busqueda()),
+            (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
             (None, None),
-            ("Terminal al lado   (Ctrl+Shift+E)", lambda *_: self.proyecto.dividir(self, "h")),
-            ("Terminal abajo   (Ctrl+Shift+O)", lambda *_: self.proyecto.dividir(self, "v")),
+            (teclas("Terminal al lado   (Ctrl+Shift+E)"), lambda *_: self.proyecto.dividir(self, "h")),
+            (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
             ("Agente al lado", lambda *_: self.proyecto.dividir(self, "h", self.proyecto.cmd_agente())),
             ("Agente abajo", lambda *_: self.proyecto.dividir(self, "v", self.proyecto.cmd_agente())),
             (None, None),
-            ("Maximizar / restaurar   (Ctrl+Shift+X)", lambda *_: self.proyecto.alternar_zoom(self)),
-            ("Cerrar panel   (Ctrl+Shift+W)", lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
+            (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
         ]:
             item = Gtk.SeparatorMenuItem() if texto is None else Gtk.MenuItem(label=texto)
             if fn:
@@ -131,7 +183,7 @@ class Panel:
         mas.connect("toggled", lambda b: b.get_active() and self.item_comandos.set_submenu(menu_comandos(self)))
         self.lupa = Gtk.Button.new_from_icon_name("edit-find-symbolic", Gtk.IconSize.MENU)
         self.lupa.set_relief(Gtk.ReliefStyle.NONE)
-        self.lupa.set_tooltip_text("Buscar en esta terminal (Ctrl+Shift+F)")
+        self.lupa.set_tooltip_text(teclas("Buscar en esta terminal (Ctrl+Shift+F)"))
         self.lupa.connect(
             "clicked", lambda *_: self.cerrar_busqueda() if self.buscador.get_reveal_child() else self.abrir_busqueda()
         )
@@ -166,6 +218,7 @@ class Panel:
         t.connect("focus-in-event", self._al_enfocar)
         t.connect("key-press-event", self._tecla)
         t.connect("button-press-event", self._click)
+        t.connect("button-release-event", self._soltar)
         if hasattr(Vte, "TERMPROP_XTERM_TITLE"):
             t.connect(
                 "termprop-changed",
@@ -193,7 +246,7 @@ class Panel:
         self.entrada_busqueda = Gtk.SearchEntry(placeholder_text="Buscar en esta terminal", width_chars=6)
         self.entrada_busqueda.connect("search-changed", lambda *_: self._programar_busqueda())
         self.entrada_busqueda.connect("key-press-event", self._tecla_busqueda)
-        self.lbl_coincidencias = Gtk.Label(margin_start=4, margin_end=4)
+        self.lbl_coincidencias = Gtk.Label(margin_start=4, margin_end=4, ellipsize=Pango.EllipsizeMode.END)
         self.lbl_coincidencias.get_style_context().add_class("info-git")
         anterior = Gtk.Button.new_from_icon_name("go-up-symbolic", Gtk.IconSize.MENU)
         anterior.set_tooltip_text("Anterior, más arriba (Enter)")
@@ -209,10 +262,19 @@ class Panel:
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
         cerrar.set_tooltip_text("Cerrar la búsqueda (Esc)")
         cerrar.connect("clicked", lambda *_: self.cerrar_busqueda())
-        caja.pack_start(self.entrada_busqueda, True, True, 0)
-        caja.pack_start(self.lbl_coincidencias, False, False, 0)
+        # Todo menos la «×» va en algo que se puede recortar: abierta, la barra pedía 356 px y el panel empujaba a los de
+        # al lado hasta dejarlos en 160. Ahora, en un panel angosto, se corta por la derecha (Enter y Shift+Enter igual
+        # buscan) y cerrar queda siempre a la vista.
+        interior = Gtk.Box(spacing=4)
+        interior.pack_start(self.entrada_busqueda, True, True, 0)
+        interior.pack_start(self.lbl_coincidencias, False, False, 0)
         for w in (anterior, siguiente, self.btn_mayusculas, self.btn_regex):
-            caja.pack_start(w, False, False, 0)
+            interior.pack_start(w, False, False, 0)
+        recorte = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.EXTERNAL, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True
+        )
+        recorte.add(interior)
+        caja.pack_start(recorte, True, True, 0)
         caja.pack_end(cerrar, False, False, 0)
         self.buscador.add(caja)
         # Cerrada, la barra se oculta del todo: un Revealer cerrado igual pide el ancho de lo que tiene adentro, y
@@ -225,6 +287,8 @@ class Panel:
 
     def abrir_busqueda(self):
         self.proyecto.mostrar_vista("terminales")
+        if self.proyecto.zoom and self.proyecto.zoom is not self:
+            self.proyecto.alternar_zoom(self)  # otro estaba maximizado: se maximiza este, que es donde buscas
         self.buscador.show()
         self.buscador.set_reveal_child(True)
         self.entrada_busqueda.grab_focus()
@@ -271,8 +335,9 @@ class Panel:
             self.lbl_coincidencias.set_text("sin resultados")
             return False
         self.lbl_coincidencias.set_text("" if n is None else (f"{n}+" if n >= 9999 else plural(n, "resultado")))
-        self.term.unselect_all()
-        self.term.search_find_previous()  # el más reciente: desde abajo hacia arriba
+        if self.term.get_realized():  # en una terminal que no está en pantalla, VTE aborta todo Zonda al marcar
+            self.term.unselect_all()
+            self.term.search_find_previous()  # el más reciente: desde abajo hacia arriba
         return False
 
     def _contar(self, mayus):
@@ -296,6 +361,8 @@ class Panel:
             return
         if not self.term.search_get_regex():
             self._buscar_ahora()
+            return
+        if not self.term.get_realized():
             return
         encontrado = self.term.search_find_previous() if direccion < 0 else self.term.search_find_next()
         if not encontrado:
@@ -375,15 +442,15 @@ class Panel:
         inicial, self.inicial = self.inicial, None
         if self.tipo == "terminal":
             if inicial:
-                return [SHELL, "-ic", f"{inicial}; exec {shlex.quote(SHELL)}"]
-            return [SHELL]
+                return [SHELL, BANDERA_SHELL, f"{inicial}; exec {shlex.join([SHELL, *SHELL_ABIERTA])}"]
+            return [SHELL, *SHELL_ABIERTA]
         if self.tipo == "agente":
             linea = self._linea_agente(inicial)
             self.continuar = False
         else:
             linea = self.cmd
         # -i carga tu ~/.bashrc (nvm, PATH, proxies). Al terminar queda una terminal abierta.
-        return [SHELL, "-ic", f"{linea}; exec {shlex.quote(SHELL)}"]
+        return [SHELL, BANDERA_SHELL, f"{linea}; exec {shlex.join([SHELL, *SHELL_ABIERTA])}"]
 
     def _linea_agente(self, inicial):
         """El comando que abre el agente: retomando su conversación si había una, o con una instrucción inicial."""
@@ -433,7 +500,7 @@ class Panel:
             return
         ruta = self.proyecto.ruta
         cwd = self.cwd if os.path.isdir(self.cwd) else (ruta if os.path.isdir(ruta) else str(HOME))
-        env = [f"ZONDA_PANE={self.id}", f"ZONDA_PROYECTO={self.proyecto.clave}", f"ZONDA_DIR={DIR}"]
+        env = [f"ZONDA_PANE={self.id}", f"ZONDA_PROYECTO={self.proyecto.clave}", f"ZONDA_DATOS={DIR}"]
         if self.agente:
             env += [f"{k}={v}" for k, v in cuentas.entorno(self.cuenta, agente=self.agente).items()]
         if self.agente == "gemini":
@@ -488,10 +555,7 @@ class Panel:
 
     def cwd_actual(self):
         if self.pid:
-            try:
-                self.cwd = os.readlink(f"/proc/{self.pid}/cwd")
-            except OSError:
-                pass
+            self.cwd = carpeta_de(self.pid) or self.cwd
         return self.cwd
 
     def leer_evento(self):
@@ -619,27 +683,23 @@ class Panel:
         """¿Hay un agente corriendo en este panel? (si salió de él, ahí hay una terminal normal)."""
         if not self.pid or self.terminado or not self.agente:
             return False
-        nombre = AGENTES[self.agente]["bin"].encode()
-        nombres = {nombre, nombre + b".js", nombre + b".mjs"}  # los de npm corren como `node …/codex.js`
+        nombre = AGENTES[self.agente]["bin"]
+        nombres = {nombre, nombre + ".js", nombre + ".mjs"}  # los de npm corren como `node …/codex.js`
         try:
             pids = procesos_de_sesion(self.pid)
-        except OSError:  # no se pueden ver (un sistema sin /proc): se lo da por vivo, como a un panel recién abierto
+        except OSError:  # no se pueden ver: se lo da por vivo, como a un panel recién abierto
             return True
         for pid in pids:
-            try:
-                with open(f"/proc/{pid}/cmdline", "rb") as f:
-                    args = f.read().split(b"\0")
-            except OSError:
-                continue
-            if any(os.path.basename(a) in nombres for a in args[:3]):
+            if any(os.path.basename(a) in nombres for a in comando_de(pid)[:3]):
                 return True
         return False
 
     def matar(self):
         """Cierra todo lo que corre en este panel. Los agentes ignoran el cierre de la terminal, así que hay que avisarles.
-        No falla nunca: si no se pueden ver los procesos del panel, se cierra al menos su shell."""
+        No falla nunca: si no se pueden ver los procesos del panel, se cierra al menos su shell. Devuelve (shell, pids)
+        para rematar lo que no se cierre (ver rematar)."""
         if not self.pid:
-            return
+            return None
         shell, self.pid = self.pid, None
         try:
             pids = procesos_de_sesion(shell)
@@ -654,12 +714,15 @@ class Panel:
                     os.kill(pid, sig)
                 except OSError:
                     pass
+        return shell, pids
 
     def destruir(self):
         """Cierra el panel. La terminal se saca de la ventana aunque falle algo al cerrar sus procesos: si quedara a
         la vista, sería un panel que el proyecto ya no tiene (sin atajos, y Ctrl+Shift+W no lo cierra)."""
         try:
-            self.matar()
+            cerrado = self.matar()
+            if cerrado:
+                GLib.timeout_add_seconds(ESPERA_KILL, rematar, cerrado[0])
         finally:
             self.caja.destroy()
 
@@ -672,8 +735,11 @@ class Panel:
         self.estado = "inactivo"
         self.actualizar_cabecera()
         term.feed(
-            b"\r\n\x1b[2m[el proceso termin\xc3\xb3 \xc2\xb7 Enter para reiniciar "
-            b"\xc2\xb7 Ctrl+Shift+W para cerrar el panel]\x1b[0m\r\n"
+            (
+                "\r\n\x1b[2m[el proceso terminó · Enter para reiniciar · "
+                + teclas("Ctrl+Shift+W para cerrar el panel]")
+                + "\x1b[0m\r\n"
+            ).encode()
         )
         self.proyecto.refrescar_fila()
 
@@ -690,20 +756,76 @@ class Panel:
         self.term.grab_focus()
         return False
 
+    def con_teclado(self):
+        """¿Estás escribiendo en este panel (en su terminal o en su buscador)?"""
+        foco = self.app.win.get_focus()
+        return foco is not None and foco.is_ancestor(self.caja)
+
     def _al_enfocar(self, *_):
         self.proyecto.ultimo_foco = self
         self.app.marcar_panel_activo(self)
         return False
 
     def _tecla(self, term, ev):
+        if ES_MAC and ev.state & primario():
+            # Las que no son un atajo de Zonda no siguen: para VTE, Cmd es como Meta, y ⌘S le mandaba Esc y una «s»
+            if codigo := atajos.por_linea(ev.state, ev.keyval):
+                term.feed_child(codigo)
+            elif atajos.solo_cmd(ev.state) and Gdk.keyval_to_lower(ev.keyval) == Gdk.KEY_k:
+                self.limpiar()
+            return True
         if self.terminado and ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             term.reset(True, True)
             self.arrancar()
             return True
+        if ES_MAC and not self._con_option and (nuevo := atajos.con_option(ev, OPCIONES["option_meta"])):
+            self._con_option = True
+            try:
+                term.event(nuevo)
+            finally:
+                self._con_option = False
+            return True
         return False
 
+    def limpiar(self):
+        """⌘K en Mac: vacía la terminal, también lo que quedó arriba. A un shell (o a otra máquina por ssh) se le pide que
+        se dibuje de nuevo, con Ctrl+L, así conserva lo que estabas escribiendo; un programa que solo imprime no lo
+        entendería, y se borra sin avisarle. Con un agente no hace nada: dibuja su propia pantalla, y quedaría rota."""
+        pty = self.term.get_pty()
+        if not pty or self.terminado or self._agente_al_frente():
+            return
+        try:
+            imprime = termios.tcgetattr(pty.get_fd())[3] & termios.ICANON
+        except termios.error:
+            return
+        if imprime:
+            self.term.feed(b"\x1b[H\x1b[2J\x1b[3J")
+            return
+
+        def dibujado(term):
+            term.disconnect(manejador)
+            term.feed(b"\x1b[3J")  # lo que quedó arriba, recién cuando el shell ya limpió: lo que saca va a parar ahí
+
+        def cansado():
+            if self.term.handler_is_connected(manejador):  # no contestó: que no borre lo que salga después
+                self.term.disconnect(manejador)
+            return False
+
+        manejador = self.term.connect("contents-changed", dibujado)
+        self.term.feed_child(b"\x0c")
+        GLib.timeout_add_seconds(2, cansado)
+
     def _click(self, term, ev):
-        if ev.button == 1 and ev.state & Gdk.ModifierType.CONTROL_MASK:
+        if self._repitiendo:
+            return False
+        if ev.button == 1 and ev.type == Gdk.EventType.BUTTON_PRESS:
+            if self._eleccion_repetida:
+                # Con un clic el agente borra lo que había marcado; la terminal no se entera, así que se borra acá
+                self._eleccion_repetida = False
+                term.unselect_all()
+            sin_teclas = not ev.state & (Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK | primario())
+            self._apretado = ev.copy() if sin_teclas else None
+        if ev.button == 1 and ev.state & primario():
             uri = term.hyperlink_check_event(ev) or term.match_check_event(ev)[0]
             if uri:
                 # Un enlace de la terminal (OSC 8) puede mostrar un texto y apuntar a otra cosa: se abre con cuidado
@@ -717,24 +839,69 @@ class Panel:
             return True
         return False
 
+    def _soltar(self, term, ev):
+        apretado, self._apretado = self._apretado, None
+        if self._repitiendo or ev.button != 1 or apretado is None or term.get_has_selection():
+            return False
+        arrastre = term.drag_check_threshold(int(apretado.x), int(apretado.y), int(ev.x), int(ev.y))
+        if arrastre and self._agente_al_frente():
+            GLib.idle_add(self._elegir_como_terminal, apretado, ev.copy())
+        return False
+
+    def _agente_al_frente(self):
+        """¿Corre un agente en esta terminal? El de un panel de agente, o uno que abriste escribiendo `claude` en una
+        terminal. Con otros programas que usan el mouse (vim, mc) no se toca nada."""
+        if self.tipo == "agente":
+            return True
+        pty = self.term.get_pty()
+        return bool(pty and agente_corriendo(programa_al_frente(pty.get_fd())))
+
+    def _elegir_como_terminal(self, apretado, soltado):
+        """Claude (y los otros agentes) en pantalla completa se quedan con el mouse, en su panel o en una terminal: lo
+        que marcas con un arrastre lo marca el agente, la terminal no lo ve y «Copiar» quedaba apagado. El agente lo
+        copia con una secuencia (OSC 52) que esta terminal no atiende. Se repite el mismo arrastre con Shift, que en
+        cualquier terminal elige por encima del programa: la terminal marca el mismo tramo, el agente no se entera, y
+        se copia como siempre."""
+        t = self.term
+        if t.get_has_selection() or not t.get_realized():
+            return False
+        shift, boton = Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.BUTTON1_MASK
+        mover = Gdk.Event.new(Gdk.EventType.MOTION_NOTIFY)
+        m = mover.motion
+        m.window, m.send_event, m.time = soltado.window, False, soltado.time
+        m.x, m.y, m.x_root, m.y_root = soltado.x, soltado.y, soltado.x_root, soltado.y_root
+        m.state = shift | boton
+        mover.set_device(soltado.get_device())
+        mover.set_source_device(soltado.get_source_device())
+        apretado.button.state |= shift
+        soltado.button.state |= shift | boton
+        self._repitiendo = True
+        try:
+            for ev in (apretado, mover, soltado):
+                Gtk.main_do_event(ev)
+        finally:
+            self._repitiendo = False
+        self._eleccion_repetida = t.get_has_selection()
+        return False
+
     def menu_contextual(self):
         """El menú del clic derecho en la terminal: copiar y pegar, tus comandos, y dividir o cerrar el panel."""
         menu = Gtk.Menu()
-        copiar = Gtk.MenuItem(label="Copiar   (Ctrl+Shift+C)")
+        copiar = Gtk.MenuItem(label=teclas("Copiar   (Ctrl+Shift+C)"))
         copiar.set_sensitive(self.term.get_has_selection())
         copiar.connect("activate", lambda *_: self.term.copy_clipboard_format(Vte.Format.TEXT))
-        pegar = Gtk.MenuItem(label="Pegar   (Ctrl+Shift+V)")
+        pegar = Gtk.MenuItem(label=teclas("Pegar   (Ctrl+Shift+V)"))
         pegar.connect("activate", lambda *_: self.term.paste_clipboard())
         comandos = Gtk.MenuItem(label="Comandos")
         comandos.set_submenu(menu_comandos(self))
         for item in (copiar, pegar, Gtk.SeparatorMenuItem(), comandos, Gtk.SeparatorMenuItem()):
             menu.append(item)
         for texto, fn in [
-            ("Buscar…   (Ctrl+Shift+F)", lambda *_: self.abrir_busqueda()),
-            ("Terminal al lado   (Ctrl+Shift+E)", lambda *_: self.proyecto.dividir(self, "h")),
-            ("Terminal abajo   (Ctrl+Shift+O)", lambda *_: self.proyecto.dividir(self, "v")),
-            ("Maximizar / restaurar   (Ctrl+Shift+X)", lambda *_: self.proyecto.alternar_zoom(self)),
-            ("Cerrar panel   (Ctrl+Shift+W)", lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
+            (teclas("Terminal al lado   (Ctrl+Shift+E)"), lambda *_: self.proyecto.dividir(self, "h")),
+            (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
+            (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
+            (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
         ]:
             item = Gtk.MenuItem(label=texto)
             item.connect("activate", fn)

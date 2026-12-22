@@ -31,6 +31,10 @@ headerbar button:hover { background: $titulo_hover; color: $titulo_hover_texto; 
 headerbar button:active, headerbar button:checked { background: $titulo_marcado; color: $titulo_marcado_texto;
   border-color: $titulo_hundido; }
 headerbar button label { text-shadow: none; }
+/* Los botones planos de la barra de título (Sesión, ☰, ☀) van con el color de la barra, no con el de los botones planos
+   de la ventana: en Turbo claro quedaban negros sobre azul */
+headerbar button.flat { color: $titulo_texto; }
+headerbar .info-git { color: alpha($titulo_texto, 0.8); }
 
 button { background: $boton; background-image: none; color: $boton_texto; border-style: solid; border-width: $bw;
   border-color: $relieve; border-radius: 0; box-shadow: $sombra_boton; text-shadow: none; -gtk-icon-shadow: none;
@@ -132,6 +136,17 @@ infobar button label { color: $boton_texto; }  /* el tema de GTK pinta las etiqu
 infobar button.suggested-action label { color: $principal_texto; }
 tooltip.background, tooltip { background: $tooltip; border: 1px solid $tooltip_borde; border-radius: 0; box-shadow: none; }
 tooltip label { color: $tooltip_texto; text-shadow: none; }
+.tira-proyectos { background: mix($fondo, $texto, 0.1); border: none; padding: 4px 6px 0 6px; }
+.tira-proyectos .ficha, .tira-proyectos .ficha:hover { border-width: 0; }
+.tira-proyectos .ficha.elegido, .tira-proyectos .ficha.elegido:hover { background: $fondo; border-color: transparent;
+  box-shadow: inset 0 2px $acento; }
+.tira-proyectos .ficha.elegido .nombre { color: $texto; }
+.barra-iconos { background: $fondo; border-style: solid; border-width: 0 $bw 0 0; border-color: $sombra; }
+.barra-iconos button.activo, .barra-iconos button.activo:hover { background: $marcado; color: $marcado_texto;
+  border-color: $hundido; box-shadow: none; }
+.barra-iconos button.accion { color: $acento; }
+.barra-iconos .linea { background: $borde; }
+.barra-iconos button.sesion-icono.actual, .barra-iconos button.sesion-icono.actual:hover { border-color: $acento; }
 """)
 
 

@@ -36,6 +36,17 @@ def test_conflicto_de_fusion(con_ramas):
     assert g.en_conflicto(con_ramas.ruta) == []
 
 
+def test_conflicto_en_un_archivo_con_tildes(repo):
+    """git escribe los nombres con ñ o tildes entre comillas y con escapes, salvo con -z: «año.txt» no se reconocía."""
+    repo.commit("inicio", **{"año.txt": "uno\n", "con espacio.txt": "uno\n"})
+    repo.git("switch", "-q", "-c", "otra")
+    repo.commit("otra", **{"año.txt": "de otra\n", "con espacio.txt": "de otra\n"})
+    repo.git("switch", "-q", "main")
+    repo.commit("main", **{"año.txt": "de main\n", "con espacio.txt": "de main\n"})
+    subprocess.run(["git", "merge", "otra"], cwd=repo.ruta, capture_output=True)
+    assert sorted(g.en_conflicto(repo.ruta)) == ["año.txt", "con espacio.txt"]
+
+
 def test_guardados_aparte(repo):
     repo.commit("inicio", **{"a.txt": "a\n"})
     repo.escribir("a.txt", "cambio\n")

@@ -22,7 +22,9 @@ from conftest import DATOS, REPO, RepoDePrueba
 
 AQUI = REPO / "tests" / "integracion"
 INVISIBLES = bool(shutil.which("broadwayd")) and os.environ.get("ZONDA_PRUEBAS_VISIBLES") != "1"
+EN_MAC = sys.platform == "darwin"  # ahí no hay pantalla invisible: corren solo si las pides con ZONDA_PRUEBAS_VISIBLES=1
 HAY_PANTALLA = INVISIBLES or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+HAY_PANTALLA = HAY_PANTALLA or (EN_MAC and os.environ.get("ZONDA_PRUEBAS_VISIBLES") == "1")
 pytestmark = [
     pytest.mark.gui,
     pytest.mark.skipif(not HAY_PANTALLA, reason="hace falta una pantalla, o broadwayd (paquete libgtk-3-bin)"),
@@ -132,6 +134,75 @@ def test_git(tmp_path):
     correr("git.py", tmp_path, r.ruta)
 
 
+def test_barra_angosta(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("inicio", **{"a.txt": "a\n"})
+    configurar(tmp_path, [{"nombre": "tienda", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("barra_angosta.py", tmp_path)
+
+
+def test_leves(tmp_path):
+    uno, otros = tmp_path / "uno", tmp_path / "otros"
+    uno.mkdir()
+    otros.mkdir()
+    proyectos = [{"nombre": "uno", "ruta": str(uno), "paneles": ["", ""]}]
+    proyectos += [{"nombre": f"p{i:02}", "ruta": str(otros), "paneles": [""]} for i in range(1, 41)]
+    configurar(tmp_path, proyectos, ancho=1000, alto=600)
+    correr("leves.py", tmp_path, "1")
+    (REPO / "tests" / "salida" / "leves.txt").replace(REPO / "tests" / "salida" / "leves-1.txt")  # la segunda vuelta la pisa
+    correr("leves.py", tmp_path, "2")
+
+
+def test_proyectos_a_mano(tmp_path):
+    carpetas = [tmp_path / n for n in "abcd"]
+    for c in carpetas:
+        c.mkdir()
+    a, b, c, _ = carpetas
+    configurar(tmp_path, [{"nombre": n, "ruta": str(r), "paneles": [""]} for n, r in (("uno", a), ("dos", b), ("tres", c))])
+    correr("proyectos_a_mano.py", tmp_path, *carpetas)
+
+
+@pytest.mark.parametrize("modo", ["entrada", "roto"])
+def test_proyectos_rotos(tmp_path, modo):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    buenos = [{"nombre": "uno", "ruta": str(a), "paneles": [""]}, {"nombre": "dos", "ruta": str(b), "paneles": [""]}]
+    configurar(tmp_path, buenos)
+    cfg = tmp_path / "cfg"
+    sesion = json.loads((cfg / "sesion.json").read_text())
+    sesion["proyectos"] = {"dos": {"abierto": False, "paneles": [{"cmd": "", "cwd": str(b)}, {"cmd": "", "cwd": str(b)}]}}
+    (cfg / "sesion.json").write_text(json.dumps(sesion))
+    if modo == "entrada":
+        (cfg / "proyectos.json").write_text(json.dumps({"proyectos": [buenos[0], {"nombre": "sin-ruta"}, buenos[1]]}))
+    else:
+        (cfg / "proyectos.json").write_text('{"proyectos": [{"nombre": "uno", "ruta": ')
+    correr("proyectos_rotos.py", tmp_path, modo, a, b)
+
+
+def test_repo_nuevo(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")  # sin commits
+    r.escribir("LEEME.md", "# Hola\n")
+    r.escribir("src/app.py", "print('hola')\n")
+    configurar(tmp_path, [{"nombre": "nuevo", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("repo_nuevo.py", tmp_path, r.ruta)
+
+
+def test_mejoras(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    largo = "".join(f"línea {i}\n" for i in range(80))
+    r.commit("inicio", **{f"archivo{i:02}.txt": largo for i in range(1, 61)})
+    for i in range(1, 61):  # 60 archivos cambiados: la lista de Cambios no entra en la pantalla
+        r.escribir(f"archivo{i:02}.txt", largo.replace("línea", "renglón") if i == 40 else largo + "otra\n")
+    r.escribir("instalar.desktop", "[Desktop Entry]\nType=Application\nExec=true\n")
+    r.escribir("manual.pdf", "%PDF-1.4\n")
+    hook = r.ruta / ".git" / "hooks" / "pre-merge-commit"
+    hook.write_text("#!/bin/sh\nsleep 2\n")  # un hook lento: fusionar antes trababa la ventana todo ese rato
+    hook.chmod(0o755)
+    configurar(tmp_path, [{"nombre": "demo", "ruta": str(r.ruta), "paneles": [""]}], explorador={"visible": False, "ancho": 320})
+    correr("mejoras.py", tmp_path, r.ruta)
+
+
 def test_agentes(tmp_path):
     r = RepoDePrueba(tmp_path / "repo")
     r.commit("inicio", **{"a.txt": "a\n"})
@@ -223,7 +294,28 @@ def test_sesiones(tmp_path):
     correr("sesiones.py", tmp_path, carpetas[3])
 
 
-def test_opciones(tmp_path, monkeypatch):
+def test_proyectos_arriba(tmp_path):
+    r = RepoDePrueba(tmp_path / "web")
+    r.commit("inicio", **{"a.txt": "hola\n"})
+    tarea = tmp_path / "tareas" / "web" / "login"
+    r.git("worktree", "add", "-q", "-b", "login", str(tarea))
+    for nombre in ("api", "docs"):
+        (tmp_path / nombre).mkdir()
+    datos_tarea = {"nombre": "login", "ruta": str(tarea), "rama": "login", "base": "main", "worktree": str(tarea)}
+    datos_tarea["paneles"] = [""]
+    configurar(
+        tmp_path,
+        [
+            {"nombre": "web", "ruta": str(r.ruta), "paneles": [""], "tareas": [datos_tarea], "sesion": "Principal"},
+            {"nombre": "api", "ruta": str(tmp_path / "api"), "paneles": [""], "sesion": "Principal"},
+            {"nombre": "docs", "ruta": str(tmp_path / "docs"), "paneles": [""], "sesion": "Otra"},
+        ],
+        opciones={"proyectos_arriba": True},
+    )
+    correr("arriba.py", tmp_path)
+
+
+def test_ajustes(tmp_path, monkeypatch):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
     # Una carpeta de Claude Code de prueba, con una respuesta de hoy (nunca se leen tus conversaciones)
@@ -244,7 +336,7 @@ def test_opciones(tmp_path, monkeypatch):
         [{"nombre": "uno", "ruta": str(carpeta), "paneles": ["echo corrio-$((40+2))"]}],
         opciones={"correr_comandos": False},
     )
-    correr("opciones.py", tmp_path)
+    correr("ajustes.py", tmp_path)
 
 
 def test_uso_del_plan(tmp_path, monkeypatch):
@@ -296,6 +388,10 @@ def test_explorador(tmp_path):
     r.escribir("node_modules/paquete/index.js", "")
     (r.ruta / "logo.svg").write_bytes((REPO / "src" / "zonda" / "icono" / "zonda.svg").read_bytes())  # para el visor
     (r.ruta / "dato.bin").write_bytes(b"\x00\x01binario")
+    (r.ruta / "secreto.txt").write_text("no lo puedes leer\n")
+    (r.ruta / "secreto.txt").chmod(0)
+    (r.ruta / "viejo.txt").write_bytes("año, café y 5 €\n".encode("cp1252"))
+    (r.ruta / os.fsdecode(b"caf\xe9.txt")).write_text("un nombre en Latin-1\n")  # GTK no lo puede mostrar tal cual
     configurar(
         tmp_path,
         [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}],
@@ -324,6 +420,35 @@ def test_notas(tmp_path):
     carpeta.mkdir()
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}], notas={"vault": str(vault)})
     correr("notas.py", tmp_path, vault)
+
+
+@pytest.mark.skipif(not EN_MAC, reason="es el teclado de Mac")
+def test_cmd_mac(tmp_path):
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    correr("cmd_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
+@pytest.mark.skipif(not EN_MAC, reason="son los atajos de Mac")
+def test_atajos_mac(tmp_path):
+    vault = tmp_path / "vault"
+    shutil.copytree(DATOS / "vault", vault)
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("feat: a", **{"a.txt": "a\n"})
+    otro = tmp_path / "otro"
+    otro.mkdir()
+    proyectos = [{"nombre": "repo", "ruta": str(r.ruta), "paneles": [""]}, {"nombre": "otro", "ruta": str(otro), "paneles": [""]}]
+    configurar(tmp_path, proyectos, notas={"vault": str(vault)})
+    correr("atajos_mac.py", tmp_path)
+
+
+@pytest.mark.skipif(not EN_MAC, reason="es el teclado de Mac")
+def test_acentos_mac(tmp_path):
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    correr("acentos_mac.py", tmp_path, tmp_path / "llego.bin")
 
 
 def test_novedades(tmp_path):

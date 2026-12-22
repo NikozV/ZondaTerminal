@@ -217,6 +217,11 @@ def pasos(e):
     e.verificar(nueva not in tablero.notas and columna.barra.get_visible(), "se va, y ofrece deshacer")
     pulsar(columna.boton_deshacer)
     e.verificar(tablero.notas.index(nueva) == lugar and not columna.barra.get_visible(), "vuelve a su lugar")
+    vacia = columna.nueva(None)
+    e.bombear(0.2)
+    pulsar(columna.papeles[vacia.id].borrar)
+    e.verificar(vacia not in tablero.notas, "una vacía también se borra")
+    e.verificar(not columna.barra.get_visible() and vacia.id not in columna.papeles, "sin ofrecer deshacer")
 
     e.seccion("Cerrar la columna")
     columna.papeles[nueva.id].vista.grab_focus()

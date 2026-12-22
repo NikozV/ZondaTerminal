@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode
 
 from zonda.agentes import nombre_agente
-from zonda.archivos import escribir_texto, leer_texto
+from zonda.archivos import NoEsUtf8, es_utf8, escribir_texto, leer_texto
 from zonda.colores import MODO, TEMA, TEMAS, color_notas, tono, tono_css
 from zonda.config import OPCIONES, leer_json
 from zonda.notas.boveda import Boveda, Indice
@@ -32,8 +32,9 @@ from zonda.notas.texto import (
     reescribir_enlaces,
     url_md,
 )
+from zonda.plataforma import teclas
 from zonda.textos import URL, bonita, plural
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, WebKit2
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, WebKit2, primario
 from zonda.ui.iconos import icono_archivo, icono_material, imagen_archivo
 from zonda.ui.tema import etiqueta_color, pintar, tematizar
 
@@ -102,8 +103,8 @@ class Notas:
             tooltip_text="Mostrar u ocultar la lista de notas",
         )
         self.btn_arbol.connect("toggled", lambda b: self._poner_arbol(b.get_active()))
-        self.btn_atras = self._icono("go-previous-symbolic", "Atrás (Alt+←)", lambda *_: self.navegar(-1))
-        self.btn_adelante = self._icono("go-next-symbolic", "Adelante (Alt+→)", lambda *_: self.navegar(1))
+        self.btn_atras = self._icono("go-previous-symbolic", teclas("Atrás (Alt+←)"), lambda *_: self.navegar(-1))
+        self.btn_adelante = self._icono("go-next-symbolic", teclas("Adelante (Alt+→)"), lambda *_: self.navegar(1))
         self.lbl_ruta = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.START, margin_start=6)
         self.lbl_estado = Gtk.Label(margin_end=4)
         self.lbl_estado.get_style_context().add_class("info-git")
@@ -112,8 +113,8 @@ class Notas:
         self.btn_leer = Gtk.RadioButton.new_with_label_from_widget(None, "Leer")
         self.btn_editar = Gtk.RadioButton.new_with_label_from_widget(self.btn_leer, "Editar")
         for b, ayuda in (
-            (self.btn_leer, "Ver la nota con formato (Ctrl+E)"),
-            (self.btn_editar, "Editar el texto (Ctrl+E). Se guarda solo."),
+            (self.btn_leer, teclas("Ver la nota con formato (Ctrl+E)")),
+            (self.btn_editar, teclas("Editar el texto (Ctrl+E). Se guarda solo.")),
         ):
             b.set_mode(False)
             b.set_tooltip_text(ayuda)
@@ -126,7 +127,7 @@ class Notas:
             tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex o Gemini)",
         )
         self.btn_claude.connect("clicked", self._menu_agente)
-        self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text="Nueva nota (Ctrl+N)")
+        self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text=teclas("Nueva nota (Ctrl+N)"))
         self.btn_nueva.connect("clicked", lambda *_: self.dialogo_nueva())
         tematizar(self.btn_claude, glifo="✨")
         tematizar(self.btn_nueva, "document-new-symbolic")
@@ -136,7 +137,7 @@ class Notas:
         self.btn_mas.connect("clicked", self._menu_mas)
         self.btn_esquema = self._icono("view-list-bullet-symbolic", "Esquema: los títulos de la nota", self._mostrar_esquema)
         self.btn_buscar_nota = self._icono(
-            "edit-find-symbolic", "Buscar en esta nota (Ctrl+F)", lambda *_: self.abrir_busqueda_nota()
+            "edit-find-symbolic", teclas("Buscar en esta nota (Ctrl+F)"), lambda *_: self.abrir_busqueda_nota()
         )
         self.btn_costado = Gtk.ToggleButton(
             image=Gtk.Image.new_from_icon_name("view-dual-symbolic", Gtk.IconSize.BUTTON),
@@ -147,7 +148,7 @@ class Notas:
             lambda b: self.sincronizando or self.modo == "oculto" or self.poner_modo("costado" if b.get_active() else "completo"),
         )
         cerrar = self._icono(
-            "window-close-symbolic", "Volver a las terminales (Ctrl+Shift+M)", lambda *_: self.poner_modo("oculto")
+            "window-close-symbolic", teclas("Volver a las terminales (Ctrl+Shift+M)"), lambda *_: self.poner_modo("oculto")
         )
         for w in (self.btn_arbol, self.btn_atras, self.btn_adelante):
             barra.pack_start(w, False, False, 0)
@@ -707,6 +708,9 @@ class Notas:
         if not self._cargar_disco():
             self._actualizar_cabecera()
             return self._mostrar_vacio("Esta nota ya no existe.")
+        if self.editando and self.es_nota() and not es_utf8(self._ruta()):
+            self.editando = False  # guardarla cambiaría lo que no entiende por �: se lee, y no se edita
+            self._estado("no está en UTF-8: solo para leer", aviso=True)
         if self.editando and self.es_nota():
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
@@ -988,7 +992,9 @@ class Notas:
         """Tildar o destildar una tarea (- [ ]) desde la vista con formato: se cambia esa línea del archivo."""
         ruta = self.boveda.ruta(rel)
         try:
-            texto = leer_texto(ruta)
+            texto = leer_texto(ruta, estricto=True)
+        except NoEsUtf8 as e:
+            return self.app.aviso("No se puede tildar acá", str(e))
         except OSError:
             return
         lineas = texto.split("\n")
@@ -1165,6 +1171,9 @@ class Notas:
     def poner_edicion(self, editar):
         if editar == self.editando or not self.es_nota() or not self.disco:
             return self._actualizar_cabecera()
+        if editar and not es_utf8(self._ruta()):
+            self._actualizar_cabecera()
+            return self.app.aviso("Esta nota no se puede editar acá", str(NoEsUtf8(self._ruta())))
         if editar:
             self.editando = True
             self._cargar_editor()
@@ -1400,7 +1409,7 @@ class Notas:
         self.texto.scroll_mark_onscreen(buf.get_insert())
 
     def _tecla_editor(self, vista, ev):
-        ctrl, shift = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK
+        ctrl, shift = primario(), Gdk.ModifierType.SHIFT_MASK
         mods = ev.state & (ctrl | shift | Gdk.ModifierType.MOD1_MASK)
         k = ev.keyval
         buf = vista.get_buffer()
@@ -1920,6 +1929,13 @@ class Notas:
             error.set_text(problema)
         d.destroy()
 
+    @staticmethod
+    def _misma(a, b):
+        try:
+            return os.path.samefile(a, b)
+        except OSError:
+            return False
+
     def renombrar(self, viejo, destino):
         """Renombra o mueve una nota y arregla los enlaces que apuntan a ella (como Obsidian). Devuelve el problema o None."""
         destino = destino.strip().strip("/")
@@ -1936,7 +1952,9 @@ class Notas:
             return "Tiene que quedar dentro del vault."
         if nuevo == viejo:
             return None
-        if os.path.exists(b.ruta(nuevo)) and nuevo.lower() != viejo.lower():
+        # Cambiar solo mayúsculas (ideas → Ideas) se deja si el destino es la misma nota (un disco que no distingue
+        # mayúsculas). En Linux ideas.md e Ideas.md pueden ser dos notas: renombrar pisaba la otra sin avisar.
+        if os.path.lexists(b.ruta(nuevo)) and not (nuevo.lower() == viejo.lower() and self._misma(b.ruta(nuevo), b.ruta(viejo))):
             return "Ya hay una nota con ese nombre en esa carpeta."
         unico = not any(os.path.basename(r)[:-3].lower() == nombre.lower() for r in i.notas if r != viejo)
         cambios, total = {}, 0
@@ -1957,7 +1975,7 @@ class Notas:
                 return texto + (".md" if con_md else "")
 
             try:
-                original = leer_texto(b.ruta(nota))
+                original = leer_texto(b.ruta(nota), estricto=True)  # una que no es UTF-8 no se reescribe
             except OSError:
                 continue
             texto, n = reescribir_enlaces(original, cambio)
@@ -2107,7 +2125,7 @@ class Notas:
                 return nueva[:-3] + (".md" if dest.lower().endswith(".md") else "")
 
             try:
-                original = leer_texto(self.boveda.ruta(rel))
+                original = leer_texto(self.boveda.ruta(rel), estricto=True)  # una que no es UTF-8 no se reescribe
                 texto, n = reescribir_enlaces(original, cambio)
                 if n:
                     escribir_texto(self.boveda.ruta(rel), texto)
@@ -2229,7 +2247,7 @@ class Notas:
 
     # --- atajos y sesión ---
     def atajo(self, mods, k):
-        ctrl, shift, alt = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+        ctrl, shift, alt = primario(), Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
         if mods == ctrl and k == Gdk.KEY_e and self.es_nota():
             (self.btn_leer if self.editando else self.btn_editar).set_active(True)
             return True
@@ -2249,6 +2267,21 @@ class Notas:
             self.navegar(-1 if k == Gdk.KEY_Left else 1)
             return True
         return False
+
+    def atajo_mac(self, mods, k):
+        """Los del Vault en Mac: los mismos con Cmd, y además ⌘[ y ⌘] (atrás y adelante) y ⌘W, que cierra el Vault y no
+        la terminal que quedó detrás."""
+        if mods == primario() and k in (Gdk.KEY_bracketleft, Gdk.KEY_bracketright):
+            self.navegar(-1 if k == Gdk.KEY_bracketleft else 1)
+            return True
+        if mods == primario() and k == Gdk.KEY_w:
+            self.poner_modo("oculto")
+            return True
+        return self.atajo(mods, k)
+
+    def usa_el_editor(self, mods, k):
+        """¿Es ⌘B (negrita) escribiendo una nota? En Mac es también «Nueva tarea», y ahí gana el editor."""
+        return self.texto.has_focus() and mods == primario() and k == Gdk.KEY_b
 
     def a_sesion(self):
         posiciones = dict(list(self.posiciones.items())[-40:])

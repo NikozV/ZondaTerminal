@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -10,10 +11,14 @@ from apoyo import Escenario  # noqa: E402
 from zonda import config  # noqa: E402
 from zonda.ui import panel as modulo_panel  # noqa: E402
 from zonda.ui import proyecto as modulo_proyecto
-from zonda.ui.gtk import Gtk, Vte  # noqa: E402
+from zonda.ui.gtk import Gdk, Gtk, Vte  # noqa: E402
 from zonda.ui.tema import vestir_boton  # noqa: E402
 
 REPO = sys.argv[1]
+FALSOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "falsos")
+# Como Claude en pantalla completa: pantalla alternativa y el mouse para él (SGR)
+PANTALLA_CON_MOUSE = b"\x1b[?1049h\x1b[2J\x1b[H\x1b[?1002h\x1b[?1006hprimera linea de claude\r\nsegunda linea larga\r\n  tercera"
+SIN_MOUSE = b"\x1b[?1002l\x1b[?1006l\x1b[?1049l"
 transiciones = []
 poner_estado = modulo_panel.Panel.poner_estado
 
@@ -45,6 +50,33 @@ def pantalla(panel):
     return panel.term.get_text_format(Vte.Format.TEXT) or ""
 
 
+def mouse_en_celda(term, tipo, columna, fila, estado=0):
+    """Un evento del mouse sobre una celda de la terminal, en la ventana de eventos de VTE (donde llegan los de verdad)."""
+    a = term.get_allocation()
+    ventana = next(v for v in term.get_window().get_children() if v.get_position() == (a.x, a.y) and v.get_width() == a.width)
+    borde = term.get_style_context().get_padding(term.get_state_flags())
+    ev = Gdk.Event.new(tipo)
+    parte = ev.motion if tipo == Gdk.EventType.MOTION_NOTIFY else ev.button
+    parte.window, parte.send_event, parte.time = ventana, False, Gtk.get_current_event_time()
+    parte.x = borde.left + (columna + 0.3) * term.get_char_width()
+    parte.y = borde.top + (fila + 0.5) * term.get_char_height()
+    _, rx, ry = ventana.get_origin()
+    parte.x_root, parte.y_root, parte.state = rx + parte.x, ry + parte.y, estado
+    if tipo != Gdk.EventType.MOTION_NOTIFY:
+        parte.button = 1
+    ev.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+    Gtk.main_do_event(ev)
+
+
+def arrastrar(e, term, desde, hasta):
+    """Un arrastre con el botón izquierdo, de una celda (columna, fila) a otra, sin teclas: como lo hace una persona."""
+    boton = Gdk.ModifierType.BUTTON1_MASK
+    mouse_en_celda(term, Gdk.EventType.BUTTON_PRESS, *desde)
+    mouse_en_celda(term, Gdk.EventType.MOTION_NOTIFY, *hasta, boton)
+    mouse_en_celda(term, Gdk.EventType.BUTTON_RELEASE, *hasta, boton)
+    e.bombear(0.3)
+
+
 def pasos(e):
     app = e.app
     p = app.proyectos[0]
@@ -72,12 +104,25 @@ def pasos(e):
     e.esperar(lambda: ("gemini", "listo") in transiciones, "termina el turno")
     e.verificar(transiciones[:2] == [("gemini", "trabajando"), ("gemini", "listo")], "trabajando → listo", transiciones)
     transiciones.clear()
+
+    def avisos():
+        ruta = os.environ["ZONDA_AVISOS"]
+        return open(ruta, encoding="utf-8").read().splitlines() if os.path.exists(ruta) else []
+
+    antes = len(avisos())
     gm.term.feed_child(b"PERMISO para tocar\r")
     e.esperar(lambda: gm.estado == "atencion", "pide permiso")
     e.verificar("necesita tu permiso" in p.lbl_estado.get_text(), "la fila del proyecto lo avisa", p.lbl_estado.get_text())
-    avisos = open(os.environ["ZONDA_AVISOS"], encoding="utf-8").read() if os.path.exists(os.environ["ZONDA_AVISOS"]) else ""
+    e.bombear(1.5)  # que lleguen las dos señales: el hook (en el reloj de cada segundo) y el título (al instante)
+    # El aviso lo arma la que llega primero: el hook trae su texto, el título no. La otra ya no avisa (el estado es el
+    # mismo). Las dos están bien; lo que importa es que sea uno solo, y que quede en las pruebas, no en tu escritorio.
+    nuevos = [a.split(" | ")[:2] for a in avisos()[antes:]]
     e.verificar(
-        "demo | Gemini necesita tu permiso" in avisos, "el aviso del escritorio queda en las pruebas, no en el tuyo", avisos
+        len(nuevos) == 1
+        and nuevos[0][0] == "demo"
+        and nuevos[0][1] in ("Gemini necesita tu permiso", "Gemini quiere ejecutar: touch x"),
+        "un solo aviso del escritorio, y queda en las pruebas, no en el tuyo",
+        nuevos,
     )
     gm.term.feed_child(b"s\r")
     e.esperar(lambda: gm.estado == "listo", "sigue después del permiso")
@@ -133,6 +178,54 @@ def pasos(e):
         archivo.write_text(json.dumps({"agente": "claude", "evento": evento, "session_id": "s-1", "transcript": "/t"}))
         e.esperar(lambda esperado=esperado: c.estado == esperado, f"evento {evento} → {esperado}")
     e.verificar(c.sesion_agente == "s-1", "guarda la sesión para retomarla")
+
+    e.seccion("Copiar lo que marcas en el agente, aunque el agente se quede con el mouse")
+    c.term.feed(PANTALLA_CON_MOUSE)
+    e.bombear(0.3)
+    arrastrar(e, c.term, (2, 0), (8, 1))
+    marcado = c.term.get_text_selected(Vte.Format.TEXT) if c.term.get_has_selection() else None
+    e.verificar(marcado == "imera linea de claude\nsegunda ", "la terminal marca el mismo tramo que el agente", marcado)
+    menu = c.menu_contextual()  # que no se libere antes de elegir
+    copiar = menu.get_children()[0]
+    e.verificar(copiar.get_sensitive(), "«Copiar» del clic derecho se puede elegir")
+    copiar.activate()
+    portapapeles = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+    e.esperar(lambda: portapapeles.wait_for_text() == marcado, "y copia eso", tope=5)
+    mouse_en_celda(c.term, Gdk.EventType.BUTTON_PRESS, 4, 2)
+    mouse_en_celda(c.term, Gdk.EventType.BUTTON_RELEASE, 4, 2, Gdk.ModifierType.BUTTON1_MASK)
+    e.bombear(0.3)
+    e.verificar(not c.term.get_has_selection(), "un clic lo desmarca, como hace el agente con lo suyo")
+    c.term.feed_child(b"\n")
+    e.esperar(
+        lambda: "\x1b[<0;3;1M" in registro() and "\x1b[<0;5;3M" in registro(),
+        "el arrastre y el clic le llegan igual al agente (sus clics siguen andando)",
+    )
+    c.term.feed(SIN_MOUSE)
+
+    e.seccion("Lo mismo con Claude abierto desde una terminal, y nada con otros programas que usan el mouse")
+    tr = p.agregar_panel("", "v")
+    e.esperar(lambda: tr.pid, "abre una terminal")
+    e.bombear(1.5)
+    antes = registro().count("CLAUDE ")
+    # Con la ruta completa: tu .bashrc podría poner antes en el PATH el Claude de verdad
+    tr.term.feed_child(f"{shlex.quote(os.path.join(FALSOS, 'claude'))}\n".encode())
+    e.esperar(lambda: registro().count("CLAUDE ") > antes and tr._agente_al_frente(), "escribes claude en la terminal y corre")
+    tr.term.feed(PANTALLA_CON_MOUSE)
+    e.bombear(0.3)
+    arrastrar(e, tr.term, (2, 0), (8, 1))
+    marcado = tr.term.get_text_selected(Vte.Format.TEXT) if tr.term.get_has_selection() else None
+    e.verificar(marcado == "imera linea de claude\nsegunda ", "también marca lo mismo que Claude, y se puede copiar", marcado)
+    tr.term.feed_child(b"\n\x04")  # suelta lo que recibió y termina el Claude falso
+    e.esperar(lambda: not tr._agente_al_frente(), "sales de Claude y vuelve el shell")
+    tr.term.feed(SIN_MOUSE)
+    tr.term.unselect_all()
+    tr.term.feed(PANTALLA_CON_MOUSE)  # otro programa de pantalla completa que usa el mouse (como vim o mc)
+    e.bombear(0.3)
+    arrastrar(e, tr.term, (2, 0), (8, 1))
+    e.bombear(0.3)
+    e.verificar(not tr.term.get_has_selection(), "con otros programas que usan el mouse, la terminal no se mete")
+    tr.term.feed(SIN_MOUSE)
+    p.cerrar_panel(tr)
 
     e.seccion("El anillo del contexto, junto a la lupa")
     e.verificar(not c.anillo.get_visible(), "sin datos, no hay anillo")

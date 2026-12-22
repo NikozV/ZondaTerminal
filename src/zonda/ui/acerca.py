@@ -4,7 +4,9 @@
 es lo que sirve pegar al reportar un problema.
 """
 
+import os
 import platform
+import re
 import subprocess
 import threading
 
@@ -15,15 +17,36 @@ from zonda.config import DIR
 from zonda.textos import bonita
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Vte, WebKit2
 
+# Lo que un programa le manda a la terminal y no es texto: colores (ESC [ … m), el título de la ventana (ESC ] … BEL)
+# y el resto de los controles. Un agente que cree estar en una terminal los escribe igual en su --version.
+_ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-_]?|[\x00-\x08\x0b-\x1f\x7f]")
+_VERSIONES = {}  # (programa, su fecha) → lo que dijo: así «Acerca de» no corre cada agente cada vez que lo abres
+
+
+def sin_escapes(texto):
+    return _ESCAPES.sub("", texto)
+
 
 def version_de(argv):
-    """La primera línea de `programa --version`, o None si no está o no contesta."""
+    """La primera línea de `programa --version`, sin secuencias de escape, o None si no está o no contesta."""
     try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=8, stdin=subprocess.DEVNULL)
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=8, stdin=subprocess.DEVNULL, errors="replace")
     except (OSError, subprocess.TimeoutExpired):
         return None
-    lineas = (r.stdout or r.stderr).strip().splitlines()
-    return lineas[0].strip() if r.returncode == 0 and lineas else None
+    lineas = [linea.strip() for linea in sin_escapes(r.stdout or r.stderr).splitlines() if linea.strip()]
+    return lineas[0] if r.returncode == 0 and lineas else None
+
+
+def version_agente(ruta):
+    """La versión de un agente, guardada mientras el programa no cambie (se actualiza solo: cambia su fecha)."""
+    try:
+        info = os.stat(ruta)
+    except OSError:
+        return None
+    clave = (os.path.realpath(ruta), info.st_mtime_ns, info.st_size)
+    if clave not in _VERSIONES:
+        _VERSIONES[clave] = version_de([ruta, "--version"])
+    return _VERSIONES[clave]
 
 
 def componentes():
@@ -88,7 +111,7 @@ class VentanaAcerca:
         for clave, a in AGENTES.items():
             ruta = ruta_agente(clave)
             if ruta:
-                version = version_de([ruta, "--version"]) or "instalado (no dijo su versión)"
+                version = version_agente(ruta) or "instalado (no dijo su versión)"
                 GLib.idle_add(self.datos.__setitem__, a["largo"], version)
 
     def texto(self):

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from zonda import adhesivas
 from zonda.colores import RAMPAS, TEMA, tono_css
 from zonda.config import OPCIONES
+from zonda.plataforma import teclas
 from zonda.sistema import SONIDO_RECORDATORIO, avisar
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
@@ -195,7 +196,7 @@ class ColumnaAdhesivas:
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), self.estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2
         )
-        self.boton = Gtk.ToggleButton(tooltip_text="Notas adhesivas y recordatorios (Ctrl+Shift+A)")
+        self.boton = Gtk.ToggleButton(tooltip_text=teclas("Notas adhesivas y recordatorios (Ctrl+Shift+A)"))
         dentro = Gtk.Box(spacing=5)
         self.imagen = Gtk.Image()
         self.cuenta = Gtk.Label(no_show_all=True, valign=Gtk.Align.CENTER)
@@ -352,7 +353,8 @@ class ColumnaAdhesivas:
         self._cambio()
 
     def borrar(self, nota):
-        self.borrada = (nota, self.tablero.borrar(nota)) if nota.texto.strip() else None  # una vacía no se extraña
+        lugar = self.tablero.borrar(nota)
+        self.borrada = (nota, lugar) if nota.texto.strip() else None  # una vacía se borra igual, sin ofrecer deshacer
         self._mostrar_deshacer(self.borrada is not None)
         self._cambio()
 
@@ -442,7 +444,8 @@ class ColumnaAdhesivas:
                 papel.refrescar_hora(ahora)
 
     def _avisar(self, notas):
-        """En el escritorio, con su sonido y su zumbido (☰ → Opciones): uno solo, aunque lleguen varios juntos."""
+        """En el escritorio, con su sonido y su zumbido (☰ → Ajustes → Notas y recordatorios): uno solo, aunque lleguen
+        varios juntos."""
         sonido = SONIDO_RECORDATORIO if OPCIONES["sonido_recordatorios"] else None
         if OPCIONES["zumbido_recordatorios"]:
             zumbar(self.app.win)
@@ -456,7 +459,7 @@ class ColumnaAdhesivas:
             sonido = None
 
     def probar(self):
-        """☰ → Opciones → Probar un recordatorio: uno de mentira, con el sonido y el zumbido como los tengas."""
+        """☰ → Ajustes → Notas y recordatorios → Probar: uno de mentira, con el sonido y el zumbido como los tengas."""
 
         def llego():
             self._avisar([adhesivas.Nota(texto="Así te avisa una nota adhesiva", id="prueba")])

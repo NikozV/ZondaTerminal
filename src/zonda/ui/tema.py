@@ -6,6 +6,7 @@ import re
 
 from zonda.colores import TEMA, tono, tono_css
 from zonda.config import HOME
+from zonda.plataforma import ES_MAC, FUENTE_MAC
 from zonda.ui.gtk import Gio, GLib, Gtk
 
 log = logging.getLogger(__name__)
@@ -65,6 +66,53 @@ CSS = b"""
 .visor { border-left: 1px solid alpha(@theme_fg_color, 0.1); }
 .visor .cabecera-panel { padding: 3px 6px 3px 10px; }
 .visor textview.numeros text { color: alpha(@theme_fg_color, 0.45); }
+/* La tira de arriba, con pestanas: la elegida, del color de lo de abajo y unida a el, con una raya arriba */
+.tira-proyectos { padding: 6px 8px 0 8px; background: mix(@theme_bg_color, @theme_fg_color, 0.07); }
+.tira-proyectos .ficha { padding: 7px 14px 8px 9px; margin: 0 1px; border: none; border-radius: 7px 7px 0 0;
+                         transition: none; }
+.tira-proyectos .ficha:hover { background: alpha(@theme_fg_color, 0.05); }
+.tira-proyectos .ficha .nombre { font-weight: normal; opacity: 0.75; }
+.tira-proyectos .ficha.elegido { background: @theme_bg_color; box-shadow: inset 0 2px @theme_selected_bg_color; }
+.tira-proyectos .ficha.elegido .nombre { font-weight: bold; opacity: 1; }
+.tira-proyectos .marca-notas { opacity: 0.5; }
+.tira-proyectos .agregar-proyecto { margin: 0 6px 4px 6px; padding: 3px 8px; border-radius: 6px; opacity: 0.55; }
+.tira-proyectos .agregar-proyecto:hover { opacity: 1; }
+.barra-iconos { padding: 6px 4px 8px 4px; border-right: 1px solid alpha(@theme_fg_color, 0.08); }
+.barra-iconos button { min-width: 36px; min-height: 36px; padding: 0; margin: 1px 0; border-radius: 0; }
+.barra-iconos button.activo { background: alpha(@theme_selected_bg_color, 0.2); box-shadow: inset 2px 0 0 @theme_selected_bg_color; }
+.barra-iconos button.accion { color: @theme_selected_bg_color; }
+.barra-iconos .glifo { font-size: 15px; }
+.barra-iconos .rotulo { font-size: 8px; opacity: 0.75; }
+.barra-iconos .linea { background: alpha(@theme_fg_color, 0.1); min-height: 1px; margin: 6px 8px; }
+.barra-iconos button.sesion-icono { border-radius: 99px; min-width: 34px; min-height: 34px; margin: 2px 1px; }
+.barra-iconos button.sesion-icono.actual { box-shadow: inset 0 0 0 2px @theme_selected_bg_color; }
+.barra-iconos .insignia { min-width: 9px; min-height: 9px; border-radius: 99px; background: #57e389; }
+.barra-iconos .insignia.permiso { background: #ffa348; }
+/* Ajustes (ui/ajustes.py): con los colores del tema de GTK; Brisa le pone los suyos mas abajo */
+.ajustes .costado { border-right: 1px solid alpha(currentColor, 0.12); }
+.ajustes .costado list { background: transparent; }
+.ajustes .costado row { padding: 7px 10px; margin: 1px 8px; border-radius: 8px; }
+.ajustes .costado row label { font-size: 13.5px; }
+.ajustes .costado entry { margin: 10px 8px 8px 8px; }
+.ajustes .titulo-pagina { font-size: 22px; font-weight: 800; margin: 4px 0 2px 0; }
+.ajustes .bajada-pagina { opacity: 0.6; margin-bottom: 6px; }
+.ajustes .grupo-ajuste { font-weight: 700; font-size: 13px; opacity: 0.85; margin: 18px 2px 4px 2px; }
+.ajustes .nota-grupo { opacity: 0.6; font-size: 12px; margin: 0 2px 8px 2px; }
+.ajustes list.lista-ajustes { border: 1px solid alpha(currentColor, 0.13); border-radius: 10px; }
+.ajustes list.lista-ajustes row { padding: 11px 14px; border-bottom: 1px solid alpha(currentColor, 0.08); }
+.ajustes list.lista-ajustes row:last-child { border-bottom: none; }
+.ajustes .titulo-ajuste { font-size: 13.5px; }
+.ajustes .sub-ajuste { font-size: 12px; opacity: 0.62; }
+.ajustes .comando, .ajustes .teclas { font-family: monospace; font-size: 12px; }
+.ajustes .teclas { opacity: 0.75; }
+.ajustes .tarjeta { padding: 6px; border-radius: 10px; border: 2px solid alpha(currentColor, 0.1); }
+.ajustes .tarjeta:checked { border-color: @theme_selected_bg_color; background: alpha(@theme_selected_bg_color, 0.1); }
+.ajustes .tarjeta label { font-size: 12.5px; margin-top: 4px; }
+.ajustes .marca { color: @theme_selected_bg_color; font-weight: 900; }
+.ajustes .glifo-agente { font-size: 17px; min-width: 26px; }
+.ajustes .estado-ok { color: #2ec27e; font-size: 12px; }
+.ajustes .agregar { padding: 9px; color: @theme_selected_bg_color; }
+.error-ajuste { color: #e5534b; }
 """
 
 
@@ -182,16 +230,60 @@ window.brisa infobar, window.brisa infobar > revealer > box { background: #1f1f2
 window.brisa infobar .texto-aviso { color: #e7e5f0; }
 window.brisa infobar button label { color: #d9d6e6; }
 window.brisa infobar button.suggested-action label { color: #19142b; }
+window.brisa .tira-proyectos { background: #0d0d12; border: none; padding: 7px 10px 0 10px; }
+window.brisa .tira-proyectos .ficha { padding: 8px 16px 9px 10px; margin: 0 1px; border-radius: 8px 8px 0 0; background: transparent;
+                                      box-shadow: none; }
+window.brisa .tira-proyectos .ficha:hover { background: alpha(#ffffff, 0.035); }
+window.brisa .tira-proyectos .ficha .nombre { color: #9894ab; opacity: 1; }
+window.brisa .tira-proyectos .ficha.elegido { background: #121218; box-shadow: inset 0 2px #a78bfa; }
+window.brisa .tira-proyectos .ficha.elegido .nombre { color: #e7e5f0; }
+window.brisa .tira-proyectos .agregar-proyecto { margin: 0 6px 5px 6px; padding: 4px 8px; border-radius: 6px; color: #9894ab; }
+window.brisa .tira-proyectos .agregar-proyecto:hover { background: alpha(#ffffff, 0.06); color: #e7e5f0; }
+window.brisa .barra-iconos { background: #121218; border-right: 1px solid #262631; padding: 8px 7px 12px 7px; }
+window.brisa .barra-iconos button { min-width: 38px; min-height: 38px; padding: 0; margin: 2px 0; color: #9894ab; }
+window.brisa .barra-iconos button:hover { background: alpha(#ffffff, 0.06); color: #e7e5f0; }
+window.brisa .barra-iconos button.activo { background: alpha(#a78bfa, 0.16); color: #e2d7ff; box-shadow: inset 2px 0 0 #a78bfa; }
+window.brisa .barra-iconos button.accion { color: #a78bfa; }
+window.brisa .barra-iconos button.accion:hover { background: alpha(#a78bfa, 0.16); color: #baa4fc; }
+window.brisa .barra-iconos .rotulo { color: #9894ab; opacity: 1; }
+window.brisa .barra-iconos .linea { background: #262631; margin: 8px 8px; }
+window.brisa .barra-iconos button.sesion-icono { border-radius: 99px; min-width: 34px; min-height: 34px; margin: 2px; }
+window.brisa .barra-iconos button.sesion-icono.actual { box-shadow: inset 0 0 0 2px #a78bfa; }
+window.brisa .barra-iconos .insignia { box-shadow: 0 0 0 2px #121218; }
 popover.background { background: #1e1e27; border: 1px solid #30303c; border-radius: 0; box-shadow: 0 6px 20px alpha(black, 0.45); }
 popover.background button { border-radius: 0; }
 menu, .menu, .context-menu { background: #1e1e27; padding: 6px; border-radius: 0; border: 1px solid #30303c; }
 menuitem { padding: 6px 12px; border-radius: 0; color: #e7e5f0; }
 menuitem:hover { background: alpha(#a78bfa, 0.2); }
+menuitem:disabled, menuitem:disabled label { color: alpha(#e7e5f0, 0.38); }
 tooltip.background { background: #2a2a36; border-radius: 0; border: none; }
 tooltip label { color: #ece9f5; }
 messagedialog.background, dialog.background { background: #1b1b23; }
 messagedialog button, dialog button, dialog entry, dialog combobox button { border-radius: 0; }
 messagedialog button.suggested-action, dialog button.suggested-action { background: #a78bfa; background-image: none; color: #19142b; border: none; }
+window.brisa.ajustes { background: #121218; }
+window.brisa.ajustes .costado { background: #101016; border-right: 1px solid #262631; }
+window.brisa.ajustes .costado row:selected { background: alpha(#a78bfa, 0.2); color: #e2d7ff; }
+window.brisa.ajustes .costado row:hover:not(:selected) { background: alpha(#ffffff, 0.04); }
+window.brisa.ajustes .costado entry { background: #17171e; border: 1px solid #262631; border-radius: 8px; color: #e7e5f0; box-shadow: none; }
+window.brisa.ajustes list.lista-ajustes { background: #17171e; border: 1px solid #262631; }
+window.brisa.ajustes list.lista-ajustes row { border-bottom: 1px solid #1f1f29; background: transparent; }
+window.brisa.ajustes button.tarjeta { background: #17171e; border: 2px solid #262631; border-radius: 10px; padding: 6px; }
+window.brisa.ajustes button.tarjeta:hover { border-color: #30303c; }
+window.brisa.ajustes button.tarjeta:checked { border-color: #a78bfa; background: alpha(#a78bfa, 0.1); color: #e7e5f0; }
+window.brisa.ajustes .marca, window.brisa.ajustes .agregar { color: #a78bfa; }
+window.brisa.ajustes switch { background: #30303c; border: none; border-radius: 99px; min-height: 22px; }
+window.brisa.ajustes switch:checked { background: #a78bfa; }
+window.brisa.ajustes switch slider { background: #e7e5f0; border: none; border-radius: 99px; min-width: 20px; min-height: 20px; margin: 2px; box-shadow: none; }
+window.brisa.ajustes .linked button { background: #17171e; border: 1px solid #262631; padding: 6px 16px; border-radius: 0; }
+window.brisa.ajustes .linked button:first-child { border-radius: 8px 0 0 8px; }
+window.brisa.ajustes .linked button:last-child { border-radius: 0 8px 8px 0; }
+window.brisa.ajustes .linked button:checked { background: alpha(#a78bfa, 0.25); border-color: #a78bfa; color: #e2d7ff; }
+window.brisa.ajustes button.boton-ajuste { background: #1f1f29; border: 1px solid #30303c; padding: 5px 14px; border-radius: 7px; }
+window.brisa.ajustes button.boton-ajuste:hover { background: #262631; }
+window.brisa.ajustes button.icono-ajuste { padding: 5px; border-radius: 7px; color: #9894ab; }
+window.brisa.ajustes radio { background: #1f1f29; background-image: none; border: 1px solid #30303c; color: transparent; min-width: 16px; min-height: 16px; }
+window.brisa.ajustes radio:checked { background: #a78bfa; border-color: #a78bfa; color: #19142b; }
 """
 BOTONES_TEMA = []  # botones que en Brisa muestran un ícono en vez de su texto
 
@@ -245,6 +337,8 @@ def vestir_boton(b):
 
 
 def fuente_monoespaciada():
+    if ES_MAC:
+        return FUENTE_MAC
     try:
         if Gio.SettingsSchemaSource.get_default().lookup("org.gnome.desktop.interface", True):
             return Gio.Settings.new("org.gnome.desktop.interface").get_string("monospace-font-name")
@@ -253,8 +347,9 @@ def fuente_monoespaciada():
     return "Monospace 11"
 
 
-def pintar(widget, css):
-    """Le da a un widget su propio estilo (por ejemplo, el color de su proyecto). css=None lo quita."""
+def pintar(widget, css, prioridad=1):
+    """Le da a un widget su propio estilo (por ejemplo, el color de su proyecto). css=None lo quita. Con prioridad=2 le
+    gana también al CSS de Brisa y de los temas retro, que van con prioridad 1."""
     ctx = widget.get_style_context()
     anterior = getattr(widget, "_estilo_propio", None)
     if anterior:
@@ -263,5 +358,5 @@ def pintar(widget, css):
     if css:
         estilo = Gtk.CssProvider()
         estilo.load_from_data(tono_css(css).encode())
-        ctx.add_provider(estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        ctx.add_provider(estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + prioridad)
         widget._estilo_propio = estilo

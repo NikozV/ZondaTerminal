@@ -28,6 +28,11 @@ def nuevo(nombre, comando, activo=True, carpetas=True):
 def cargar():
     """Tus comandos. Si todavía no hay archivo, se arma con los de Terminator (si los hay)."""
     datos = config.leer_json(ARCHIVO, None)
+    if not isinstance(datos, dict) and ARCHIVO.exists():
+        # Con un error (editado a mano): se usa vacío pero no se pisa, y queda una copia. Antes se reescribía con los de
+        # Terminator (o ninguno) y tus comandos se perdían.
+        _respaldar_roto()
+        return []
     if not isinstance(datos, dict):
         lista = de_terminator()
         guardar(lista)
@@ -39,6 +44,20 @@ def cargar():
         for c in datos.get("comandos", [])
         if isinstance(c, dict) and str(c.get("nombre", "")).strip() and c.get("comando")
     ]
+
+
+_respaldado = None  # la fecha del comandos.json roto del que ya hay copia
+
+
+def _respaldar_roto():
+    global _respaldado
+    try:
+        mtime = ARCHIVO.stat().st_mtime
+    except OSError:
+        return
+    if mtime != _respaldado:
+        _respaldado = mtime
+        log.warning("comandos.json no se pudo leer; copia en %s", config.respaldar(ARCHIVO))
 
 
 def guardar(lista):

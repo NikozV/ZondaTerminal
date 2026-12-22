@@ -1,5 +1,6 @@
 """El entorno de tus terminales, los procesos de cada panel y los avisos del escritorio."""
 
+import contextlib
 import functools
 import os
 import shutil
@@ -9,6 +10,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 from zonda import ID_APP, NOMBRE, config, fiestas
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_aviso, comando_de, contenido_autoarranque, mover_icono_dock
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
 MARCA_PATH = "__ZONDA_PATH__"  # antes del PATH, para encontrarlo entre lo que imprima tu .bashrc
@@ -27,11 +29,7 @@ def valor_exec(ruta):
 def escribir_autoarranque():
     """El acceso que abre la app al iniciar sesión (☰ → Abrir … al iniciar sesión)."""
     config.AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
-    config.AUTOSTART.write_text(
-        f"[Desktop Entry]\nType=Application\nName={NOMBRE}\nExec={valor_exec(config.SCRIPT)}\nIcon={ID_APP}\n"
-        "X-GNOME-Autostart-enabled=true\n",
-        encoding="utf-8",
-    )
+    config.AUTOSTART.write_text(contenido_autoarranque(config.SCRIPT, NOMBRE, ID_APP, valor_exec), encoding="utf-8")
 
 
 _ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritorio (para reemplazarlo)
@@ -51,6 +49,16 @@ def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None):
     return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], pistas, -1))
 
 
+TOPE_AVISO = 200
+
+
+def recortar(texto, tope=TOPE_AVISO):
+    """Lo que entra en un aviso del escritorio: el mensaje de un agente puede tener miles de caracteres, y un aviso así
+    no se puede leer (GNOME lo muestra entero y tapa media pantalla)."""
+    texto = (texto or "").strip()
+    return texto if len(texto) <= tope else texto[: tope - 1].rstrip() + "…"
+
+
 def avisar(titulo, texto, grupo=None, sonido=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
     encuentras uno por proyecto, no una pila.
@@ -65,11 +73,18 @@ def avisar(titulo, texto, grupo=None, sonido=None):
 
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
+    titulo, texto = recortar(titulo, 80), recortar(texto)
     if os.environ.get("ZONDA_DIR"):
         destino = os.environ.get("ZONDA_AVISOS")
         if destino:
             with open(destino, "a", encoding="utf-8") as f:
                 f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
+        return
+    if ES_MAC:  # sin D-Bus: lo muestra osascript
+        if sonido:
+            tocar(sonido)
+        with contextlib.suppress(OSError):
+            subprocess.Popen(comando_aviso(titulo, texto), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return
     try:
         bus = _bus_de_sesion()
@@ -104,6 +119,7 @@ _REPRODUCTORES = (
     ("paplay", "--property=media.role=event"),
     ("pw-play", "--media-role=Zonda"),
     ("aplay", "-q"),
+    ("afplay",),  # el de Mac
 )
 
 
@@ -121,6 +137,9 @@ def pedir_atencion(pide):
     """Que el ícono de Zonda se mueva en el dock (o que deje de moverse). Es el pedido que inventó Unity y que entienden
     el dock de Ubuntu, Dash to Dock y KDE; los demás no le hacen caso. Va por D-Bus porque en Wayland GTK no tiene cómo."""
     if os.environ.get("ZONDA_DIR"):
+        return
+    if ES_MAC:
+        mover_icono_dock(pide)
         return
     datos = GLib.Variant("(sa{sv})", (f"application://{ID_APP}.desktop", {"urgent": GLib.Variant("b", pide)}))
     try:
@@ -150,31 +169,20 @@ def limpiar_entorno():
             del os.environ[clave]
 
 
-def procesos_de_sesion(sid):
-    """Todos los procesos que arrancaron en la terminal de un panel (VTE le da su propia sesión)."""
-    pids = []
-    for entrada in os.listdir("/proc"):
-        if not entrada.isdigit():
-            continue
-        try:
-            with open(f"/proc/{entrada}/stat") as f:
-                stat = f.read()
-            if int(stat[stat.rfind(")") + 2 :].split()[3]) == sid:
-                pids.append(int(entrada))
-        except (OSError, ValueError, IndexError):
-            pass
-    return pids
+def programa_al_frente(fd):
+    """Los argumentos del programa que está al frente en una terminal (el que recibe el teclado y el mouse), según su
+    pty: el líder de su grupo de procesos. [] si no se puede saber."""
+    try:
+        return comando_de(os.tcgetpgrp(fd))
+    except (OSError, ValueError):
+        return []
 
 
 def guarda_claves(pid):
     """¿Es un proceso que guarda tus claves para todas las terminales (la caché de credenciales de git, ssh-agent,
     gpg-agent)? Nace en la terminal donde escribiste la clave, pero sigue cuando esa terminal se cierra, como en
     cualquier terminal: si Zonda lo cerrara con el panel, git te pediría la clave otra vez en cada proyecto."""
-    try:
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
-            return es_guardian_de_claves(f.read().split(b"\0"))
-    except OSError:
-        return False
+    return es_guardian_de_claves([a.encode() for a in comando_de(pid)])
 
 
 def es_guardian_de_claves(argumentos):
@@ -196,7 +204,7 @@ def entorno_interactivo():
         entorno = dict(os.environ)
         try:
             r = subprocess.run(
-                [SHELL, "-ic", f'printf "\\n{MARCA_PATH}%s\\n" "$PATH"'],
+                [SHELL, BANDERA_SHELL, f'printf "\\n{MARCA_PATH}%s\\n" "$PATH"'],
                 capture_output=True,
                 text=True,
                 timeout=20,
@@ -209,3 +217,15 @@ def entorno_interactivo():
             pass
         _ENTORNO = entorno
     return _ENTORNO
+
+
+def entorno_sin_preguntas(extra=None):
+    """El entorno de lo que Zonda corre aparte (git, un pedido al agente): el de tus terminales, pero nada puede
+    quedarse esperando una clave donde no lo ves. git falla con un mensaje (GIT_TERMINAL_PROMPT=0), y ssh no pregunta
+    por la terminal desde la que abriste Zonda (si la abriste desde una, se colgaba ahí): usa tu programa de claves
+    (ssh-askpass) si tienes uno, o falla enseguida. Si ya elegiste otra cosa en SSH_ASKPASS_REQUIRE, manda lo tuyo."""
+    entorno = dict(entorno_interactivo())
+    entorno["GIT_TERMINAL_PROMPT"] = "0"
+    entorno.setdefault("SSH_ASKPASS_REQUIRE", "force")
+    entorno.update(extra or {})
+    return entorno

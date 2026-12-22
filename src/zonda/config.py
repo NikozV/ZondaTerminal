@@ -4,12 +4,18 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
-from zonda import BETA, SUFIJO
+from zonda import BETA, ID_APP, SUFIJO
+from zonda.archivos import escribir_texto
+from zonda.plataforma import ES_MAC, archivo_autoarranque
 
 HOME = Path.home()
-DIR = Path(os.environ.get("ZONDA_DIR") or HOME / ".config" / f"zonda{SUFIJO}")
+# Las terminales de Zonda les pasan su carpeta a los hooks como ZONDA_DATOS, que solo lee el modo hook: como ZONDA_DIR,
+# una Zonda abierta desde esa terminal (o la Beta desde la estable) se abría aparte sobre los mismos datos.
+_DATOS_DEL_PANEL = os.environ.get("ZONDA_DATOS") if sys.argv[1:2] == ["--hook"] else None
+DIR = Path(os.environ.get("ZONDA_DIR") or _DATOS_DEL_PANEL or HOME / ".config" / f"zonda{SUFIJO}")
 PROYECTOS = DIR / "proyectos.json"
 SESION = DIR / "sesion.json"
 EVENTOS = DIR / "eventos"
@@ -33,9 +39,27 @@ def _tareas():
 TAREAS = _tareas()
 # El ejecutable de Zonda (lo usan los hooks y el autoarranque). Lo fija zonda.cli al arrancar.
 SCRIPT = Path(sys.argv[0]).resolve()
-AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "autostart" / f"zonda{SUFIJO}.desktop"
+AUTOSTART = archivo_autoarranque(HOME, os.environ.get("XDG_CONFIG_HOME") or HOME / ".config", ID_APP, SUFIJO)
 
-NOMBRE_VALIDO = re.compile(r"^[\w.-]+$")
+# Un nombre de proyecto o de tarea es también una carpeta (zonda-tareas/proyecto/tarea) y una rama: «..» sacaba la tarea
+# de zonda-tareas, y uno que empieza con «-» se lee como una opción. \Z y no $, que deja pasar un salto de línea al final.
+NOMBRE_VALIDO = re.compile(r"^(?![.-])[\w.-]+\Z")
+LARGO_NOMBRE = 64
+
+
+def problema_con_nombre(nombre):
+    """Por qué no sirve un nombre de proyecto o de tarea, o None si sirve."""
+    if not nombre:
+        return "Escribe un nombre."
+    if len(nombre) > LARGO_NOMBRE:
+        return f"El nombre puede tener hasta {LARGO_NOMBRE} caracteres."
+    if nombre[0] in ".-":
+        return "El nombre no puede empezar con «.» ni con «-»."
+    if not NOMBRE_VALIDO.match(nombre):
+        return "El nombre solo puede tener letras, números, '.', '-' y '_'."
+    return None
+
+
 LINEAS_GUARDADAS = 3000
 PREPARACION = [  # si el proyecto tiene este archivo, se sugiere este comando para preparar cada tarea
     ("pnpm-lock.yaml", "pnpm install"),
@@ -59,9 +83,76 @@ def leer_json(ruta, defecto):
 def escribir_json(ruta, datos):
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = ruta.with_name(f".{ruta.name}.tmp")
-    tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(ruta)
+    # Con un temporal de nombre fijo (.proyectos.json.tmp), dos Zondas o dos guardados a la vez se pisaban a medio escribir.
+    # Los de Zonda quedan 0600 (antes 0664, aunque la carpeta sea 0700); los de los agentes, como estaban.
+    privado = Path(os.path.abspath(ruta)).is_relative_to(os.path.abspath(DIR))
+    escribir_texto(ruta, json.dumps(datos, indent=2, ensure_ascii=False) + "\n", privado=privado)
+
+
+def _entrada_valida(datos):
+    return isinstance(datos, dict) and all(isinstance(datos.get(k), str) and datos[k] for k in ("nombre", "ruta"))
+
+
+def _limpiar_entrada(datos):
+    """La entrada sin lo que tiene una forma que no sirve, y si hubo que sacar algo."""
+    limpia, completa = dict(datos), True
+    paneles = limpia.get("paneles")
+    if paneles is not None and not (isinstance(paneles, list) and all(isinstance(x, str) for x in paneles)):
+        del limpia["paneles"]  # sin plantilla: abre la de siempre
+        completa = False
+    if "tareas" in limpia:
+        tareas = limpia["tareas"] if isinstance(limpia["tareas"], list) else None
+        buenas = [_limpiar_entrada(t) for t in tareas or [] if _entrada_valida(t)]
+        limpia["tareas"] = [t for t, _ in buenas]
+        completa = completa and tareas is not None and len(buenas) == len(tareas) and all(entera for _, entera in buenas)
+    return limpia, completa
+
+
+def leer_proyectos(ruta=None):
+    """Las entradas de proyectos.json que se pueden usar, y si el archivo se leyó entero.
+
+    Una entrada sin nombre o sin ruta (una edición a mano, un archivo cortado a la mitad) no puede impedir que abran
+    los demás: se saltea. Si el archivo no se leyó entero, quien lo vaya a reescribir guarda antes una copia
+    (respaldar), para que lo que no se pudo leer no se pierda."""
+    ruta = Path(ruta or PROYECTOS)
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [], True
+    except (OSError, ValueError):
+        return [], False
+    lista = datos.get("proyectos", []) if isinstance(datos, dict) else None
+    if not isinstance(lista, list):
+        return [], False
+    proyectos, completo = [], True
+    for d in lista:
+        if not _entrada_valida(d):
+            completo = False
+            continue
+        limpia, entera = _limpiar_entrada(d)
+        proyectos.append(limpia)
+        completo = completo and entera
+    return proyectos, completo
+
+
+def respaldar(ruta, motivo="roto"):
+    """Una copia de un archivo de datos que no se pudo leer entero (o cuyo cambio no se aplicó), al lado
+    (nombre.roto-AAAAMMDD-HHMMSS). Devuelve dónde quedó, o None si no se pudo copiar."""
+    ruta = Path(ruta)
+    nombre = f"{ruta.name}.{motivo}-{time.strftime('%Y%m%d-%H%M%S')}"
+    try:
+        datos = ruta.read_bytes()
+        for n in range(1, 100):  # dos en el mismo segundo no se pisan
+            copia = ruta.with_name(nombre if n == 1 else f"{nombre}-{n}")
+            try:
+                with open(copia, "xb") as f:
+                    f.write(datos)
+                return copia
+            except FileExistsError:
+                continue
+    except OSError:
+        pass
+    return None
 
 
 def sugerir_preparacion(ruta):
@@ -101,8 +192,9 @@ def carpeta_privada(carpeta):
     return carpeta
 
 
-# ☰ → Opciones (se guardan en la sesión)
+# ☰ → Ajustes (se guardan en la sesión)
 OPCIONES = {
+    "proyectos_arriba": False,  # la lista de proyectos en una tira arriba y una barra de íconos a la izquierda (ui/arriba.py)
     "guardar_pantallas": True,  # guardar lo que muestra cada terminal, para verlo al volver a abrir
     "correr_comandos": True,  # al abrir, volver a correr los comandos de los paneles (npm run dev…)
     "imagenes_remotas": True,  # en las notas, cargar las imágenes de internet (como Obsidian)
@@ -110,3 +202,5 @@ OPCIONES = {
     "sonido_recordatorios": True,  # una campanita cuando llega el recordatorio de una nota adhesiva
     "zumbido_recordatorios": True,  # y la ventana tiembla, como en el Messenger (ui/zumbido.py)
 }
+if ES_MAC:
+    OPCIONES["option_meta"] = False  # en la terminal, Option como Meta (Esc y la tecla) en vez de escribir acentos y signos

@@ -679,6 +679,35 @@ def escenas():
         app.aplicar_tema("brisa")
         guardar(grilla(capturas), "temas-retro.png")
 
+        print("— los proyectos arriba", flush=True)
+        app.lista.select_row(web.fila)
+        app.poner_opcion("proyectos_arriba", True)
+        bombear(1.5)
+        foto("proyectos-arriba.png")
+        app.poner_opcion("proyectos_arriba", False)
+        bombear(0.5)
+
+        print("— ajustes", flush=True)
+        ajustes = app.abrir_ajustes()
+        bombear(1.0)
+        foto_ventana(ajustes.win, "ajustes.png")
+        # Dos cuentas de Ana, para que se vea cómo quedan (y se borran: las demás fotos no las usan)
+        from zonda import cuentas
+
+        cuentas.guardar(
+            [
+                cuentas.armar("Claude - Trabajo", "claude", "~/.claude", "trabajo"),
+                cuentas.armar("Claude - Personal", "claude", "~/.claude-personal", "personal"),
+            ]
+        )
+        ajustes.ir("agentes")
+        ajustes.llenar_cuentas()
+        bombear(0.6)
+        foto_ventana(ajustes.win, "ajustes-agentes.png")
+        cuentas.ARCHIVO.unlink()
+        ajustes.cerrar()
+        bombear(0.5)
+
         print("— acerca de", flush=True)
         acerca = app.acerca_de()
         esperar(lambda: "buscando" not in acerca.texto(), "las versiones de los agentes", 15)

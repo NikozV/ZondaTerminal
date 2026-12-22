@@ -5,12 +5,68 @@ import functools
 import logging
 import os
 import re
+import time
+from re import _parser as _sre  # para revisar la forma de una expresión antes de usarla (ver regex_segura)
 from urllib.parse import urlencode
 
 from zonda.notas.markdown import Markdown
 from zonda.notas.texto import _attr, _esc
 
 log = logging.getLogger(__name__)
+
+# Las expresiones regulares de una consulta (regextest, regexmatch, split) las escribe quien escribió la nota, y el re de
+# Python no tiene tope de tiempo y corre con la ventana trabada: (a+)+ sobre treinta letras no termina nunca, y como la
+# sesión vuelve a abrir la nota, Zonda tampoco volvía a abrir. Por eso se revisan antes de usarlas.
+TOPE_PATRON = 500  # caracteres de la expresión
+TOPE_REPETICIONES = 3  # repeticiones variables (*, +, ?, {1,5}…) en una expresión
+TOPE_TEXTO_REGEX = (1000, 200)  # caracteres del texto donde se busca: hasta 2 repeticiones, y con 3
+TOPE_SEGUNDOS_REGEX = 1.0  # entre todas las de una nota
+
+
+def _repeticiones(sub, dentro=False):
+    """Cuántas repeticiones variables tiene la expresión ya analizada. ValueError si tiene una forma que puede tardar
+    para siempre: una repetición dentro de otra, como (a+)+, opciones dentro de una repetición, como (a|ab)+, o \\1."""
+    total = 0
+    for op, av in sub:
+        if op in (_sre.MAX_REPEAT, _sre.MIN_REPEAT, _sre.POSSESSIVE_REPEAT):
+            minimo, maximo, adentro = av
+            variable = minimo != maximo
+            if variable and dentro:
+                raise ValueError("tiene una repetición dentro de otra, como (a+)+")
+            total += variable + _repeticiones(adentro, dentro or maximo > 1)
+        elif op is _sre.BRANCH:
+            if dentro:
+                raise ValueError("tiene opciones con | dentro de una repetición, como (a|ab)+")
+            total += max(_repeticiones(rama, dentro) for rama in av[1])
+        elif op is _sre.SUBPATTERN:
+            total += _repeticiones(av[-1], dentro)
+        elif op in (_sre.ASSERT, _sre.ASSERT_NOT):
+            total += _repeticiones(av[1], dentro)
+        elif op is _sre.ATOMIC_GROUP:
+            total += _repeticiones(av, dentro)
+        elif op in (_sre.GROUPREF, _sre.GROUPREF_EXISTS):
+            raise ValueError("usa referencias a grupos, como \\1")
+    return total
+
+
+@functools.lru_cache(maxsize=256)
+def regex_segura(patron):
+    """La expresión compilada y hasta cuántos caracteres del texto mira. ErrorDataview si no sirve o puede colgar Zonda."""
+    if len(patron) > TOPE_PATRON:
+        raise ErrorDataview(f"la expresión regular es muy larga (más de {TOPE_PATRON} caracteres)")
+    try:
+        compilada = re.compile(patron)
+        repeticiones = _repeticiones(_sre.parse(patron))
+    except re.error as e:
+        raise ErrorDataview(f"la expresión regular «{patron}» no es válida: {e}") from None
+    except (ValueError, RecursionError) as e:
+        raise ErrorDataview(f"la expresión regular «{patron}» puede tardar demasiado: {e}") from None
+    if repeticiones > TOPE_REPETICIONES:
+        raise ErrorDataview(
+            f"la expresión regular «{patron}» puede tardar demasiado: tiene más de {TOPE_REPETICIONES} repeticiones"
+        )
+    return compilada, TOPE_TEXTO_REGEX[repeticiones > 2]
+
 
 # ---------------------------------------------------------------------------
 # Dataview: las consultas ```dataview (TABLE, LIST, TASK) se resuelven acá, con el índice del vault.
@@ -138,6 +194,11 @@ class GrupoDV:
         return self.filas if nombre == "rows" else None
 
 
+class TextoDeNota(str):
+    """Un texto tal como está escrito en una nota. Lo que arma la consulta (concatenar, replace…) da un str común: ese
+    no carga imágenes de internet, para que una consulta no pueda mandar a un servidor lo que leyó de otras notas."""
+
+
 def valor_dv(indice, valor, desde):
     """Un valor de las propiedades → lo que entiende Dataview: enlaces, fechas, números, listas."""
     if isinstance(valor, list):
@@ -167,7 +228,7 @@ def valor_dv(indice, valor, desde):
         return v.lower() == "true"
     if v.lower() in ("null", "~", ""):
         return None
-    return v
+    return TextoDeNota(v)
 
 
 def texto_dv(v):
@@ -212,6 +273,8 @@ def igual_dv(a, b):
         return a == b
     if isinstance(a, list) and isinstance(b, list):
         return len(a) == len(b) and all(igual_dv(x, y) for x, y in zip(a, b, strict=False))
+    if isinstance(a, str) and isinstance(b, str):
+        return a == b  # un TextoDeNota es un str: «"x" = campo» compara igual
     return type(a) is type(b) and a == b
 
 
@@ -239,7 +302,7 @@ def clave_grupo(v):
         return v.clave()
     if isinstance(v, (PaginaDV, TareaDV, GrupoDV, dict)):
         return id(v)
-    return (type(v).__name__, v)
+    return ("str" if isinstance(v, str) else type(v).__name__, v)
 
 
 def formato_luxon(fecha, formato):
@@ -836,13 +899,11 @@ class Dataview:
         if nombre == "replace":
             return texto_dv(v[0]).replace(texto_dv(v[1]), texto_dv(v[2]))
         if nombre == "split":
-            return re.split(texto_dv(v[1]), texto_dv(v[0]))
+            return self._regex("split", texto_dv(v[1]), texto_dv(v[0]))
         if nombre == "join":
             return (texto_dv(v[1]) if len(v) > 1 else ", ").join(texto_dv(x) for x in lista(v[0]))
-        if nombre == "regextest":
-            return re.search(texto_dv(v[0]), texto_dv(v[1])) is not None
-        if nombre == "regexmatch":
-            return re.fullmatch(texto_dv(v[0]), texto_dv(v[1])) is not None
+        if nombre in ("regextest", "regexmatch"):
+            return self._regex(nombre, texto_dv(v[0]), texto_dv(v[1]))
         if nombre in ("sum", "min", "max", "average"):
             numeros = [x for x in lista(v[0] if len(v) == 1 else v) if isinstance(x, (int, float))]
             if not numeros:
@@ -877,6 +938,21 @@ class Dataview:
         raise ErrorDataview(f"la función {nombre}() todavía no se puede ver acá (sí en Obsidian)")
 
     # --- mostrar ---
+    def _regex(self, nombre, patron, texto):
+        """regextest, regexmatch o split, con la expresión revisada (regex_segura) y un tope de tiempo por nota."""
+        compilada, tope = regex_segura(patron)
+        nota = self.md.tope
+        if nota.segundos_regex > TOPE_SEGUNDOS_REGEX:
+            raise ErrorDataview("las expresiones regulares de esta nota ya tardaron demasiado")
+        texto = texto[:tope]
+        inicio = time.monotonic()
+        try:
+            if nombre == "split":
+                return compilada.split(texto)
+            return (compilada.search if nombre == "regextest" else compilada.fullmatch)(texto) is not None
+        finally:
+            nota.segundos_regex += time.monotonic() - inicio
+
     def valor_html(self, v, desde=None):
         if v is None:
             return '<span class="dv-nulo">-</span>'
@@ -896,17 +972,19 @@ class Dataview:
                 return self.valor_html(v[0], desde)
             return '<ul class="dv-lista">' + "".join(f"<li>{self.valor_html(x, desde)}</li>" for x in v) + "</ul>"
         if isinstance(v, str):
-            return self._inline(v, desde)
+            return self._inline(v, desde, remotas=isinstance(v, TextoDeNota))
         if isinstance(v, TareaDV):
             return self._inline(v.texto, v.pagina.rel)
         if isinstance(v, dict):
             return "<br>".join(f"<b>{_esc(str(k))}</b>: {self.valor_html(x, desde)}" for k, x in v.items())
         return _esc(texto_dv(v))
 
-    def _inline(self, texto, desde=None):
-        if not desde or desde == self.md.rel:
+    def _inline(self, texto, desde=None, remotas=True):
+        if (not desde or desde == self.md.rel) and remotas:
             return self.md.inline(texto)
-        return Markdown(self.b, desde, padre=self.md).inline(texto)
+        md = Markdown(self.b, desde or self.md.rel, padre=self.md)
+        md.sin_remotas = not remotas or self.md.sin_remotas
+        return md.inline(texto)
 
     def _tabla(self, q, filas, agrupado):
         cols = q["cols"]

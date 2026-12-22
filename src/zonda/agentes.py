@@ -44,7 +44,7 @@ AGENTES = {
         "web": "https://geminicli.com",
     },
 }
-AGENTE = {"defecto": "claude"}  # el de los proyectos que no eligieron otro (menú ☰ → Agente por defecto)
+AGENTE = {"defecto": "claude"}  # el de los proyectos que no eligieron otro (☰ → Ajustes → Agentes)
 GIRANDO = set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⠁⠂⠄⡀⢀⠠⠐⠈")
 
 
@@ -52,6 +52,21 @@ def agente_de(cmd):
     """Qué agente corre este comando ("claude", "codex", "gemini"), o None si es otra cosa."""
     partes = cmd.split()
     nombre = os.path.basename(partes[0]) if partes else ""
+    return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)
+
+
+INTERPRETES = ("node", "bun", "deno", "python")  # Codex y Gemini se instalan con npm: corren como `node …/codex.js`
+
+
+def agente_corriendo(argumentos):
+    """Qué agente es un proceso, por sus argumentos: el programa mismo (`claude --resume …`) o el script que corre un
+    intérprete (`node --no-warnings …/codex.js`). None si es otra cosa (`vim claude` no es Claude)."""
+    if not argumentos:
+        return None
+    nombre = os.path.basename(argumentos[0])
+    if nombre.lower().startswith(INTERPRETES):  # en Mac, el de Python se llama «Python»
+        script = next((a for a in argumentos[1:] if not a.startswith("-")), "")
+        nombre = os.path.splitext(os.path.basename(script))[0]
     return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)
 
 
