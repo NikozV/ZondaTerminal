@@ -80,6 +80,9 @@ class Panel:
         self.contexto = None  # cuánto contexto usa el agente (contexto.py): el anillo junto a la lupa
         self._mtime_contexto = None
         self._codex = (None, None, 0.0)  # (conversación, su archivo, cuándo se buscó)
+        self._apretado = None  # dónde empezó el arrastre del mouse (para elegir_como_terminal)
+        self._repitiendo = False
+        self._eleccion_repetida = False
         self._crear_widgets()
 
     # --- widgets ---
@@ -166,6 +169,7 @@ class Panel:
         t.connect("focus-in-event", self._al_enfocar)
         t.connect("key-press-event", self._tecla)
         t.connect("button-press-event", self._click)
+        t.connect("button-release-event", self._soltar)
         if hasattr(Vte, "TERMPROP_XTERM_TITLE"):
             t.connect(
                 "termprop-changed",
@@ -703,6 +707,15 @@ class Panel:
         return False
 
     def _click(self, term, ev):
+        if self._repitiendo:
+            return False
+        if ev.button == 1 and ev.type == Gdk.EventType.BUTTON_PRESS:
+            if self._eleccion_repetida:
+                # Con un clic el agente borra lo que había marcado; la terminal no se entera, así que se borra acá
+                self._eleccion_repetida = False
+                term.unselect_all()
+            sin_teclas = not ev.state & (Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK)
+            self._apretado = ev.copy() if self.tipo == "agente" and sin_teclas else None
         if ev.button == 1 and ev.state & Gdk.ModifierType.CONTROL_MASK:
             uri = term.hyperlink_check_event(ev) or term.match_check_event(ev)[0]
             if uri:
@@ -715,6 +728,41 @@ class Panel:
             self.menu_derecho.attach_to_widget(term, None)
             self.menu_derecho.popup_at_pointer(ev)
             return True
+        return False
+
+    def _soltar(self, term, ev):
+        apretado, self._apretado = self._apretado, None
+        if self._repitiendo or ev.button != 1 or apretado is None or term.get_has_selection():
+            return False
+        if term.drag_check_threshold(int(apretado.x), int(apretado.y), int(ev.x), int(ev.y)):
+            GLib.idle_add(self._elegir_como_terminal, apretado, ev.copy())
+        return False
+
+    def _elegir_como_terminal(self, apretado, soltado):
+        """Claude (y los otros agentes) en pantalla completa se quedan con el mouse: lo que marcas con un arrastre lo
+        marca el agente, la terminal no lo ve y «Copiar» quedaba apagado. El agente lo copia con una secuencia (OSC 52)
+        que esta terminal no atiende. Se repite el mismo arrastre con Shift, que en cualquier terminal elige por encima
+        del programa: la terminal marca el mismo tramo, el agente no se entera, y se copia como siempre."""
+        t = self.term
+        if t.get_has_selection() or not t.get_realized():
+            return False
+        shift, boton = Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.BUTTON1_MASK
+        mover = Gdk.Event.new(Gdk.EventType.MOTION_NOTIFY)
+        m = mover.motion
+        m.window, m.send_event, m.time = soltado.window, False, soltado.time
+        m.x, m.y, m.x_root, m.y_root = soltado.x, soltado.y, soltado.x_root, soltado.y_root
+        m.state = shift | boton
+        mover.set_device(soltado.get_device())
+        mover.set_source_device(soltado.get_source_device())
+        apretado.button.state |= shift
+        soltado.button.state |= shift | boton
+        self._repitiendo = True
+        try:
+            for ev in (apretado, mover, soltado):
+                Gtk.main_do_event(ev)
+        finally:
+            self._repitiendo = False
+        self._eleccion_repetida = t.get_has_selection()
         return False
 
     def menu_contextual(self):
