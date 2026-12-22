@@ -2,6 +2,7 @@
 
 import os
 import re
+import stat
 import subprocess
 from pathlib import Path
 
@@ -63,7 +64,10 @@ def estado_index(raiz):
 
 def contar_lineas(ruta):
     try:
-        with open(ruta, "rb") as f:
+        # Sin esperar: un enlace nuevo que apunta a una tubería (FIFO) colgaría la vista Cambios
+        with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), "rb") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                return "-"
             datos = f.read(2_000_000)
     except OSError:
         return "-"

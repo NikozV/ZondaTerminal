@@ -192,11 +192,13 @@ class Visor:
             return
         if self.tipo == "imagen":
             return self._mostrar_imagen()
-        if self.tipo in ("binario", "grande", "falta"):
+        if self.tipo in ("binario", "grande", "especial", "falta"):
             if self.tipo == "grande":
                 texto = f"Es muy grande para mostrarlo acá ({os.path.getsize(self.ruta) // 1_000_000} MB)."
             elif self.tipo == "binario":
                 texto = "Es un archivo binario: no se puede mostrar acá."
+            elif self.tipo == "especial":
+                texto = "No es un archivo común (es una tubería, un dispositivo o algo así): no se puede mostrar acá."
             else:
                 texto = "Ya no está: lo borraron o lo movieron."
             self.aviso.set_text(texto)

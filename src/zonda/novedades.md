@@ -26,6 +26,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Si el archivo de tus proyectos tiene un error (editado a mano, o cortado al guardarse), Zonda abre igual con los que se
   pueden leer, te avisa y guarda una copia como estaba. Si se rompe con Zonda abierta, ya no desaparecen los
   proyectos cerrados ni lo que tenían guardado.
+- Abrir una tubería (FIFO) desde el explorador ya no cuelga Zonda: el visor dice que no es un archivo común.
 
 ## 0.19.0 · 2026-12-18
 
