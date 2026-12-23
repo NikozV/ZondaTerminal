@@ -29,7 +29,7 @@ def en_fiestas(dia):
 
 
 def icono():
-    """El ícono que toca hoy: lo usan la ventana, los avisos, «Acerca de» y las novedades."""
+    """El ícono que toca hoy: lo usan la ventana, el Dock de Mac, los avisos, «Acerca de» y las novedades."""
     return CON_GORRO if en_fiestas(hoy()) and CON_GORRO.is_file() else ICONO
 
 

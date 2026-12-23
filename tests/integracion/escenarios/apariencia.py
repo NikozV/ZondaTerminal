@@ -154,9 +154,13 @@ def pasos(e):
         return Gtk.Window.get_default_icon_list()[0].get_pixels()
 
     siempre = icono_ventana()
+    del_dock, modulo = [], sys.modules[type(app).__module__]
+    antes = modulo.ES_MAC, modulo.poner_icono_dock
+    modulo.ES_MAC, modulo.poner_icono_dock = True, del_dock.append  # como en Mac, también en Linux
     os.environ["ZONDA_HOY"] = "2026-12-24"
     app._icono_de_hoy()
     e.verificar(icono_ventana() != siempre, "en las fiestas, la ventana lleva el ícono con gorrito")
+    e.verificar(del_dock[-1][:4] == b"\x89PNG", "y en Mac, el Dock también", del_dock[-1][:4])
     acerca = app.acerca_de()
     e.bombear(0.5)
     foto(acerca.d, "acerca-navidad.png")
@@ -164,6 +168,8 @@ def pasos(e):
     os.environ["ZONDA_HOY"] = "2027-01-07"
     app._icono_de_hoy()
     e.verificar(icono_ventana() == siempre, "y después de Reyes vuelve el de siempre")
+    e.verificar(del_dock[-1] is None, "también en el Dock de Mac")
+    modulo.ES_MAC, modulo.poner_icono_dock = antes
 
 
 sys.exit(Escenario().correr(pasos))

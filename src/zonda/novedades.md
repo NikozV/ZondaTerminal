@@ -31,6 +31,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
 
 - En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
+- 🎅 En Mac, el gorrito de las fiestas también se ve en el Dock mientras Zonda está abierta.
 
 ## 0.20.0 · 2026-12-22
 
