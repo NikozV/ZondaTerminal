@@ -489,3 +489,19 @@ def test_adhesivas(tmp_path):
     ]
     (tmp_path / "cfg" / "adhesivas.json").write_text(json.dumps({"version": 1, "notas": notas}))
     correr("adhesivas.py", tmp_path)
+
+
+def test_descanso(tmp_path):
+    carpeta = tmp_path / "tienda"
+    carpeta.mkdir()
+    funciones = {
+        "total_carrito": "Suma los precios de todo lo que hay en el carrito.",
+        "aplicar_cupon": "Descuenta un porcentaje si el código sigue vigente.",
+        "enviar_recibo": "Manda el comprobante por correo cuando se paga.",
+        "stock_bajo": "Avisa qué productos quedan con menos de cinco unidades.",
+        "cerrar_caja": "Cuenta lo cobrado del día y lo guarda en el libro.",
+        "marcado_raro": "Devuelve <b>negrita</b> & <span>cosas</span> que parecen marcado de Pango.",
+    }
+    (carpeta / "tienda.py").write_text("".join(f'def {n}():\n    """{d}"""\n\n\n' for n, d in funciones.items()))
+    configurar(tmp_path, [{"nombre": "tienda", "ruta": str(carpeta), "paneles": [""]}])
+    correr("descanso.py", tmp_path, ",".join(funciones))

@@ -58,6 +58,9 @@ ignore = [
 "src/zonda/notas/markdown.py" = ["E501"]
 "tests/integracion/escenarios/notas.py" = ["E501"]
 "herramientas/manual/capturas.py" = ["E501"]     # los archivos de los repos de demo
+# El azar de los juegos del descanso: dónde cae un bug, no una clave
+"src/zonda/juegos/**" = ["S311"]
+"tests/unit/test_juegos.py" = ["S101", "S311"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["zonda"]
