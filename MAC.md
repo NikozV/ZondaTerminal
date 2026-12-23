@@ -1,10 +1,9 @@
 # Zonda en Mac (en prueba)
 
-Zonda anda en Mac además de Linux, y todavía está en prueba: se usó en un Mac con Intel, y falta probarla en uno con
-chip Apple. Para eso es esta guía. Lleva unos 15 minutos.
+Zonda anda en Mac además de Linux, y todavía está en prueba. Para eso es esta guía: lleva unos 15 minutos.
 
-**Qué hace falta:** un Mac con chip Apple (M1 en adelante) y [Homebrew](https://brew.sh). En los Mac con Intel
-Homebrew ya no trae GTK listo para usar: habría que compilarlo, y tarda mucho.
+**Qué hace falta:** un Mac con Intel o con chip Apple (M1 en adelante), y [Homebrew](https://brew.sh). En un Mac con
+Intel, Homebrew puede compilar GTK en vez de bajarlo listo, y esa primera instalación tarda bastante más.
 
 ## 1. Instalar lo que usa Zonda
 
