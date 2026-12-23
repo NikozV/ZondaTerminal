@@ -14,10 +14,11 @@ import zonda
 from zonda import BETA, NOMBRE, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
-from zonda.config import AUTOSTART, DIR, OPCIONES
+from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
 from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
+from zonda.ui.elegir import elegir_carpeta
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, primario
 
 log = logging.getLogger(__name__)
@@ -880,13 +881,9 @@ class DialogoCuenta:
             self._a_mano = True
 
     def _elegir_carpeta(self):
-        dialogo = Gtk.FileChooserNative.new(
-            "Elegir la carpeta de la cuenta", self.d, Gtk.FileChooserAction.SELECT_FOLDER, None, None
-        )
-        dialogo.set_create_folders(True)
-        if dialogo.run() == Gtk.ResponseType.ACCEPT:
-            self.carpeta.set_text(bonita(dialogo.get_filename()))
-        dialogo.destroy()
+        # Las de los agentes son ocultas y están en tu carpeta personal (~/.claude-personal)
+        if ruta := elegir_carpeta("Elegir la carpeta de la cuenta", self.d, HOME, ocultas=True):
+            self.carpeta.set_text(bonita(ruta))
 
     def guardar(self):
         """Valida y escribe. True si quedó guardada; si no, muestra qué falta y no cierra."""
