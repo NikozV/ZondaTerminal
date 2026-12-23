@@ -17,6 +17,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **El uso de tu plan de Codex**: si usas Codex con un plan de ChatGPT (Plus, Pro…), la barrita de arriba también muestra cuánto llevas de la sesión de 5 horas y de la semana, con cuándo se reinicia, como `/status`. Arriba se ve la del agente del proyecto elegido.
 - **Un descanso**: si llevas horas con el código, toca el ícono en «Acerca de Zonda». Hay algo para despejarte un rato.
 
+### Mejoras
+
+- `Shift+Enter` en un agente baja de línea sin enviar, en su panel o si lo abriste a mano en una terminal. Antes enviaba, igual que `Enter`.
+
 ### Arreglos
 
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.

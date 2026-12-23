@@ -1,4 +1,5 @@
-"""El teclado en Mac: los atajos, con Cmd y casi siempre sin Shift, como en iTerm; y Option en la terminal.
+"""El teclado en Mac: los atajos, con Cmd y casi siempre sin Shift, como en iTerm; y Option en la terminal. Y, en los dos
+sistemas, Shift+Enter en los agentes.
 
 El código nombra cada atajo como en Linux (Ctrl+Shift+T). En Mac, lo que aprietas se traduce a ese nombre y lo demás
 sigue igual. La tabla está en zonda/plataforma.py (ATAJOS_MAC): de ahí salen también los textos que ves.
@@ -72,6 +73,17 @@ def en_linux(estado, tecla):
     for nombre in mods:
         estado |= mascaras[nombre]
     return estado, tecla
+
+
+# Con Shift+Enter, VTE manda lo mismo que con Enter, y los agentes lo toman como «enviar». Ctrl+J es la que Claude, Codex
+# y Gemini entienden como «otra línea» en cualquier terminal.
+OTRA_LINEA = b"\n"
+
+
+def es_otra_linea(estado, tecla):
+    """¿Es Shift+Enter, sin ninguna otra?"""
+    solo_shift = estado & (_MODIFICADORES | primario()) == Gdk.ModifierType.SHIFT_MASK
+    return solo_shift and tecla in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter)
 
 
 def escribe(estado, tecla):

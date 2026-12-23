@@ -477,6 +477,28 @@ def test_acentos_mac(tmp_path):
     correr("acentos_mac.py", tmp_path, tmp_path / "llego.bin")
 
 
+# Un programa que anota al lado suyo lo que recibe, byte por byte, sin que la terminal lo interprete
+LECTOR = """#!{python}
+import atexit, os, sys, termios, tty
+atexit.register(termios.tcsetattr, 0, termios.TCSANOW, termios.tcgetattr(0))
+tty.setraw(0)
+with open(os.path.abspath(__file__) + ".recibe", "ab", 0) as f:
+    f.write(b"listo")
+    while (b := os.read(0, 64)) != b"q":
+        f.write(b)
+"""
+
+
+def test_shift_enter(tmp_path):
+    carpeta = tmp_path / "programas"
+    carpeta.mkdir()
+    for nombre in ("claude", "otro"):
+        (carpeta / nombre).write_text(LECTOR.format(python=sys.executable))
+        (carpeta / nombre).chmod(0o755)
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [str(carpeta / "claude"), ""]}])
+    correr("shift_enter.py", tmp_path, carpeta)
+
+
 def test_novedades(tmp_path):
     """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
     from zonda import __version__, novedades

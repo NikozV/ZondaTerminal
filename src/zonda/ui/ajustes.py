@@ -68,6 +68,7 @@ ATAJOS = (
             ("Alt+flechas", "Pasar al panel de al lado"),
             ("Ctrl+Shift+F", "Buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)"),
             ("Ctrl+Shift+C / V", "Copiar / pegar"),
+            ("Shift+Enter", "En un agente: otra línea, sin enviar"),
             ("Clic derecho", "En la terminal: copiar, pegar y tus comandos personalizados"),
             ("Ctrl+clic", "Abrir un enlace"),
             ("Ctrl + / − / 0", "Tamaño de letra"),
