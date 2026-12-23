@@ -43,7 +43,7 @@ from zonda.config import (
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
-from zonda.plataforma import ES_MAC, teclas, traer_al_frente
+from zonda.plataforma import ES_MAC, poner_icono_dock, teclas, traer_al_frente
 from zonda.sistema import entorno_interactivo, entorno_sin_preguntas, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui import atajos
@@ -52,7 +52,7 @@ from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte, primario
+from zonda.ui.gtk import Gdk, GdkPixbuf, Gio, GLib, Gtk, Vte, primario
 from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.orden import OrdenConMouse
@@ -257,8 +257,14 @@ class Zonda(Gtk.Application):
         log.info("la Beta empieza con %d proyectos de la estable", len(proyectos))
 
     def _icono_de_hoy(self):
-        """El ícono de la ventana y sus diálogos, y el del menú: en las fiestas, con gorrito (fiestas.py)."""
-        Gtk.Window.set_default_icon_from_file(str(fiestas.icono()))
+        """El ícono de la ventana y sus diálogos, y el del menú o el Dock: en las fiestas, con gorrito (fiestas.py)."""
+        icono = fiestas.icono()
+        Gtk.Window.set_default_icon_from_file(str(icono))
+        if ES_MAC:  # el Dock no usa el de la ventana. Fuera de las fiestas, el de la app
+            png = None
+            if icono == fiestas.CON_GORRO:
+                png = GdkPixbuf.Pixbuf.new_from_file_at_size(str(icono), 512, 512).save_to_bufferv("png", [], [])[1]
+            poner_icono_dock(png)
         threading.Thread(target=fiestas.poner_en_el_menu, daemon=True).start()
         return True
 

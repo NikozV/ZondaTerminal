@@ -152,7 +152,8 @@ _pedido_dock = None
 
 
 def _appkit():
-    """(mandar, app): cómo hablarle a AppKit por el runtime de Objective-C, que ya está cargado, y la app de este proceso."""
+    """(mandar, clase, app): cómo hablarle a AppKit por el runtime de Objective-C, que ya está cargado, cómo encontrar una
+    de sus clases, y la app de este proceso."""
     objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
     clase, selector = objc.objc_getClass, objc.sel_registerName
     clase.restype = selector.restype = ctypes.c_void_p
@@ -164,13 +165,13 @@ def _appkit():
         enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
         return enviar(a, selector(mensaje), *argumentos)
 
-    return mandar, mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+    return mandar, clase, mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
 
 
 def traer_al_frente():
     """En Mac, Zonda delante de las demás apps. GTK solo ordena sus propias ventanas."""
     try:
-        mandar, app = _appkit()
+        mandar, _clase, app = _appkit()
         mandar(app, b"activateIgnoringOtherApps:", None, 1)
     except (OSError, AttributeError):
         log.warning("no pude traer Zonda al frente", exc_info=True)
@@ -180,7 +181,7 @@ def mover_icono_dock(pide):
     """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar): GTK no tiene cómo."""
     global _pedido_dock
     try:
-        mandar, app = _appkit()
+        mandar, _clase, app = _appkit()
         if _pedido_dock is not None:
             mandar(app, b"cancelUserAttentionRequest:", None, _pedido_dock)
             _pedido_dock = None
@@ -188,6 +189,29 @@ def mover_icono_dock(pide):
             _pedido_dock = mandar(app, b"requestUserAttention:", ctypes.c_long, _NS_CRITICO)
     except (OSError, AttributeError):
         log.warning("no pude mover el ícono en el Dock", exc_info=True)
+
+
+def poner_icono_dock(png):
+    """En Mac, el ícono de Zonda en el Dock mientras está abierta: el de esos bytes PNG, o el de la app (None). GTK no lo
+    cambia con el de la ventana. La app instalada no se toca: al cerrar Zonda, el Dock vuelve solo al de siempre."""
+    try:
+        mandar, clase, app = _appkit()
+        if png is None:
+            mandar(app, b"setApplicationIconImage:", None, 0)
+            return
+        memoria = ctypes.create_string_buffer(png, len(png))
+        datos = mandar(clase(b"NSData"), b"alloc", ctypes.c_void_p)
+        datos = mandar(datos, b"initWithBytes:length:", ctypes.c_void_p, ctypes.addressof(memoria), len(png))  # los copia
+        imagen = mandar(clase(b"NSImage"), b"alloc", ctypes.c_void_p)
+        imagen = mandar(imagen, b"initWithData:", ctypes.c_void_p, datos)  # None si no es una imagen
+        mandar(datos, b"release", None)
+        if imagen is None:
+            log.warning("macOS no pudo leer el ícono para el Dock")
+            return
+        mandar(app, b"setApplicationIconImage:", None, imagen)
+        mandar(imagen, b"release", None)
+    except (OSError, AttributeError):
+        log.warning("no pude cambiar el ícono en el Dock", exc_info=True)
 
 
 # --- abrir al iniciar sesión ---
