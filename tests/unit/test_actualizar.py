@@ -81,6 +81,17 @@ def test_una_version_que_no_existe(publicado, tmp_path):
     assert not ok and "No se pudo bajar" in mensaje
 
 
+def test_al_instalar_el_menu_vuelve_al_icono_del_dia(publicado, tmp_path, monkeypatch):
+    """instalar.sh deja en el menú el ícono original: en las fiestas, el gorrito se iría hasta reabrir Zonda."""
+    puestos = []
+    monkeypatch.setattr(actualizar.fiestas, "poner_en_el_menu", lambda: puestos.append(True))
+    ok, _mensaje = actualizar.instalar("7.7.7", entorno={"MARCA": str(tmp_path / "m"), "PATH": "/usr/bin:/bin"})
+    assert not ok and not puestos  # si no se instaló nada, el menú quedó como estaba
+    ok, mensaje = actualizar.instalar("9.9.9", entorno={"MARCA": str(tmp_path / "m"), "PATH": "/usr/bin:/bin"})
+    assert ok, mensaje
+    assert puestos == [True]
+
+
 def test_reiniciar_espera_a_que_se_cierre_y_vuelve_a_abrir(tmp_path):
     marca = tmp_path / "abierta"
     lanzador = tmp_path / "zonda"

@@ -20,7 +20,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from zonda import BETA, COMMIT, NOMBRE, SUFIJO, __version__
+from zonda import BETA, COMMIT, NOMBRE, SUFIJO, __version__, fiestas
 from zonda.config import HOME
 from zonda.plataforma import ES_MAC
 
@@ -162,6 +162,7 @@ def instalar(version, entorno=None):
     if r.returncode:
         return False, f"El instalador de la versión {version} falló:\n{(r.stdout + r.stderr).strip()}"
     log.info("instalada la versión %s", version)
+    fiestas.poner_en_el_menu()  # instalar.sh deja el ícono original: el gorrito vuelve ya, no al reabrir Zonda
     return True, r.stdout.strip()
 
 
@@ -198,6 +199,7 @@ def instalar_beta(entorno=None):
     if r.returncode:
         return False, f"El instalador de {RAMA_BETA} falló:\n{(r.stdout + r.stderr).strip()}", None
     log.info("instalado el commit %s de %s", commit, RAMA_BETA)
+    fiestas.poner_en_el_menu()  # ídem
     return True, r.stdout.strip(), commit
 
 
