@@ -5,6 +5,7 @@ import json
 import os
 import stat
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import Escenario  # noqa: E402
@@ -14,7 +15,7 @@ from zonda.agentes import AGENTE  # noqa: E402
 from zonda.colores import MODO, TEMA  # noqa: E402
 from zonda.config import OPCIONES, SCROLL, SESION, leer_json  # noqa: E402
 from zonda.ui import adhesivas  # noqa: E402
-from zonda.ui.gtk import Gdk, GLib, Gtk, Vte  # noqa: E402
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte  # noqa: E402
 from zonda.ui.panel import PENDIENTE  # noqa: E402
 from zonda.ui.zumbido import zumbando  # noqa: E402
 
@@ -124,6 +125,20 @@ def pasos(e):
     e.verificar(d.carpeta.get_text() == "~/.claude-otra", "propone una carpeta", d.carpeta.get_text())
     d.nombre.set_text("Claude - Personal")
     e.verificar(d.carpeta.get_text() == "~/.claude-personal", "que sigue al nombre", d.carpeta.get_text())
+    visto = {}
+    guardado = Gio.Settings.new("org.gtk.Settings.FileChooser")
+    ocultas = guardado.get_boolean("show-hidden")
+
+    def en_el_dialogo(w):
+        e.esperar(w.get_current_folder, "abre el diálogo")
+        visto.update(ocultas=w.get_show_hidden(), donde=w.get_current_folder())
+        w.response(Gtk.ResponseType.CANCEL)
+
+    e.manejadores.append(("Elegir la carpeta de la cuenta", en_el_dialogo))
+    d._elegir_carpeta()
+    e.verificar(visto == {"ocultas": True, "donde": str(Path.home())}, "«Elegir…» muestra las ocultas de tu casa", visto)
+    e.verificar(guardado.get_boolean("show-hidden") == ocultas, "sin cambiarlo para las demás apps")
+    e.verificar(d.carpeta.get_text() == "~/.claude-personal", "si cancelas, queda la que estaba", d.carpeta.get_text())
     d.carpeta.set_text("relativa/sin-casa")
     d.d.response(Gtk.ResponseType.OK)
     error = d.error.get_text()

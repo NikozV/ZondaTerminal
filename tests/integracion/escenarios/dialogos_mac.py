@@ -50,6 +50,7 @@ def pasos(e):
                 visto["cual"] = "finder"
                 visto["boton"] = texto(mandar(panel, "prompt"))
                 visto["carpetas"] = mandar(panel, "canChooseDirectories", ctypes.c_bool)
+                visto["ocultas"] = mandar(panel, "showsHiddenFiles", ctypes.c_bool)
                 visto["donde"] = texto(mandar(mandar(panel, "directoryURL"), "path"))
                 return True  # una vuelta más, para que termine de abrirse
             mandar(panel, "cancel:", None, ctypes.c_void_p(None))
@@ -62,7 +63,7 @@ def pasos(e):
 
     def eligiendo(modulo, funcion):
         """Llama a la función como si en el diálogo eligieras OTRA."""
-        original, modulo.elegir_carpeta = modulo.elegir_carpeta, lambda *_: OTRA
+        original, modulo.elegir_carpeta = modulo.elegir_carpeta, lambda *_, **__: OTRA
         funcion()
         modulo.elegir_carpeta = original
 
@@ -77,6 +78,7 @@ def pasos(e):
     e.verificar(visto["cual"] == "finder", "se abre el del Finder", visto)
     e.verificar(visto.get("carpetas") and visto.get("boton") == "Usar esta carpeta", "deja elegir carpetas", visto)
     e.verificar(misma(visto.get("donde", ""), VAULT), "empieza en la carpeta que ya usas", visto)
+    e.verificar(visto.get("ocultas") is False, "sin las ocultas", visto)
     e.verificar(misma(vault.boveda.raiz, VAULT), "si cancelas, no cambia nada", vault.boveda.raiz)
     eligiendo(notas, vault.elegir_vault)
     e.verificar(misma(vault.boveda.raiz, OTRA), "si eliges otra, el Vault pasa a esa", vault.boveda.raiz)
@@ -97,6 +99,8 @@ def pasos(e):
     visto = abrir(cuenta._elegir_carpeta)
     e.verificar(visto["cual"] == "finder", "se abre el del Finder", visto)
     e.verificar(visto.get("carpetas") and visto.get("boton") == "Usar esta carpeta", "deja elegir carpetas", visto)
+    e.verificar(visto.get("ocultas"), "con las ocultas a la vista", visto)
+    e.verificar(misma(visto.get("donde", ""), os.path.expanduser("~")), "empieza en tu carpeta personal", visto)
     e.verificar(cuenta.carpeta.get_text() == sugerida, "si cancelas, queda la que estaba", cuenta.carpeta.get_text())
     eligiendo(ajustes, cuenta._elegir_carpeta)
     escrita = os.path.expanduser(cuenta.carpeta.get_text())
@@ -104,4 +108,4 @@ def pasos(e):
     cuenta.d.response(Gtk.ResponseType.CANCEL)
 
 
-Escenario().correr(pasos)
+sys.exit(Escenario().correr(pasos))

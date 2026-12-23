@@ -16,6 +16,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
 - En Mac, la carpeta de notas del Vault y la imagen de una sesión se eligen con el diálogo del Finder, igual que la carpeta de un proyecto.
+- Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
 
 ## 0.20.0 · 2026-12-22
 

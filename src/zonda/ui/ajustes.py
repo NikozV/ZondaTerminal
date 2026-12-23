@@ -14,7 +14,7 @@ import zonda
 from zonda import BETA, NOMBRE, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
-from zonda.config import AUTOSTART, DIR, OPCIONES
+from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
 from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
@@ -880,7 +880,8 @@ class DialogoCuenta:
             self._a_mano = True
 
     def _elegir_carpeta(self):
-        if ruta := elegir_carpeta("Elegir la carpeta de la cuenta", self.d):
+        # Las de los agentes son ocultas y están en tu carpeta personal (~/.claude-personal)
+        if ruta := elegir_carpeta("Elegir la carpeta de la cuenta", self.d, HOME, ocultas=True):
             self.carpeta.set_text(bonita(ruta))
 
     def guardar(self):
