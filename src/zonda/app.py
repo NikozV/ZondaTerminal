@@ -64,6 +64,7 @@ from zonda.ui.tema import (
     BOTONES_TEMA,
     CSS,
     CSS_BRISA,
+    acomodar_botones,
     fuente_monoespaciada,
     poner_variante_gtk,
     recolorear_etiquetas,
@@ -166,6 +167,7 @@ class Zonda(Gtk.Application):
         TEMA["actual"] = ventana.get("tema") if ventana.get("tema") in TEMAS else "rustico"
         OPCIONES.update({k: bool(v) for k, v in (ventana.get("opciones") or {}).items() if k in OPCIONES})
         AGENTE["defecto"] = ventana.get("agente") if ventana.get("agente") in AGENTES else "claude"
+        acomodar_botones()
         self._crear_ventana(ventana)
         self.aplicar_tema(TEMA["actual"])
 

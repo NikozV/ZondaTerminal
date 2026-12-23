@@ -6,7 +6,7 @@ import re
 
 from zonda.colores import TEMA, tono, tono_css
 from zonda.config import HOME
-from zonda.plataforma import ES_MAC, FUENTE_MAC
+from zonda.plataforma import BOTONES_VENTANA, ES_MAC, FUENTE_MAC
 from zonda.ui.gtk import Gio, GLib, Gtk
 
 log = logging.getLogger(__name__)
@@ -144,6 +144,13 @@ def existe_tema_gtk(nombre):
         os.path.join(d, "themes") for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
     ]
     return any(os.path.isdir(os.path.join(d, nombre, "gtk-3.0")) for d in datos)
+
+
+def acomodar_botones():
+    """Cerrar, minimizar y maximizar, del lado de cada sistema. Vale para todas las ventanas, también las que se abran
+    después: ninguna tiene que fijar los suyos."""
+    if BOTONES_VENTANA:
+        Gtk.Settings.get_default().set_property("gtk-decoration-layout", BOTONES_VENTANA)
 
 
 def poner_variante_gtk(claro):

@@ -64,10 +64,22 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 ## Lo que ya se sabe
 
 - **Se ve como una app de Linux.** El menú va dentro de la ventana, no en la barra de arriba de macOS, y los botones de
-  la ventana están a la derecha.
+  la ventana son los del tema de Zonda, no los de colores.
 - **En el Dock puede aparecer como «Python»** con el ícono de Python: es lo que corre por dentro.
 - **Las notas no se ven con formato.** WebKitGTK no está en Homebrew para Mac; se pueden leer y editar como texto, y
   seguir sus enlaces con ⌘ + clic. (MacPorts sí lo tiene, pero con Zonda no se probó.)
+
+## Si cambias algo de Zonda
+
+**Una ventana se escribe una sola vez, igual para Linux y Mac.** Lo que cambia entre los dos vive en un solo lugar, y el
+resto del código no pregunta en qué sistema está:
+
+- **Los botones de la ventana**: usa `Gtk.HeaderBar(show_close_button=True)` y no fijes el orden ni el lado
+  (`decoration_layout`). `acomodar_botones()`, en `ui/tema.py`, los pone a la izquierda en Mac para todas las ventanas;
+  en Linux van donde diga el escritorio de cada uno.
+- **Los atajos**: compara con `primario()`, de `ui/gtk.py`, que es Cmd en Mac y Ctrl en Linux. Para mostrarlos,
+  escríbelos como en Linux y pásalos por `teclas()`, de `plataforma.py`.
+- **Lo demás del sistema** (procesos, avisos, abrir al iniciar sesión): en `plataforma.py`.
 
 ## Desinstalar
 

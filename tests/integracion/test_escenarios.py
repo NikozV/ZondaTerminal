@@ -453,6 +453,12 @@ def test_cmd_mac(tmp_path):
     correr("cmd_mac.py", tmp_path, tmp_path / "llego.bin")
 
 
+@pytest.mark.skipif(not EN_MAC, reason="son los botones de Mac")
+def test_ventana_mac(tmp_path):
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("ventana_mac.py", tmp_path)
+
+
 @pytest.mark.skipif(not EN_MAC, reason="es el trackpad de Mac")
 def test_scroll_mac(tmp_path):
     proyectos = []
