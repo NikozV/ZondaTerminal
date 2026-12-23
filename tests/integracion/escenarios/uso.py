@@ -1,5 +1,6 @@
-"""El uso del plan de Claude: arriba, la sesión de 5 horas de la cuenta del proyecto elegido; en el globo, cada
-período de cada cuenta. Anthropic es un servidor de mentira en esta misma PC: nunca se consulta tu cuenta."""
+"""El uso del plan de Claude y de Codex: arriba, la sesión de 5 horas de la cuenta del proyecto elegido; en el globo,
+cada período de cada cuenta. Anthropic es un servidor de mentira en esta misma PC: nunca se consulta tu cuenta. Lo de
+Codex sale de una conversación de mentira, en una carpeta temporal."""
 
 import json
 import os
@@ -80,7 +81,7 @@ def pasos(e):
     e.esperar(lambda: plan.datos.get(None, {}).get("ventanas"), "llega el uso de la cuenta de siempre")
     e.verificar(plan.boton.get_visible(), "se ve arriba")
     e.verificar(not app.costo.boton.get_visible() and app.costo.tapado, "en lugar de «Hoy US$»")
-    e.verificar(plan.etiqueta.get_text() == "57 %" and plan.titulo.get_text() == "Sesión", "dice «Sesión 57 %»")
+    e.verificar(plan.etiqueta.get_text() == "57 %" and plan.titulo.get_text().endswith("Sesión"), "dice «Sesión 57 %»")
     e.verificar(0.1 < (plan.medidor.pasado or 0) < 0.2, "la rayita: pasó poco más de media hora de 5 h", plan.medidor.pasado)
     ayuda = plan.boton.get_tooltip_text() or ""
     e.verificar("Sesión actual: 57 % usado." in ayuda and "Se reinicia" in ayuda, "al pasar el mouse, cuándo se reinicia", ayuda)
@@ -99,13 +100,33 @@ def pasos(e):
     e.bombear(0.2)
     e.verificar(plan.etiqueta.get_text() == "57 %", "y el otro, la de siempre")
 
+    e.seccion("Codex: lo que anotó en su última respuesta")
+    e.esperar(lambda: plan.datos.get(("codex", None)), "lee el uso de Codex de sus conversaciones")
+    e.verificar(plan.titulo.get_text() == "✳ Sesión", "con los dos agentes, arriba dice de cuál es", plan.titulo.get_text())
+    app.lista.select_row(proyecto("con-codex").fila)
+    e.bombear(0.2)
+    e.verificar(plan.etiqueta.get_text() == "9 %", "el proyecto de Codex muestra el de Codex", plan.etiqueta.get_text())
+    e.verificar(plan.titulo.get_text() == "◎ Sesión", "con el símbolo de Codex", plan.titulo.get_text())
+    e.verificar((plan.boton.get_tooltip_text() or "").startswith("Codex:"), "y lo dice al pasar el mouse")
+    proyecto("con-codex").elegir_agente("claude")
+    e.bombear(0.2)
+    e.verificar(plan.etiqueta.get_text() == "57 %", "si le cambias el agente, pasa al de Claude", plan.etiqueta.get_text())
+    proyecto("con-codex").elegir_agente("codex")
+    e.bombear(0.2)
+    e.verificar(plan.etiqueta.get_text() == "9 %", "y vuelve")
+    app.lista.select_row(proyecto("trabajo").fila)
+    e.bombear(0.2)
+
     e.seccion("El detalle")
     plan.boton.set_active(True)
     e.bombear(0.8)
     t = textos()
-    e.verificar("Claude Code · Max" in t and "Claude - Personal · Pro" in t, "las dos cuentas, con su plan", t)
-    e.verificar(t.count("Sesión actual") == 2 and "Esta semana · Opus" in t, "cada período", t)
-    e.verificar({"57 % usado", "23 % usado", "9 % usado", "12 % usado", "40 % usado"} <= set(t), "con lo usado", t)
+    e.verificar("Claude Code · Max" in t and "Claude - Personal · Pro" in t, "las dos cuentas de Claude, con su plan", t)
+    e.verificar("Codex · ChatGPT Plus" in t, "y la de Codex, con el suyo", t)
+    e.verificar("De tu último uso de Codex, hace 3 min" in t, "que dice de cuándo es el dato", t)
+    e.verificar(t.count("Sesión actual") == 3 and "Esta semana · Opus" in t, "cada período", t)
+    e.verificar({"57 % usado", "23 % usado", "9 % usado", "12 % usado", "40 % usado", "31 % usado"} <= set(t), "con lo usado", t)
+    e.verificar(any("/status" in x for x in t), "y de dónde sale el de Codex", t)
     e.verificar(any(x.startswith("Se reinicia el ") and "faltan 3 días" in x for x in t), "y cuándo se reinicia", t)
     e.verificar(any("rayita" in x for x in t), "explica la rayita")
     foto(app, "uso.png")

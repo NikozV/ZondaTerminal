@@ -555,8 +555,8 @@ class VentanaAjustes:
             "Uso",
             [
                 self._fila(
-                    "Mostrar arriba el uso de tu plan de Claude",
-                    "La barrita de la sesión, o lo que llevas hoy si usas una clave de API.",
+                    "Mostrar arriba el uso de tu plan",
+                    "La barrita de la sesión de Claude o de Codex, o lo que llevas hoy en Claude si usas una clave de API.",
                     self._interruptor("costo_hoy"),
                 )
             ],

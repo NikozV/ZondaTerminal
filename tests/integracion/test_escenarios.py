@@ -352,8 +352,23 @@ def test_uso_del_plan(tmp_path, monkeypatch):
     trabajo = login(tmp_path / "claude", "token-trabajo", "max")
     personal = login(tmp_path / "claude-personal", "token-personal", "pro")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(trabajo))
+    # Codex: lo que anotó en su última respuesta, en una carpeta de mentira (nunca tu ~/.codex)
+    codex = tmp_path / "codex"
+    dia = codex / "sessions" / datetime.now().strftime("%Y/%m/%d")
+    dia.mkdir(parents=True)
+    ahora = time.time()
+    limites = {
+        "limit_id": "codex",
+        "primary": {"used_percent": 9.0, "window_minutes": 300, "resets_at": int(ahora + 2 * 3600)},
+        "secondary": {"used_percent": 31.0, "window_minutes": 10080, "resets_at": int(ahora + 3 * 86400)},
+        "plan_type": "plus",
+    }
+    cuando = datetime.fromtimestamp(ahora - 180, UTC).isoformat().replace("+00:00", "Z")
+    linea = {"timestamp": cuando, "type": "event_msg", "payload": {"type": "token_count", "info": None, "rate_limits": limites}}
+    (dia / "rollout-2026-12-23T10-00-00-abc.jsonl").write_text(json.dumps(linea) + "\n")
+    monkeypatch.setenv("CODEX_HOME", str(codex))
     carpetas = []
-    for nombre in ("trabajo", "personal"):
+    for nombre in ("trabajo", "personal", "con-codex"):
         (tmp_path / nombre).mkdir()
         carpetas.append(str(tmp_path / nombre))
     configurar(
@@ -361,6 +376,7 @@ def test_uso_del_plan(tmp_path, monkeypatch):
         [
             {"nombre": "trabajo", "ruta": carpetas[0], "paneles": [""]},
             {"nombre": "personal", "ruta": carpetas[1], "paneles": [""], "agente": "claude", "cuenta": "personal"},
+            {"nombre": "con-codex", "ruta": carpetas[2], "paneles": [""], "agente": "codex"},
         ],
     )
     cuenta = {"id": "personal", "nombre": "Claude - Personal", "dir": str(personal)}

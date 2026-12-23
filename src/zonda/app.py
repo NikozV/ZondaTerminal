@@ -651,7 +651,7 @@ class Zonda(Gtk.Application):
             return
         p = fila.proyecto
         GLib.idle_add(self._fila_a_la_vista, fila)  # con Ctrl+AvPág o Alt+N quedaba elegido uno que no se veía
-        self.uso_plan.mostrar_cuenta(p.cuenta if p.agente == "claude" else None)
+        self.uso_plan.mostrar_cuenta(p.cuenta, p.agente)
         if self.notas.modo == "completo":
             self.notas.poner_modo("oculto")
         self.paginas.set_visible_child(p.pagina)
