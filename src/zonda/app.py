@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 import gi
 
-from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones
+from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones, unica
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -43,7 +43,7 @@ from zonda.config import (
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
-from zonda.plataforma import ES_MAC, teclas
+from zonda.plataforma import ES_MAC, teclas, traer_al_frente
 from zonda.sistema import entorno_interactivo, entorno_sin_preguntas, escribir_autoarranque, limpiar_entorno
 from zonda.textos import bonita, plural
 from zonda.ui import atajos
@@ -230,6 +230,8 @@ class Zonda(Gtk.Application):
             agregar_senal = GLib.unix_signal_add
         for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             agregar_senal(GLib.PRIORITY_HIGH, sig, self._senal)
+        if ES_MAC:
+            agregar_senal(GLib.PRIORITY_HIGH, unica.LLAMADA, self._abierta_de_nuevo)
         if os.environ.get("ZONDA_CAPTURA"):
             GLib.timeout_add_seconds(int(os.environ.get("ZONDA_CAPTURA_SEG", "8")), self._capturar)
 
@@ -1815,6 +1817,13 @@ class Zonda(Gtk.Application):
             return True
         self.salir()
         return False
+
+    def _abierta_de_nuevo(self, *_):
+        """En Mac, abriste Zonda otra vez: la segunda avisa y termina (unica.py), y esta viene al frente."""
+        self.win.deiconify()
+        self.win.present()
+        traer_al_frente()
+        return True
 
     def _senal(self, *_):
         self.salir()

@@ -23,6 +23,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - `Shift+Enter` en un agente baja de línea sin enviar, en su panel o si lo abriste a mano en una terminal. Antes enviaba, igual que `Enter`.
 
 ### Arreglos
+- En Mac, si abres Zonda y ya estaba abierta, viene al frente esa. Antes se abrían dos con los mismos proyectos, y una pisaba lo que guardaba la otra.
 
 - En Mac, los botones de cerrar, minimizar y maximizar están a la izquierda.
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.

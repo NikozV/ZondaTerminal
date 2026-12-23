@@ -151,23 +151,36 @@ _NS_CRITICO = 0  # NSCriticalRequest: el ícono salta hasta que vuelves a la app
 _pedido_dock = None
 
 
+def _appkit():
+    """(mandar, app): cómo hablarle a AppKit por el runtime de Objective-C, que ya está cargado, y la app de este proceso."""
+    objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+    clase, selector = objc.objc_getClass, objc.sel_registerName
+    clase.restype = selector.restype = ctypes.c_void_p
+    clase.argtypes = selector.argtypes = [ctypes.c_char_p]
+
+    def mandar(a, mensaje, devuelve, *argumentos):
+        enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
+        enviar.restype = devuelve
+        enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
+        return enviar(a, selector(mensaje), *argumentos)
+
+    return mandar, mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+
+
+def traer_al_frente():
+    """En Mac, Zonda delante de las demás apps. GTK solo ordena sus propias ventanas."""
+    try:
+        mandar, app = _appkit()
+        mandar(app, b"activateIgnoringOtherApps:", None, 1)
+    except (OSError, AttributeError):
+        log.warning("no pude traer Zonda al frente", exc_info=True)
+
+
 def mover_icono_dock(pide):
-    """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar). Se le pide a AppKit por
-    el runtime de Objective-C, que ya está cargado: GTK no tiene cómo."""
+    """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar): GTK no tiene cómo."""
     global _pedido_dock
     try:
-        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
-        clase, selector = objc.objc_getClass, objc.sel_registerName
-        clase.restype = selector.restype = ctypes.c_void_p
-        clase.argtypes = selector.argtypes = [ctypes.c_char_p]
-
-        def mandar(a, mensaje, devuelve, *argumentos):
-            enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
-            enviar.restype = devuelve
-            enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
-            return enviar(a, selector(mensaje), *argumentos)
-
-        app = mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+        mandar, app = _appkit()
         if _pedido_dock is not None:
             mandar(app, b"cancelUserAttentionRequest:", None, _pedido_dock)
             _pedido_dock = None
