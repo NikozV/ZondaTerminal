@@ -18,6 +18,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Arreglos
 
+- En Mac, los botones de cerrar, minimizar y maximizar están a la izquierda.
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
 
 ## 0.20.0 · 2026-12-22

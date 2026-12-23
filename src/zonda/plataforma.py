@@ -1,5 +1,5 @@
 """Lo que cambia entre Linux y Mac: ver los procesos de una terminal, los avisos del escritorio, abrir al iniciar
-sesión, la fuente de la terminal y cómo se escriben los atajos.
+sesión, la fuente de la terminal, los botones de las ventanas y cómo se escriben los atajos.
 
 En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
 - la carpeta de un proceso sale de libproc (lo mismo que usa psutil) y, si falla, de lsof;
@@ -25,6 +25,9 @@ ES_MAC = sys.platform == "darwin"
 # ~/.zprofile, que solo se lee así; sin eso no estarían ni git de Homebrew ni los agentes instalados con npm.
 BANDERA_SHELL = "-ilc" if ES_MAC else "-ic"  # para correr un comando con tu entorno
 SHELL_ABIERTA = ["-l"] if ES_MAC else []  # para dejar una terminal abierta
+# De qué lado van los botones de las ventanas (antes de los dos puntos, a la izquierda) y en qué orden. En Linux, None:
+# lo decide el escritorio de cada uno.
+BOTONES_VENTANA = "close,minimize,maximize:" if ES_MAC else None
 
 
 # --- procesos ---
