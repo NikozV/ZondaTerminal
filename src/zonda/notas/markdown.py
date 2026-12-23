@@ -18,6 +18,7 @@ from zonda.notas.texto import (
     PERMITIDAS,
     RE_DELIM,
     RE_EMBEBIDO_SOLO,
+    RE_ENLACE_MD,
     RE_HR,
     RE_ITEM,
     RE_TAG,
@@ -431,7 +432,7 @@ class Markdown:
             lambda m: guardar(self._imagen(plano(m.group(2), url=True), plano(m.group(1)))),
             s,
         )
-        s = re.sub(r"(?<!\])\[([^\[\]]+)\]\(\s*<?([^()<>\s]*(?:\([^()\s]*\)[^()<>\s]*)*)>?(?:\s+\"[^\"]*\")?\s*\)", enlace, s)
+        s = RE_ENLACE_MD.sub(enlace, s)
         s = re.sub(r"<(https?://[^>\s]+)>", lambda m: guardar(f'<a href="{_attr(m.group(1))}">{_esc(m.group(1))}</a>'), s)
         # Las etiquetas HTML antes que las direcciones sueltas: si no, la de <img src="https://…"> se volvía un enlace
         # dentro del atributo, y la imagen salía rota
@@ -480,26 +481,43 @@ class Markdown:
             partes.append(f' {clave}="{_attr(valor)}"')
         return f"<{nombre}{''.join(partes)}>"
 
-    def _wikilink(self, cuerpo):
-        cuerpo = cuerpo.replace("\\|", "|")
-        destino, _, alias = cuerpo.partition("|")
+    def _partes_wiki(self, cuerpo):
+        """[[nombre#ancla|alias]] → (nombre, ancla, alias, la nota a la que apunta o None, a dónde lleva)."""
+        destino, _, alias = cuerpo.replace("\\|", "|").partition("|")
         nombre, _, ancla = destino.partition("#")
         nombre, ancla, alias = nombre.strip(), ancla.strip(), alias.strip()
-        texto = alias or (f"{nombre} › {ancla.lstrip('^')}" if nombre and ancla else (ancla.lstrip("^") or nombre))
-        if not nombre:
-            if self.rel == self.tope.rel:
-                return f'<a class="wiki" href="#{_attr(_slug(ancla))}">{_esc(texto)}</a>'
-            rel = self.rel
-        else:
-            rel = self.b.i.resolver(nombre, self.rel)
-        if rel:
+        rel = self.b.i.resolver(nombre, self.rel) if nombre else self.rel
+        if not nombre and self.rel == self.tope.rel:
+            href = "#" + _slug(ancla)
+        elif rel:
             href = "orq:nota?" + urlencode({"r": rel, "a": ancla})
+        elif adjunto := self.b.i.adjunto(nombre, self.rel):
+            href = Path(self.b.raiz, adjunto).as_uri()
+        else:
+            href = "orq:crear?" + urlencode({"n": nombre, "desde": self.rel})
+        return nombre, ancla, alias, rel, href
+
+    def _wikilink(self, cuerpo):
+        nombre, ancla, alias, rel, href = self._partes_wiki(cuerpo)
+        texto = alias or (f"{nombre} › {ancla.lstrip('^')}" if nombre and ancla else (ancla.lstrip("^") or nombre))
+        if href.startswith("#"):
+            return f'<a class="wiki" href="{_attr(href)}">{_esc(texto)}</a>'
+        if rel:
             return f'<a class="wiki" href="{_attr(href)}" title="{_attr(rel[:-3])}">{_esc(texto)}</a>'
-        adjunto = self.b.i.adjunto(nombre, self.rel)
-        if adjunto:
-            return f'<a class="adjunto" href="{_attr(Path(self.b.raiz, adjunto).as_uri())}">{_esc(texto)}</a>'
-        href = "orq:crear?" + urlencode({"n": nombre, "desde": self.rel})
+        if href.startswith("file:"):
+            return f'<a class="adjunto" href="{_attr(href)}">{_esc(texto)}</a>'
         return f'<a class="wiki falta" href="{_attr(href)}" title="Todavía no existe: clic para crearla">{_esc(texto)}</a>'
+
+    def destino(self, tipo, valor):
+        """A dónde lleva un enlace escrito en la nota (lo que da enlace_en), para seguirlo desde el editor: lo mismo que
+        en la vista con formato. None si no lleva a ningún lado (por ejemplo, un javascript:)."""
+        if tipo == "wiki":
+            _nombre, ancla, _alias, _rel, href = self._partes_wiki(valor)
+        else:
+            ancla, href = unquote(valor.partition("#")[2]), self._href(valor)
+        if href == "#":
+            return None
+        return "orq:nota?" + urlencode({"r": self.rel, "a": ancla}) if href.startswith("#") else href
 
     def _incrustar(self, cuerpo, bloque=False):
         cuerpo = cuerpo.replace("\\|", "|")

@@ -333,6 +333,7 @@ Abajo de cada nota están las que la enlazan.
 - <kbd>Ctrl+N</kbd> crea una nota.
 - <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd> van atrás y adelante.
 - Al editar, escribe `[[` para enlazar otra nota.
+- Al editar, <kbd>Ctrl+clic</kbd> en un enlace lo abre, o <kbd>Alt+Enter</kbd> con el cursor encima.
 
 **Renombrar o mover una nota** (menú ⋮) arregla los enlaces que apuntan a ella.
 

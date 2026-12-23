@@ -6,7 +6,7 @@ import pytest
 from zonda.archivos import leer_texto
 from zonda.notas.boveda import Boveda
 from zonda.notas.markdown import Markdown, politica_nota
-from zonda.notas.texto import frontmatter, lineas_md, reescribir_enlaces, seccion
+from zonda.notas.texto import enlace_en, frontmatter, lineas_md, reescribir_enlaces, seccion
 
 
 @pytest.fixture
@@ -220,3 +220,42 @@ def test_el_html_con_direcciones_de_internet_no_sale_roto(tmp_path):
     assert atributos(md.inline('<a href="https://x.test">ir</a>')) == [("a", {"href": "https://x.test"})]
     assert md.inline("<b>https://x.test</b>") == '<b><a href="https://x.test">https://x.test</a></b>'
     assert "media-src file:" in politica_nota("n"), "los videos y audios del vault"
+
+
+@pytest.mark.parametrize(
+    ("linea", "en", "esperado"),
+    [
+        ("Ir a [[Plan]] ya", "Plan", ("wiki", "Plan")),
+        ("Ir a [[Plan]] ya", "[[", ("wiki", "Plan")),
+        ("Ir a [[Plan]] ya", " ya", None),
+        ("Ir a [[Plan]] ya", "Ir", None),
+        ("[[Plan#Título|el plan]]", "el plan", ("wiki", "Plan#Título|el plan")),
+        ("[[Uno]][[Dos]]", "Dos", ("wiki", "Dos")),
+        ("![[foto.png]]", "foto", ("wiki", "foto.png")),
+        ("un [texto](otra/nota.md#parte) más", "texto", ("md", "otra/nota.md#parte")),
+        ('un [texto](nota.md "título")', "título", ("md", "nota.md")),
+        ("ver https://example.com/a.", "example", ("md", "https://example.com/a")),
+        ("un `[[ejemplo]]` nomás", "ejemplo", None),
+        ("un [`código`](nota.md)", "código", ("md", "nota.md")),
+        ("- [ ] tarea (sin enlace)", "tarea", None),
+    ],
+)
+def test_el_enlace_que_hay_en_un_lugar(linea, en, esperado):
+    assert enlace_en(linea, linea.index(en)) == esperado
+
+
+def test_buscar_un_enlace_en_una_linea_enorme_no_traba():
+    empieza = time.perf_counter()
+    assert enlace_en("[" * 300_000 + "[[Plan]]" + "](" * 100_000, 300_003) == ("wiki", "Plan")
+    assert time.perf_counter() - empieza < 1
+
+
+def test_un_enlace_lleva_a_lo_mismo_desde_el_editor(boveda):
+    md = Markdown(boveda, "proyectos/alfa/alfa.md")
+    assert md.destino("wiki", "Plan#Objetivo|el plan") == "orq:nota?r=proyectos%2Falfa%2FPlan.md&a=Objetivo"
+    assert md.destino("wiki", "#^id") == "orq:nota?r=proyectos%2Falfa%2Falfa.md&a=%5Eid"
+    assert md.destino("md", "#una%20parte") == "orq:nota?r=proyectos%2Falfa%2Falfa.md&a=una+parte"
+    assert md.destino("wiki", "Todavía no") == "orq:crear?n=Todav%C3%ADa+no&desde=proyectos%2Falfa%2Falfa.md"
+    assert md.destino("wiki", "logo.png").startswith("file://")
+    assert md.destino("md", "https://example.com") == "https://example.com"
+    assert md.destino("md", "javascript:alert(1)") is None

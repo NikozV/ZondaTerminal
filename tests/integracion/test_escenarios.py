@@ -438,6 +438,13 @@ def test_notas(tmp_path):
     correr("notas.py", tmp_path, vault)
 
 
+def test_enlaces_editor(tmp_path):
+    vault = tmp_path / "vault"
+    shutil.copytree(DATOS / "vault", vault)
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}], notas={"vault": str(vault)})
+    correr("enlaces_editor.py", tmp_path, vault)
+
+
 @pytest.mark.skipif(not EN_MAC, reason="es el teclado de Mac")
 def test_cmd_mac(tmp_path):
     carpeta = tmp_path / "proyecto"

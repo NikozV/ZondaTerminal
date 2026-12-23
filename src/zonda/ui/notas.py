@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode
 
+import zonda.ui.atajos as atajos
 from zonda.agentes import nombre_agente
 from zonda.archivos import NoEsUtf8, es_utf8, escribir_texto, leer_texto
 from zonda.colores import MODO, TEMA, TEMAS, color_notas, tono, tono_css
@@ -28,6 +29,7 @@ from zonda.notas.texto import (
     _esc,
     _sangria,
     _slug,
+    enlace_en,
     momento,
     reescribir_enlaces,
     url_md,
@@ -48,6 +50,7 @@ class Notas:
         self.app = app
         self.boveda = None
         self.vault_guardado = None
+        self.mano_editor = False  # el puntero es una manito: está sobre un enlace con Ctrl (⌘) apretado
         self.rel = None  # archivo abierto (relativo al vault)
         self.disco = None  # (mtime, texto) de la nota tal como está en el disco
         self.editando = False
@@ -323,6 +326,10 @@ class Notas:
         buf.connect("insert-text", self._al_insertar)
         buf.connect("delete-range", self._al_borrar)
         self.texto.connect("key-press-event", self._tecla_editor)
+        self.texto.connect("button-press-event", self._clic_editor)
+        self.texto.connect("motion-notify-event", self._mouse_editor)
+        self.texto.set_has_tooltip(True)
+        self.texto.connect("query-tooltip", self._ayuda_editor)
         # Al escribir [[ aparece una lista de notas para enlazar
         self.pop_enlace = Gtk.Popover(relative_to=self.texto, modal=False, position=Gtk.PositionType.BOTTOM)
         self.lista_enlace = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE, can_focus=False)
@@ -686,17 +693,19 @@ class Notas:
         if not self.boveda or not rel:
             return
         ext = os.path.splitext(rel)[1].lower()
-        if ext != ".md" and ext not in EXT_IMAGEN:
+        if ext != ".md" and (ext not in EXT_IMAGEN or not WebKit2):  # sin WebKitGTK, las imágenes también van afuera
             if ext == ".canvas":
                 return self.abrir_en_obsidian(rel)
             uri = Path(self.boveda.ruta(rel)).as_uri()
             return self.app.abrir_enlace(uri) if desde_enlace else self.abrir_externo(uri)
         if rel == self.rel and not ancla and not resaltar and self.disco:
             return
+        if rel == self.rel and ancla and self.editando:
+            return self._ir_al_ancla(ancla)
         if not self.guardar_nota():
             return
         if self.rel and rel != self.rel:
-            self.posiciones[self.rel] = self.frac
+            self.posiciones[self.rel] = self._frac_editor() if self.editando else self.frac
             if historial:
                 self.historial.append(self.rel)
                 self.adelante.clear()
@@ -714,7 +723,10 @@ class Notas:
         if self.editando and self.es_nota():
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
-            GLib.timeout_add(60, self._llevar_editor, self.frac)
+            if ancla:
+                GLib.timeout_add(60, self._ir_al_ancla, ancla)
+            else:
+                GLib.timeout_add(60, self._llevar_editor, self.frac)
         else:
             self.editando = False
             self.render(ancla=ancla, frac=None if ancla else self.frac, resaltar=resaltar)
@@ -1078,6 +1090,21 @@ class Notas:
                 f"var e=document.getElementById({json.dumps(ident)});if(e)e.scrollIntoView();", -1, None, None, None, None, None
             )
 
+    def _ir_al_ancla(self, ancla):
+        """En el editor, a la parte de [[Nota#Título]] o [[Nota#^bloque]]."""
+        if ancla.startswith("^"):
+            buf = self.texto.get_buffer()
+            lineas = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True).split("\n")
+            marca = re.compile(r"(?:^|\s)" + re.escape(ancla) + r"\s*$")
+            linea = next((n for n, s in enumerate(lineas) if marca.search(s)), None)
+        else:
+            linea = next((n for _nivel, texto, _id, n in self._titulos() if _slug(texto) == _slug(ancla)), None)
+        if linea is None:
+            self._estado(f"no encuentro «{ancla.lstrip('^')}» en esta nota", aviso=True)
+        else:
+            self.ir_a_titulo(None, linea)
+        return False
+
     # --- buscar dentro de la nota ---
     def abrir_busqueda_nota(self):
         if not self.rel:
@@ -1183,8 +1210,7 @@ class Notas:
         else:
             if not self.guardar_nota():
                 return self._actualizar_cabecera()
-            adj = self.scroll_editor.get_vadjustment()
-            frac = adj.get_value() / max(1, adj.get_upper() - adj.get_page_size())
+            frac = self._frac_editor()
             self.editando = False
             self.pop_enlace.hide()
             self.frac = frac
@@ -1193,6 +1219,11 @@ class Notas:
                 self.web.grab_focus()
         self._actualizar_cabecera()
         self.app.sesion_cambiada()
+
+    def _frac_editor(self):
+        """Por qué parte de la nota va el editor, de 0 a 1."""
+        adj = self.scroll_editor.get_vadjustment()
+        return adj.get_value() / max(1, adj.get_upper() - adj.get_page_size())
 
     def _llevar_editor(self, frac):
         """Abre el editor más o menos en la misma parte que estabas leyendo."""
@@ -1426,6 +1457,11 @@ class Notas:
             if k == Gdk.KEY_Escape:
                 self.pop_enlace.hide()
                 return True
+        if mods == Gdk.ModifierType.MOD1_MASK and k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            it = buf.get_iter_at_mark(buf.get_insert())
+            if self._seguir_del_editor(it):
+                return True
+            return not it.starts_line() and it.backward_char() and self._seguir_del_editor(it)  # justo después del enlace
         kl = Gdk.keyval_to_lower(k)
         if mods == ctrl and kl == Gdk.KEY_z:
             self.deshacer()
@@ -1488,6 +1524,57 @@ class Notas:
             return ""
         a, b = buf.get_selection_bounds()
         return buf.get_text(a, b, True)
+
+    # Seguir los enlaces desde el editor, como en Obsidian: Ctrl+clic (⌘ en Mac), o Alt+Enter con el cursor encima
+    def _lugar(self, x, y, ventana=Gtk.TextWindowType.TEXT):
+        """El lugar del texto que está en ese punto, o None si ahí no hay nada escrito."""
+        hay, it = self.texto.get_iter_at_location(*self.texto.window_to_buffer_coords(ventana, int(x), int(y)))
+        return it if hay else None
+
+    def _enlace_del_editor(self, it):
+        buf = self.texto.get_buffer()
+        if not self.boveda or it.has_tag(buf.get_tag_table().lookup("bloque")):  # en un bloque de código es un ejemplo
+            return None
+        inicio, fin = it.copy(), it.copy()
+        inicio.set_line_offset(0)
+        if not fin.ends_line():
+            fin.forward_to_line_end()
+        return enlace_en(buf.get_text(inicio, fin, True), it.get_line_offset())
+
+    def _seguir_del_editor(self, it):
+        """Abre el enlace que hay en ese lugar. False si no hay ninguno."""
+        que = self._enlace_del_editor(it)
+        uri = Markdown(self.boveda, self.rel).destino(*que) if que else None
+        if not uri:
+            return False
+        if re.match(r"[a-z][a-z0-9+.-]*:", uri, re.I):
+            GLib.idle_add(lambda: self.seguir_enlace(uri) and False)
+        else:
+            self._estado(f"no encuentro «{unquote(uri)}»", aviso=True)
+        return True
+
+    def _clic_editor(self, _vista, ev):
+        if ev.type != Gdk.EventType.BUTTON_PRESS or ev.button != 1 or not atajos.solo_cmd(ev.state):
+            return False
+        it = self._lugar(ev.x, ev.y)
+        return bool(it) and self._seguir_del_editor(it)
+
+    def _mouse_editor(self, vista, ev):
+        """Con Ctrl (⌘) apretado, la manito sobre un enlace."""
+        it = self._lugar(ev.x, ev.y) if atajos.solo_cmd(ev.state) else None
+        mano = bool(it and self._enlace_del_editor(it))
+        if mano or self.mano_editor:
+            cursor = Gdk.Cursor.new_from_name(vista.get_display(), "pointer" if mano else "text")
+            vista.get_window(Gtk.TextWindowType.TEXT).set_cursor(cursor)
+        self.mano_editor = mano
+        return False
+
+    def _ayuda_editor(self, _vista, x, y, con_teclado, ayuda):
+        it = None if con_teclado else self._lugar(x, y, Gtk.TextWindowType.WIDGET)
+        if not it or not self._enlace_del_editor(it):
+            return False
+        ayuda.set_text(teclas("Ctrl+clic para abrir"))
+        return True
 
     # [[ para enlazar otra nota
     def _revisar_enlace(self):

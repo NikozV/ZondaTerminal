@@ -5,11 +5,16 @@ import time
 from html import escape as html_escape
 from urllib.parse import quote
 
+from zonda.textos import URL
+
 EXT_IMAGEN = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".avif"}
 EXT_VIDEO = {".mp4", ".webm", ".mov", ".ogv"}
 EXT_AUDIO = {".mp3", ".wav", ".ogg", ".m4a", ".flac", ".opus"}
 RE_WIKI = re.compile(r"!?\[\[([^\[\]]+?)\]\]")
 RE_MDLINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)>\s]+?\.md)(?:#[^)\s>]*)?>?\s*\)", re.I)
+RE_ENLACE_MD = re.compile(
+    r"(?<!\])\[([^\[\]]+)\]\(\s*<?([^()<>\s]*(?:\([^()\s]*\)[^()<>\s]*)*)>?(?:\s+\"[^\"]*\")?\s*\)"
+)  # [texto](dirección "título")
 RE_TAG = re.compile(r"(?:(?<=\s)|^)#([\w/-]*[^\W\d_][\w/-]*)", re.M)
 RE_CERCADO = re.compile(r"^ *(`{3,}|~{3,}).*?(?:^ *\1|\Z)", re.S | re.M)
 RE_CODIGO_LINEA = re.compile(r"`[^`\n]*`")
@@ -79,6 +84,19 @@ def fuera_de_codigo(texto, fn):
 
     resultado = fn(RE_CODIGO_TODO.sub(marcar, texto))
     return re.sub("(\\d+)", lambda m: guardado[int(m.group(1))], resultado)
+
+
+def enlace_en(linea, columna, cerca=2000):
+    """El enlace que hay en esa columna de la línea: ("wiki", lo de adentro de [[…]]), ("md", la dirección) o None. Los
+    que están adentro de `código` no cuentan. Se mira solo alrededor, por si la línea es enorme."""
+    desde = max(0, columna - cerca)
+    linea, columna = linea[desde : columna + cerca], columna - desde
+    for tipo, patron, grupo in (("wiki", RE_WIKI, 1), ("md", RE_ENLACE_MD, 2), ("md", re.compile(URL), 0)):
+        for m in patron.finditer(linea):
+            if m.start() <= columna < m.end():
+                en_codigo = any(c.start() <= m.start() < c.end() for c in RE_CODIGO_LINEA.finditer(linea))
+                return None if en_codigo else (tipo, m.group(grupo))
+    return None
 
 
 def reescribir_enlaces(texto, cambio):

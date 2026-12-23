@@ -56,7 +56,8 @@ propios datos (los proyectos se agregan de nuevo). La otra la puedes quitar como
 - [ ] Llegan los avisos del escritorio.
 - [ ] Cierra Zonda y ábrela de nuevo: vuelve como estaba.
 - [ ] ☰ → Ajustes → General → abrir al iniciar sesión: al volver a entrar a la cuenta, se abre sola.
-- [ ] El Vault: las notas se abren para editar (en Mac no hay vista con formato: falta WebKitGTK).
+- [ ] El Vault: las notas se abren para editar (en Mac no hay vista con formato: falta WebKitGTK). ⌘ + clic en un
+      `[[enlace]]` lo abre, y ⌘[ vuelve.
 
 Anota lo que no ande, o se vea raro, con una foto si se puede.
 
@@ -65,7 +66,8 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 - **Se ve como una app de Linux.** El menú va dentro de la ventana, no en la barra de arriba de macOS, y los botones de
   la ventana están a la derecha.
 - **En el Dock puede aparecer como «Python»** con el ícono de Python: es lo que corre por dentro.
-- **Las notas no se ven con formato.** WebKitGTK no existe para Mac; se pueden leer y editar como texto.
+- **Las notas no se ven con formato.** WebKitGTK no está en Homebrew para Mac; se pueden leer y editar como texto, y
+  seguir sus enlaces con ⌘ + clic. (MacPorts sí lo tiene, pero con Zonda no se probó.)
 
 ## Desinstalar
 

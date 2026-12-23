@@ -91,6 +91,7 @@ ATAJOS = (
             ("Ctrl+N", "Nota nueva"),
             ("Alt+← / Alt+→", "Atrás / adelante"),
             ("[[", "Enlazar otra nota"),
+            ("Ctrl+clic / Alt+Enter", "Al editar: seguir un enlace"),
         ),
     ),
     (
