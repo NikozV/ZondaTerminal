@@ -8,7 +8,6 @@ En la Zonda Beta lo nuevo no es una versión sino un commit de develop: la barra
 
 import logging
 import os
-import shutil
 import subprocess
 import threading
 
@@ -187,9 +186,8 @@ class Actualizaciones:
             detalle = "Hay agentes trabajando en: " + ", ".join(trabajando) + ". " + detalle
         if not self.app.confirmar(f"¿Reiniciar {NOMBRE}?", detalle, "Reiniciar", destructivo=bool(trabajando)):
             return
-        lanzador = shutil.which(actualizar.LANZADOR) or str(actualizar.HOME / ".local" / "bin" / actualizar.LANZADOR)
         subprocess.Popen(
-            actualizar.comando_reinicio(os.getpid(), lanzador),
+            actualizar.comando_reinicio(os.getpid(), actualizar.como_abrir()),
             start_new_session=True,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,

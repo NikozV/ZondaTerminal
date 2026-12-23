@@ -1,5 +1,6 @@
 """Actualizaciones: encontrar la versión más nueva entre los tags, bajarla e instalarla, y reiniciar."""
 
+import plistlib
 import subprocess
 import sys
 import time
@@ -86,7 +87,7 @@ def test_reiniciar_espera_a_que_se_cierre_y_vuelve_a_abrir(tmp_path):
     lanzador.write_text(f"#!/bin/sh\necho abierta > {marca}\n")
     lanzador.chmod(0o755)
     vieja = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.6)"])
-    subprocess.Popen(actualizar.comando_reinicio(vieja.pid, lanzador))
+    subprocess.Popen(actualizar.comando_reinicio(vieja.pid, [str(lanzador)]))
     time.sleep(0.3)
     assert not marca.exists()  # mientras la vieja sigue abierta, no se abre otra
     vieja.wait()
@@ -94,6 +95,43 @@ def test_reiniciar_espera_a_que_se_cierre_y_vuelve_a_abrir(tmp_path):
     while time.time() < fin and not marca.exists():
         time.sleep(0.05)
     assert marca.read_text().strip() == "abierta"
+
+
+def test_en_mac_se_abre_la_app_y_en_linux_el_comando(monkeypatch, tmp_path):
+    monkeypatch.delenv("ZONDA_DIR", raising=False)
+    monkeypatch.setattr(actualizar, "HOME", tmp_path)
+    monkeypatch.setattr(actualizar.shutil, "which", lambda _comando: None)
+    comando = [str(tmp_path / ".local/bin" / actualizar.LANZADOR)]
+    monkeypatch.setattr(actualizar, "ES_MAC", True)
+    assert actualizar.como_abrir() == comando  # sin la app en Aplicaciones
+    app = tmp_path / "Applications" / f"{actualizar.NOMBRE}.app"
+    app.mkdir(parents=True)
+    assert actualizar.como_abrir() == ["open", "-n", str(app)]
+    monkeypatch.setenv("ZONDA_DIR", str(tmp_path / "otros datos"))
+    assert actualizar.como_abrir() == comando  # la app no recibiría esa carpeta
+    monkeypatch.delenv("ZONDA_DIR")
+    monkeypatch.setattr(actualizar, "ES_MAC", False)
+    assert actualizar.como_abrir() == comando
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="es cómo se abre una app de Mac")
+def test_reiniciar_abre_una_app_de_mac(tmp_path):
+    marca, app = tmp_path / "abierta", tmp_path / "con espacios" / "Prueba.app"
+    (app / "Contents/MacOS").mkdir(parents=True)
+    programa = app / "Contents/MacOS/prueba"
+    programa.write_text(f"#!/bin/sh\necho abierta > '{marca}'\n")
+    programa.chmod(0o755)
+    datos = {"CFBundleExecutable": "prueba", "CFBundleIdentifier": "ar.zonda.prueba", "CFBundlePackageType": "APPL"}
+    (app / "Contents/Info.plist").write_bytes(plistlib.dumps(datos | {"LSUIElement": True}))  # sin aparecer en el Dock
+    vieja = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.6)"])
+    subprocess.Popen(actualizar.comando_reinicio(vieja.pid, ["open", "-n", str(app)]))
+    time.sleep(0.3)
+    assert not marca.exists()
+    vieja.wait()
+    fin = time.time() + 15
+    while time.time() < fin and not marca.exists():
+        time.sleep(0.05)
+    assert marca.exists()
 
 
 def test_en_las_pruebas_no_se_consulta_github(monkeypatch):

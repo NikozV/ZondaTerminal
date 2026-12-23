@@ -29,6 +29,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - En Mac, la carpeta de notas del Vault y la imagen de una sesión se eligen con el diálogo del Finder, igual que la carpeta de un proyecto.
 - Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
 
+- En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
+
 ## 0.20.0 · 2026-12-22
 
 ### Nuevo

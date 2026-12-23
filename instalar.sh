@@ -124,7 +124,9 @@ if [[ -n "$ES_MAC" ]]; then
 </dict>
 </plist>
 PLIST
-  # El ícono: del SVG a .icns, si están rsvg-convert (librsvg) e iconutil (viene con macOS)
+  # El ícono: del SVG a .icns, si están rsvg-convert (librsvg) e iconutil (viene con macOS). Al actualizarse, una Zonda
+  # abierta desde el Dock o Spotlight corre esto sin las carpetas de Homebrew y MacPorts en el PATH.
+  PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/opt/local/bin"
   if command -v rsvg-convert >/dev/null && command -v iconutil >/dev/null; then
     {
       SET="$(mktemp -d)/zonda.iconset"
@@ -135,6 +137,8 @@ PLIST
       done
       iconutil -c icns "$SET" -o "$APP/Contents/Resources/zonda.icns"
     } || echo "(no se pudo armar el ícono: la app anda igual)"
+  else
+    echo "(falta rsvg-convert, de librsvg: la app queda sin su ícono, pero anda igual)"
   fi
   touch "$APP"
   # Con llaves: el bash de macOS (3.2) toma la » como parte del nombre de la variable
