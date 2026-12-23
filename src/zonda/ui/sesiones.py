@@ -10,6 +10,7 @@ from zonda.archivos import escribir_bytes
 from zonda.colores import COLORES_PROYECTO, tono
 from zonda.plataforma import teclas
 from zonda.textos import plural
+from zonda.ui.elegir import elegir_imagen
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo
 from zonda.ui.tema import pintar
 
@@ -338,18 +339,9 @@ class ElegirApariencia:
             self.error.set_text("No se pudo abrir esa imagen.")
 
     def elegir_imagen(self):
-        d = Gtk.FileChooserDialog(title="Elegir una imagen para la sesión", transient_for=self.ventana, modal=True)
-        d.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Elegir", Gtk.ResponseType.ACCEPT)
-        filtro = Gtk.FileFilter()
-        filtro.set_name("Imágenes")
-        filtro.add_pixbuf_formats()
-        d.add_filter(filtro)
         fotos = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
-        if fotos:
-            d.set_current_folder(fotos)
-        if d.run() == Gtk.ResponseType.ACCEPT and d.get_filename():
-            self.cargar(d.get_filename())
-        d.destroy()
+        if ruta := elegir_imagen("Elegir una imagen para la sesión", self.ventana, fotos):
+            self.cargar(ruta)
 
     def _pintar(self):
         for hexa, boton in self.muestras.items():

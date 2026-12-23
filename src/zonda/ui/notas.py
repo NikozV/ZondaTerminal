@@ -34,6 +34,7 @@ from zonda.notas.texto import (
 )
 from zonda.plataforma import teclas
 from zonda.textos import URL, bonita, plural
+from zonda.ui.elegir import elegir_carpeta
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, WebKit2, primario
 from zonda.ui.iconos import icono_archivo, icono_material, imagen_archivo
 from zonda.ui.tema import etiqueta_color, pintar, tematizar
@@ -476,15 +477,8 @@ class Notas:
         self.app.sesion_cambiada()
 
     def elegir_vault(self):
-        d = Gtk.FileChooserDialog(
-            title="La carpeta de tus notas", transient_for=self.app.win, action=Gtk.FileChooserAction.SELECT_FOLDER
-        )
-        d.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Usar esta carpeta", Gtk.ResponseType.OK)
-        if self.boveda:
-            d.set_current_folder(self.boveda.raiz)
-        if d.run() == Gtk.ResponseType.OK and d.get_filename():
-            self.usar_vault(d.get_filename())
-        d.destroy()
+        if ruta := elegir_carpeta("La carpeta de tus notas", self.app.win, self.boveda and self.boveda.raiz):
+            self.usar_vault(ruta)
 
     def escanear(self):
         if self.escaneando or not self.boveda:

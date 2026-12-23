@@ -440,6 +440,15 @@ def test_scroll_mac(tmp_path):
     correr("scroll_mac.py", tmp_path, tmp_path / "llego.bin")
 
 
+@pytest.mark.skipif(not EN_MAC, reason="es el diálogo del Finder")
+def test_dialogos_mac(tmp_path):
+    vault, otra = tmp_path / "vault", tmp_path / "otra"
+    shutil.copytree(DATOS / "vault", vault)
+    shutil.copytree(DATOS / "vault", otra)
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}], notas={"vault": str(vault)})
+    correr("dialogos_mac.py", tmp_path, vault, otra)
+
+
 @pytest.mark.skipif(not EN_MAC, reason="son los atajos de Mac")
 def test_atajos_mac(tmp_path):
     vault = tmp_path / "vault"
