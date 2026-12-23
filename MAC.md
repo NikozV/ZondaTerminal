@@ -31,14 +31,21 @@ Escritorio `zonda-mac-informe.tar.gz`. **Mándalo de vuelta**: con eso se ve qu�
 
 ## 4. Probarla a mano
 
-Para usarla de verdad:
+Para usarla de verdad, instala la Beta:
 
 ```bash
-./instalar.sh
+./instalar.sh --beta
 ```
 
-Deja **Zonda** en tus Aplicaciones (y en Spotlight), y el comando `zonda`. Ábrela, agrega un proyecto y
-fíjate en esto:
+Deja **Zonda Beta** en tus Aplicaciones (y en Spotlight), y el comando `zonda-beta`. Se actualiza sola: cada arreglo
+nuevo que llega a `develop` te aparece en una barra arriba de la ventana, para instalarlo (o búscalo en ☰ → Buscar
+actualizaciones). Mientras Zonda esté en prueba en Mac, es la que conviene: la estable recibe los arreglos recién con
+cada versión.
+
+Si ya la habías instalado sin `--beta`, esa es la estable, «Zonda». La Beta se instala al lado sin tocarla, con sus
+propios datos (los proyectos se agregan de nuevo). La otra la puedes quitar como dice [Desinstalar](#desinstalar).
+
+Ábrela, agrega un proyecto y fíjate en esto:
 
 - [ ] Se abre la ventana y las terminales andan (`ls`, `git status`, `vim`, `htop`).
 - [ ] **Acentos y ñ**: escribe `canción`, `año`, `¿qué?` en una terminal, también si tu teclado los hace con Option.
@@ -63,10 +70,19 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 
 ## Desinstalar
 
+La Beta:
+
+```bash
+rm -rf ~/.local/share/zonda-beta ~/.local/bin/zonda-beta "$HOME/Applications/Zonda Beta.app" \
+  ~/Library/LaunchAgents/ar.zonda.Terminal.Beta.plist ~/.config/zonda-beta
+```
+
+La estable (si la instalaste sin `--beta`):
+
 ```bash
 rm -rf ~/.local/share/zonda ~/.local/bin/zonda ~/.local/bin/zt "$HOME/Applications/Zonda.app" \
   ~/Library/LaunchAgents/ar.zonda.Terminal.plist ~/.config/zonda
 ```
 
-(La última carpeta son los datos de Zonda: tus proyectos en Zonda y sus sesiones. Bórrala solo si ya no la vas a
+(La última carpeta de cada una son sus datos: tus proyectos en Zonda y sus sesiones. Bórrala solo si ya no la vas a
 usar.)
