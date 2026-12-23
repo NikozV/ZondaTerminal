@@ -1461,9 +1461,9 @@ class Proyecto:
         titulo = f"{self.clave} · {self.app.sesion_de(self)}" if len(self.app.sesiones) > 1 else self.clave
         if panel.estado == "listo" and anterior == "trabajando":
             self.no_visto = True
-            avisar(titulo, f"{nombre} terminó y te espera", grupo=self.clave)
+            avisar(titulo, f"{nombre} terminó y te espera", grupo=self.clave, proyecto=self.clave)
         elif panel.estado == "atencion":
-            avisar(titulo, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave)
+            avisar(titulo, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave, proyecto=self.clave)
         self.refrescar_fila()
         self.app.barra_sesiones.actualizar()
 

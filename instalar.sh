@@ -140,6 +140,37 @@ PLIST
   else
     echo "(falta rsvg-convert, de librsvg: la app queda sin su ícono, pero anda igual)"
   fi
+  # Quien manda los avisos: una app chica adentro de esta, para que salgan con el nombre y el ícono de Zonda y al tocarlos
+  # la abran (src/zonda/mac/avisos.m). Se compila acá con las herramientas de Apple, que Homebrew y MacPorts ya piden. Se
+  # mira antes con xcode-select: si no están, llamar a clang abre un cartel de macOS para instalarlas.
+  AVISOS="$APP/Contents/Helpers/$NOMBRE.app"
+  armar_avisos() {
+    mkdir -p "$AVISOS/Contents/MacOS" "$AVISOS/Contents/Resources" &&
+      /usr/bin/clang -fobjc-arc -Os -mmacosx-version-min=11.0 -framework AppKit -framework UserNotifications \
+        "$ORIGEN/src/zonda/mac/avisos.m" -o "$AVISOS/Contents/MacOS/avisos" &&
+      cat > "$AVISOS/Contents/Info.plist" <<PLIST &&
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>$NOMBRE</string>
+  <key>CFBundleDisplayName</key><string>$NOMBRE</string>
+  <key>CFBundleIdentifier</key><string>$ID.Avisos</string>
+  <key>CFBundleExecutable</key><string>avisos</string>
+  <key>CFBundleIconFile</key><string>zonda</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+      { [[ ! -f "$APP/Contents/Resources/zonda.icns" ]] || cp "$APP/Contents/Resources/zonda.icns" "$AVISOS/Contents/Resources/"; } &&
+      /usr/bin/codesign --force --sign - "$AVISOS" 2>/dev/null
+  }
+  if ! xcode-select -p >/dev/null 2>&1 || ! armar_avisos; then
+    rm -rf "$APP/Contents/Helpers"
+    echo "(no se pudo armar la app de los avisos: llegan igual, pero con el ícono del Editor de Scripts)"
+  fi
   touch "$APP"
   # Con llaves: el bash de macOS (3.2) toma la » como parte del nombre de la variable
   echo "Listo: abre «${NOMBRE}» desde tus Aplicaciones (o con Spotlight), o ejecuta: zonda$SUFIJO"

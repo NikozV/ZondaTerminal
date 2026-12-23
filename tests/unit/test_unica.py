@@ -9,7 +9,8 @@ import time
 import pytest
 
 from conftest import REPO
-from zonda import unica
+from zonda import cli, config, unica
+from zonda import plataforma as cli_plataforma
 
 # Una «Zonda» que toma el candado, abre un programa que la sobrevive (como un ssh-agent) y anota cuando la llaman
 ZONDA = """
@@ -27,6 +28,7 @@ while True:
 @pytest.fixture
 def abrir(tmp_path, monkeypatch):
     monkeypatch.setattr(unica, "CANDADO", tmp_path / "abierta.lock")
+    monkeypatch.setattr(unica, "PEDIDO", tmp_path / "ir-a")
     monkeypatch.setitem(unica._ESTADO, "candado", None)
     de_antes = signal.getsignal(unica.LLAMADA)
     abiertas, hijos = [], []
@@ -80,3 +82,15 @@ def test_si_no_hay_a_quien_llamar_lo_dice(abrir):
 def test_si_no_se_puede_poner_el_candado_zonda_abre_igual(abrir, monkeypatch, tmp_path):
     monkeypatch.setattr(unica, "CANDADO", tmp_path / "no existe" / "abierta.lock")
     assert unica.tomar()
+
+
+def test_al_tocar_un_aviso_le_dice_a_la_primera_a_que_proyecto_ir(abrir, monkeypatch):
+    monkeypatch.setattr(cli_plataforma, "ES_MAC", True)
+    monkeypatch.setattr(config, "SCRIPT", config.SCRIPT)  # main() lo cambia: que vuelva al de antes
+    primera = abrir()
+    assert cli.main([str(REPO / "bin" / "zonda"), "--ir-a", "tienda/tarea 1"]) == 0
+    assert primera.stdout.readline() == "me llamaron\n"
+    assert unica.pedido() == "tienda/tarea 1"
+    assert unica.pedido() is None  # una sola vez
+    assert cli.main([str(REPO / "bin" / "zonda")]) == 0  # abrirla a mano no lleva a ningún proyecto
+    assert unica.pedido() is None

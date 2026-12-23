@@ -129,6 +129,7 @@ src/zonda/
   mudanza.py          la mudanza desde Orquesta, el nombre anterior
   config.py           rutas y JSON
   sistema.py          el entorno de tus terminales, procesos de cada panel, avisos del escritorio
+  avisos_mac.py       los avisos en Mac: los manda una app aparte (mac/avisos.m), que compila instalar.sh
   dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
   sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan

@@ -57,6 +57,7 @@ from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.orden import OrdenConMouse
 from zonda.ui.panel import rematar_al_salir
+from zonda.ui.permiso_avisos import PermisoAvisos
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
 from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
@@ -216,6 +217,7 @@ class Zonda(Gtk.Application):
         GLib.timeout_add(1000, self._cada_segundo)
         GLib.timeout_add_seconds(3, self._autoguardar)
         self.actualizaciones.empezar()
+        self.permiso_avisos.empezar()
         self.uso_plan.empezar()  # antes que la cifra de hoy: si hay un plan, la tapa
         self.costo.empezar()
         # Si se actualizó, qué cambió: un momento después, con la ventana ya armada
@@ -232,6 +234,7 @@ class Zonda(Gtk.Application):
             agregar_senal(GLib.PRIORITY_HIGH, sig, self._senal)
         if ES_MAC:
             agregar_senal(GLib.PRIORITY_HIGH, unica.LLAMADA, self._abierta_de_nuevo)
+            self._ir_al_pedido()  # la abriste tocando el aviso de un proyecto
         if os.environ.get("ZONDA_CAPTURA"):
             GLib.timeout_add_seconds(int(os.environ.get("ZONDA_CAPTURA_SEG", "8")), self._capturar)
 
@@ -377,8 +380,10 @@ class Zonda(Gtk.Application):
         self.division.set_position(max(190, ventana.get("barra", 240)))
         # Arriba de todo, el aviso de versión nueva (oculto hasta que haya una)
         self.actualizaciones = Actualizaciones(self)
+        self.permiso_avisos = PermisoAvisos(self)  # en Mac, para que los avisos salgan como de Zonda
         todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         todo.pack_start(self.actualizaciones.barra, False, False, 0)
+        todo.pack_start(self.permiso_avisos.barra, False, False, 0)
         # ☰ → Ajustes: los proyectos en una tira arriba y una barra de íconos a la izquierda (ocultas si no)
         self.arriba = ProyectosArriba(self)
         todo.pack_start(self.arriba.tira, False, False, 0)
@@ -1829,7 +1834,15 @@ class Zonda(Gtk.Application):
         self.win.deiconify()
         self.win.present()
         traer_al_frente()
+        self._ir_al_pedido()
         return True
+
+    def _ir_al_pedido(self):
+        """Si se abrió tocando el aviso de un proyecto, va a ese. Si ya no está, se queda donde estabas."""
+        clave = unica.pedido()
+        p = next((p for p in self.todos() if p.clave == clave), None)
+        if p:
+            self.ir_a(p)
 
     def _senal(self, *_):
         self.salir()

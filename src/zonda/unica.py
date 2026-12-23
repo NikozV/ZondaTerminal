@@ -3,7 +3,9 @@
 En Linux lo hace GTK por D-Bus: si abres Zonda de nuevo, trae al frente la que ya estaba. En Mac no hay D-Bus, y quedaban
 dos con los mismos proyectos y las mismas conversaciones, cada una guardando encima de la otra. Acá la primera se queda con
 un candado en la carpeta de datos y anota ahí su número de proceso; la segunda la llama con una señal (SIGUSR1) y termina
-antes de cargar GTK. El candado lo suelta el sistema cuando Zonda termina, también si se cerró de golpe."""
+antes de cargar GTK. El candado lo suelta el sistema cuando Zonda termina, también si se cerró de golpe.
+
+Si la abriste tocando el aviso de un proyecto, la segunda antes deja anotado cuál (pedir) y la primera va a ese."""
 
 import fcntl
 import logging
@@ -11,11 +13,13 @@ import os
 import signal
 import time
 
+from zonda.archivos import escribir_texto
 from zonda.config import DIR
 
 log = logging.getLogger(__name__)
 
 CANDADO = DIR / "abierta.lock"
+PEDIDO = DIR / "ir-a"  # a qué proyecto ir: lo deja la que se abre al tocar un aviso y lo lee la que ya estaba
 LLAMADA = signal.SIGUSR1
 _ESTADO = {"candado": None}  # el archivo queda abierto mientras Zonda viva: si se cierra, se suelta
 
@@ -56,3 +60,21 @@ def llamar(tope=2):
             if time.monotonic() > fin:
                 return False
             time.sleep(0.05)
+
+
+def pedir(clave):
+    """Anota a qué proyecto hay que ir, para la que ya está abierta o para esta misma si es la primera."""
+    try:
+        escribir_texto(PEDIDO, clave, privado=True)
+    except OSError:
+        log.warning("no pude anotar a qué proyecto ir", exc_info=True)
+
+
+def pedido():
+    """La clave del proyecto al que hay que ir, o None. Se lee una sola vez."""
+    try:
+        clave = PEDIDO.read_text(encoding="utf-8")
+        PEDIDO.unlink()
+    except (OSError, ValueError):
+        return None
+    return clave or None

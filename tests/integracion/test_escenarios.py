@@ -234,6 +234,12 @@ def test_una_sola_mac(tmp_path):
     correr("una_sola_mac.py", tmp_path)
 
 
+def test_avisos_mac(tmp_path):
+    otra = {"nombre": "dos", "ruta": str(tmp_path), "paneles": [""], "sesion": "Otra"}
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}, otra])
+    correr("avisos_mac.py", tmp_path)
+
+
 def test_actualizaciones(tmp_path, monkeypatch):
     remoto = RepoDePrueba(tmp_path / "zonda-remoto")  # el «GitHub» de la prueba
     remoto.escribir("instalar.sh", 'echo "instalada $(cat src/zonda/__init__.py)" > "$MARCA"\n')

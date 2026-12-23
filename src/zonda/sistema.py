@@ -1,6 +1,5 @@
 """El entorno de tus terminales, los procesos de cada panel y los avisos del escritorio."""
 
-import contextlib
 import functools
 import os
 import shutil
@@ -9,8 +8,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from zonda import ID_APP, NOMBRE, config, fiestas
-from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_aviso, comando_de, contenido_autoarranque, mover_icono_dock
+from zonda import ID_APP, NOMBRE, avisos_mac, config, fiestas
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_de, contenido_autoarranque, mover_icono_dock
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
 MARCA_PATH = "__ZONDA_PATH__"  # antes del PATH, para encontrarlo entre lo que imprima tu .bashrc
@@ -59,7 +58,7 @@ def recortar(texto, tope=TOPE_AVISO):
     return texto if len(texto) <= tope else texto[: tope - 1].rstrip() + "…"
 
 
-def avisar(titulo, texto, grupo=None, sonido=None):
+def avisar(titulo, texto, grupo=None, sonido=None, proyecto=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
     encuentras uno por proyecto, no una pila.
 
@@ -71,6 +70,8 @@ def avisar(titulo, texto, grupo=None, sonido=None):
     en la lista y calla su sonido, y un recordatorio es como una alarma, la pusiste tú. El escritorio lo toca solo si no
     hay con qué.
 
+    Con `proyecto` (su clave), al tocarlo en Mac se abre Zonda en ese proyecto.
+
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
     titulo, texto = recortar(titulo, 80), recortar(texto)
@@ -80,11 +81,10 @@ def avisar(titulo, texto, grupo=None, sonido=None):
             with open(destino, "a", encoding="utf-8") as f:
                 f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
         return
-    if ES_MAC:  # sin D-Bus: lo muestra osascript
+    if ES_MAC:  # sin D-Bus: los manda una app aparte
         if sonido:
             tocar(sonido)
-        with contextlib.suppress(OSError):
-            subprocess.Popen(comando_aviso(titulo, texto), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        avisos_mac.mandar(titulo, texto, grupo, proyecto)
         return
     try:
         bus = _bus_de_sesion()

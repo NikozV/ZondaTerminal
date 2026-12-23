@@ -13,6 +13,7 @@ import zonda
 
 REPO = Path(__file__).resolve().parents[2]
 RSVG = shutil.which("rsvg-convert", path="/opt/homebrew/bin:/usr/local/bin:/opt/local/bin")
+COMPILA = sys.platform == "darwin" and subprocess.run(["xcode-select", "-p"], capture_output=True).returncode == 0
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="es el instalador de Mac")
 
 
@@ -58,6 +59,27 @@ def test_al_actualizarse_la_app_conserva_su_icono(instalar):
     casa, salida = instalar("--beta", PATH="/usr/bin:/bin:/usr/sbin:/sbin")
     icono = casa / "Applications/Zonda Beta.app/Contents/Resources/zonda.icns"
     assert icono.read_bytes()[:4] == b"icns", salida
+
+
+@pytest.mark.skipif(not COMPILA, reason="faltan las herramientas de Apple para compilar")
+def test_arma_la_app_que_manda_los_avisos(instalar):
+    """No se corre: macOS anotaría una app con el identificador de la de verdad en una carpeta de prueba."""
+    casa, salida = instalar("--beta", PATH="/usr/bin:/bin:/usr/sbin:/sbin")
+    avisos = casa / "Applications/Zonda Beta.app/Contents/Helpers/Zonda Beta.app"
+    datos = plistlib.loads((avisos / "Contents/Info.plist").read_bytes())
+    assert (datos["CFBundleName"], datos["CFBundleIdentifier"]) == ("Zonda Beta", "ar.zonda.Terminal.Beta.Avisos"), salida
+    assert os.access(avisos / "Contents/MacOS/avisos", os.X_OK)
+    subprocess.run(["codesign", "--verify", "--strict", str(avisos)], check=True)  # sin firma, macOS no la deja avisar
+
+
+def test_sin_con_que_compilar_se_instala_igual(instalar, tmp_path):
+    falsos = tmp_path / "falsos"
+    falsos.mkdir()
+    (falsos / "xcode-select").write_text("#!/bin/sh\nexit 2\n")
+    (falsos / "xcode-select").chmod(0o755)
+    casa, salida = instalar(PATH=f"{falsos}:{os.environ['PATH']}")
+    assert "no se pudo armar la app de los avisos" in salida and "Listo" in salida
+    assert not (casa / "Applications/Zonda.app/Contents/Helpers").exists()
 
 
 def test_la_beta_convive_con_la_estable(instalar):
