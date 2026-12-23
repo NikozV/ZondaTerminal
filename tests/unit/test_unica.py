@@ -1,0 +1,82 @@
+"""Una sola Zonda por carpeta de datos (en Mac): el candado y la llamada a la que ya está abierta."""
+
+import os
+import signal
+import subprocess
+import sys
+import time
+
+import pytest
+
+from conftest import REPO
+from zonda import unica
+
+# Una «Zonda» que toma el candado, abre un programa que la sobrevive (como un ssh-agent) y anota cuando la llaman
+ZONDA = """
+import signal, subprocess, sys, time
+from zonda import unica
+print(unica.tomar(), flush=True)
+hijo = subprocess.Popen(["sleep", "20"], start_new_session=True, close_fds=False)
+print(hijo.pid, flush=True)
+signal.signal(unica.LLAMADA, lambda *_: print("me llamaron", flush=True))
+while True:
+    time.sleep(0.05)
+"""
+
+
+@pytest.fixture
+def abrir(tmp_path, monkeypatch):
+    monkeypatch.setattr(unica, "CANDADO", tmp_path / "abierta.lock")
+    monkeypatch.setitem(unica._ESTADO, "candado", None)
+    de_antes = signal.getsignal(unica.LLAMADA)
+    abiertas, hijos = [], []
+
+    def nueva():
+        entorno = os.environ | {"ZONDA_DIR": str(tmp_path), "PYTHONPATH": str(REPO / "src")}
+        p = subprocess.Popen([sys.executable, "-c", ZONDA], env=entorno, stdout=subprocess.PIPE, text=True)
+        abiertas.append(p)
+        assert p.stdout.readline() == "True\n"
+        hijos.append(int(p.stdout.readline()))
+        return p
+
+    yield nueva
+    for p in abiertas:
+        p.kill()
+        p.wait()
+        p.stdout.close()
+    for pid in hijos:
+        os.kill(pid, signal.SIGKILL)
+    if unica._ESTADO["candado"]:
+        unica._ESTADO["candado"].close()
+    signal.signal(unica.LLAMADA, de_antes)
+
+
+def test_la_segunda_no_abre_y_llama_a_la_primera(abrir):
+    primera = abrir()
+    assert not unica.tomar()
+    assert unica.llamar()
+    assert primera.stdout.readline() == "me llamaron\n"
+    assert primera.poll() is None  # la señal no la termina
+
+
+def test_si_la_primera_muere_de_golpe_se_puede_volver_a_abrir(abrir):
+    primera = abrir()  # y deja un programa suyo corriendo, que no se queda con el candado
+    primera.kill()
+    primera.wait()
+    assert unica.tomar()
+    assert unica.CANDADO.read_text() == str(os.getpid())
+
+
+def test_mientras_arranca_la_llamada_no_la_termina(abrir):
+    assert unica.tomar()
+    os.kill(os.getpid(), unica.LLAMADA)
+    time.sleep(0.05)
+
+
+def test_si_no_hay_a_quien_llamar_lo_dice(abrir):
+    assert not unica.llamar(tope=0.1)
+
+
+def test_si_no_se_puede_poner_el_candado_zonda_abre_igual(abrir, monkeypatch, tmp_path):
+    monkeypatch.setattr(unica, "CANDADO", tmp_path / "no existe" / "abierta.lock")
+    assert unica.tomar()

@@ -18,6 +18,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Un descanso**: si llevas horas con el código, toca el ícono en «Acerca de Zonda». Hay algo para despejarte un rato.
 
 ### Arreglos
+- En Mac, si abres Zonda y ya estaba abierta, viene al frente esa. Antes se abrían dos con los mismos proyectos, y una pisaba lo que guardaba la otra.
 
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
 

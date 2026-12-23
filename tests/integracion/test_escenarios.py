@@ -228,6 +228,12 @@ def test_comandos(tmp_path):
     correr("comandos.py", tmp_path)
 
 
+@pytest.mark.skipif(not EN_MAC, reason="en Linux lo hace GTK, por D-Bus")
+def test_una_sola_mac(tmp_path):
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("una_sola_mac.py", tmp_path)
+
+
 def test_actualizaciones(tmp_path, monkeypatch):
     remoto = RepoDePrueba(tmp_path / "zonda-remoto")  # el «GitHub» de la prueba
     remoto.escribir("instalar.sh", 'echo "instalada $(cat src/zonda/__init__.py)" > "$MARCA"\n')

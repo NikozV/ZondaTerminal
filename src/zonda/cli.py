@@ -28,6 +28,15 @@ def main(argv=None):
             "Zonda es la nueva versión de Orquesta. Ciérrala (tus proyectos quedan guardados) y vuelve a abrir "
             "Zonda: ahí se pasan tus proyectos, sesiones y conversaciones.",
         )
+    from zonda.plataforma import ES_MAC
+
+    if ES_MAC:
+        from zonda import NOMBRE, unica
+
+        if not unica.tomar():
+            if unica.llamar():
+                return 0
+            return explicar(f"{NOMBRE} ya está abierta", "Búscala en el Dock. Si no responde, ciérrala y vuelve a abrirla.")
     from zonda.app import Zonda
 
     return Zonda().run([argv[0]])
