@@ -20,8 +20,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from zonda import BETA, COMMIT, SUFIJO, __version__
+from zonda import BETA, COMMIT, NOMBRE, SUFIJO, __version__
 from zonda.config import HOME
+from zonda.plataforma import ES_MAC
 
 log = logging.getLogger(__name__)
 
@@ -200,14 +201,23 @@ def instalar_beta(entorno=None):
     return True, r.stdout.strip(), commit
 
 
-def comando_reinicio(pid, lanzador):
+def como_abrir():
+    """Con qué se abre la Zonda instalada. En Mac, la app: con el comando, el Dock muestra a Python y no a Zonda. Con otra
+    carpeta de datos (ZONDA_DIR) va el comando igual, porque la app no la recibiría."""
+    app = HOME / "Applications" / f"{NOMBRE}.app"
+    if ES_MAC and app.is_dir() and not os.environ.get("ZONDA_DIR"):
+        return ["open", "-n", str(app)]
+    return [shutil.which(LANZADOR) or str(HOME / ".local" / "bin" / LANZADOR)]
+
+
+def comando_reinicio(pid, abrir):
     """Lo que vuelve a abrir Zonda cuando esta se cierre: espera a que termine este proceso (si no, la nueva solo le
-    pasaría el foco a esta, porque Zonda es una sola por sesión) y la abre de nuevo."""
+    pasaría el foco a esta, porque Zonda es una sola por sesión) y la abre de nuevo, con lo que dice como_abrir()."""
     return [
         "sh",
         "-c",
-        'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2"',
+        'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; shift; exec "$@"',
         "zonda-reinicio",
         str(pid),
-        str(lanzador),
+        *abrir,
     ]

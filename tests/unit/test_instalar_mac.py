@@ -2,6 +2,7 @@
 
 import os
 import plistlib
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ import pytest
 import zonda
 
 REPO = Path(__file__).resolve().parents[2]
+RSVG = shutil.which("rsvg-convert", path="/opt/homebrew/bin:/usr/local/bin:/opt/local/bin")
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="es el instalador de Mac")
 
 
@@ -19,8 +21,10 @@ def instalar(tmp_path):
     casa = tmp_path / "casa con espacios"
     casa.mkdir()
 
-    def correr(*args):
-        entorno = {k: v for k, v in os.environ.items() if k not in ("ZONDA_DIR", "ZONDA_TAREAS")} | {"HOME": str(casa)}
+    def correr(*args, **variables):
+        entorno = (
+            {k: v for k, v in os.environ.items() if k not in ("ZONDA_DIR", "ZONDA_TAREAS")} | {"HOME": str(casa)} | variables
+        )
         r = subprocess.run(["bash", str(REPO / "instalar.sh"), *args], env=entorno, capture_output=True, text=True, timeout=60)
         assert r.returncode == 0, r.stderr
         return casa, r.stdout
@@ -46,6 +50,14 @@ def test_deja_la_app_y_su_comando(instalar, args, nombre, comando, id_app):
         [str(app / "MacOS" / "zonda"), "--hook"], env=os.environ | {"HOME": str(casa)}, input="", text=True, check=True
     )
     assert (casa / ".local/bin/zt").exists() == (not args)
+
+
+@pytest.mark.skipif(not RSVG, reason="sin rsvg-convert no se arma el ícono")
+def test_al_actualizarse_la_app_conserva_su_icono(instalar):
+    """El actualizador de una Zonda abierta desde Spotlight corre el instalador con el PATH pelado de macOS."""
+    casa, salida = instalar("--beta", PATH="/usr/bin:/bin:/usr/sbin:/sbin")
+    icono = casa / "Applications/Zonda Beta.app/Contents/Resources/zonda.icns"
+    assert icono.read_bytes()[:4] == b"icns", salida
 
 
 def test_la_beta_convive_con_la_estable(instalar):

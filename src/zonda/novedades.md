@@ -21,6 +21,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
 
+- En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
+
 ## 0.20.0 · 2026-12-22
 
 ### Nuevo
