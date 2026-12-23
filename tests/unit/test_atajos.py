@@ -106,3 +106,20 @@ def test_que_escribe_option(estado, tecla, escribe):
 def test_option_va_por_palabras(estado, tecla, letra):
     esperada = Gdk.keyval_from_name(letra) if letra else None
     assert atajos.por_palabra(estado, Gdk.keyval_from_name(tecla)) == esperada
+
+
+@pytest.mark.parametrize(
+    ("estado", "tecla", "es"),
+    [
+        (SHIFT, "Return", True),
+        (SHIFT, "KP_Enter", True),
+        (SHIFT | Gdk.ModifierType.LOCK_MASK, "Return", True),  # con Bloq Mayús también
+        (0, "Return", False),
+        (OPCION, "Return", False),  # esa ya la distinguen: es Esc y Enter
+        (CONTROL | SHIFT, "Return", False),
+        (CMD | SHIFT, "Return", False),  # en Mac, maximizar el panel
+        (SHIFT, "a", False),
+    ],
+)
+def test_shift_enter_es_otra_linea(estado, tecla, es):
+    assert atajos.es_otra_linea(estado, Gdk.keyval_from_name(tecla)) is es

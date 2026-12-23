@@ -781,6 +781,9 @@ class Panel:
             term.reset(True, True)
             self.arrancar()
             return True
+        if atajos.es_otra_linea(ev.state, ev.keyval) and self._agente_al_frente():
+            term.feed_child(atajos.OTRA_LINEA)
+            return True
         if ES_MAC and not self._con_option and (nuevo := atajos.con_option(ev, OPCIONES["option_meta"])):
             self._con_option = True
             try:
