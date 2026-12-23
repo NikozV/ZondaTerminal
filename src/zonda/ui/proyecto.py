@@ -142,6 +142,8 @@ class Proyecto:
         self.cuenta_propia = cuenta
         self.nombrar_agente()
         self.app._guardar_proyectos()
+        if self.app.seleccionado() is self:  # el uso del plan de arriba es el de su agente y su cuenta
+            self.app.uso_plan.mostrar_cuenta(self.cuenta, self.agente)
 
     def nombrar_agente(self):
         """Pone el nombre del agente en los botones y menús (al cambiarlo)."""
