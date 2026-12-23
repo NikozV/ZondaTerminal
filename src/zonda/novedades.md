@@ -16,6 +16,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - **El uso de tu plan de Codex**: si usas Codex con un plan de ChatGPT (Plus, Pro…), la barrita de arriba también muestra cuánto llevas de la sesión de 5 horas y de la semana, con cuándo se reinicia, como `/status`. Arriba se ve la del agente del proyecto elegido.
 - **Un descanso**: si llevas horas con el código, toca el ícono en «Acerca de Zonda». Hay algo para despejarte un rato.
+- **Seguir los enlaces al editar una nota**: en el Vault, `Ctrl+clic` en un `[[enlace]]` lo abre sin salir del editor (en Mac, `⌘ + clic`), o `Alt+Enter` con el cursor encima. Atrás vuelve a donde estabas.
 
 ### Arreglos
 

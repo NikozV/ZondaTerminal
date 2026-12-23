@@ -232,6 +232,7 @@ _TEXTOS_MAC = ATAJOS_MAC | {
     "Alt+←": "⌘[",
     "Alt+→": "⌘]",
     "Ctrl+clic": "⌘ + clic",
+    "Alt+Enter": "⌥Enter",
 }
 _RE_TEXTOS = re.compile("|".join(re.escape(t) + r"(?!\w)" for t in sorted(_TEXTOS_MAC, key=len, reverse=True)))
 

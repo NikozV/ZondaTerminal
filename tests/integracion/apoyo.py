@@ -119,11 +119,12 @@ class Escenario:
                     return Escenario.ventana_bajo(hija, x - hx, y - hy)
         return ventana
 
-    def mouse(self, tipo, widget, boton=1, dx=0, dy=0):
+    def mouse(self, tipo, widget, boton=1, dx=0, dy=0, estado=0):
         """Un evento del mouse en el medio del widget (corrido dx, dy), repartido por GTK como uno de verdad: le llega
         al dueño de la ventana que está debajo del puntero, que puede no ser el widget. Así se prueba que el clic llega,
-        y no solo lo que hace. Mientras el botón está apretado, todo le llega a la ventana donde se apretó."""
-        ventana, a = widget.get_window(), widget.get_allocation()
+        y no solo lo que hace. Mientras el botón está apretado, todo le llega a la ventana donde se apretó. estado: las teclas
+        apretadas (Ctrl, Shift…), para los clics."""
+        ventana, a = Gtk.Widget.get_window(widget), widget.get_allocation()  # el de TextView pide otra cosa
         x, y = (0, 0) if widget.get_has_window() else (a.x, a.y)
         x, y = x + a.width / 2 + dx, y + a.height / 2 + dy
         _, rx, ry = ventana.get_origin()
@@ -139,7 +140,7 @@ class Escenario:
         if tipo == Gdk.EventType.MOTION_NOTIFY:
             parte.state = Gdk.ModifierType.BUTTON1_MASK
         else:
-            parte.button = boton
+            parte.button, parte.state = boton, Gdk.ModifierType(estado)
         ev.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
         Gtk.main_do_event(ev)
         if tipo == Gdk.EventType.BUTTON_RELEASE:
