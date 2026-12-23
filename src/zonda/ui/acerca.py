@@ -76,6 +76,11 @@ class VentanaAcerca:
         caja.set_border_width(18)
         icono = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(str(fiestas.icono()), 96, 96))
         icono.set_pixel_size(72)
+        # El ícono esconde algo: tocarlo abre «Tómate un descanso», con unos juegos cortos
+        self.ojo = Gtk.EventBox(halign=Gtk.Align.CENTER)
+        self.ojo.add(icono)
+        self.ojo.connect("button-press-event", lambda *_: self._descanso())
+        self.descanso = None
         nombre = Gtk.Label()
         nombre.set_markup(f"<span size='xx-large' weight='bold'>{NOMBRE}</span>")
         version = Gtk.Label(label=f"Versión {zonda.VERSION_VISIBLE}")
@@ -88,7 +93,7 @@ class VentanaAcerca:
             margin_top=6,
             margin_bottom=14,
         )
-        for w in (icono, nombre, version, descripcion):
+        for w in (self.ojo, nombre, version, descripcion):
             caja.pack_start(w, False, False, 0)
 
         # Los detalles no se muestran (son de más para el día a día): «Copiar información» los copia, por si reportas
@@ -106,6 +111,12 @@ class VentanaAcerca:
         d.connect("response", self._respuesta)
         d.show_all()
         threading.Thread(target=self._versiones_agentes, daemon=True).start()
+
+    def _descanso(self):
+        from zonda.ui.descanso import MenuDescanso
+
+        self.descanso = MenuDescanso(self.app, self.d, al_jugar=self.d.destroy)
+        return True
 
     def _versiones_agentes(self):
         for clave, a in AGENTES.items():

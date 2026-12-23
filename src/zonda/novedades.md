@@ -12,6 +12,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ## Sin publicar
 
+### Nuevo
+
+- **Un descanso**: si llevas horas con el código, toca el ícono en «Acerca de Zonda». Hay algo para despejarte un rato.
+
 ### Arreglos
 
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
