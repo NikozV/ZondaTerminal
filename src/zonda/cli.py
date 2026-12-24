@@ -33,6 +33,8 @@ def main(argv=None):
     if ES_MAC:
         from zonda import NOMBRE, unica
 
+        if argv[1:2] == ["--ir-a"] and len(argv) > 2:  # tocaste el aviso de un proyecto (mac/avisos.m)
+            unica.pedir(argv[2])
         if not unica.tomar():
             if unica.llamar():
                 return 0

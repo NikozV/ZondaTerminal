@@ -9,8 +9,8 @@ import time
 
 import pytest
 
+from zonda import avisos_mac, sistema
 from zonda import plataforma as p
-from zonda import sistema
 from zonda.sistema import valor_exec
 
 
@@ -61,10 +61,14 @@ def test_el_recordatorio_en_mac_suena_y_avisa(monkeypatch):
     monkeypatch.delenv("ZONDA_DIR", raising=False)
     monkeypatch.setattr(sistema, "ES_MAC", True)
     monkeypatch.setattr(sistema, "tocar", lambda sonido: hecho.append(sonido))
-    monkeypatch.setattr(sistema.subprocess, "Popen", lambda argv, **_: hecho.append(argv[-2:]))
+    monkeypatch.setattr(avisos_mac, "mandar", lambda titulo, texto, grupo, proyecto: hecho.append([titulo, texto, proyecto]))
     sistema.avisar("Recordatorio", "Llamar a Marta", sonido=sistema.SONIDO_RECORDATORIO)
-    sistema.avisar("tienda", "Claude terminó")
-    assert hecho == [sistema.SONIDO_RECORDATORIO, ["Recordatorio", "Llamar a Marta"], ["tienda", "Claude terminó"]]
+    sistema.avisar("tienda", "Claude terminó", grupo="tienda", proyecto="tienda")
+    assert hecho == [
+        sistema.SONIDO_RECORDATORIO,
+        ["Recordatorio", "Llamar a Marta", None],
+        ["tienda", "Claude terminó", "tienda"],
+    ]
 
 
 def test_en_mac_el_icono_salta_en_el_dock(monkeypatch):

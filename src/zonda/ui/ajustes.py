@@ -11,7 +11,7 @@ import unicodedata
 from pathlib import Path
 
 import zonda
-from zonda import BETA, NOMBRE, comandos, cuentas
+from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
@@ -753,6 +753,9 @@ class VentanaAjustes:
                 )
             ],
         )
+        if avisos_mac.programa():
+            self.grupo_avisos = self._grupo(p, "Avisos del escritorio", [self._fila_avisos(None)])
+            self.app.permiso_avisos.mirar(self._llenar_avisos)
         canal = (
             "Beta: te llega cada cambio nuevo de develop, para probarlo antes que nadie."
             if BETA
@@ -769,6 +772,29 @@ class VentanaAjustes:
                 )
             ],
         )
+
+    def _fila_avisos(self, estado):
+        """En Mac: si macOS deja pasar los avisos de Zonda (None: todavía no se sabe), y adónde ir para cambiarlo."""
+        sin_permiso = "llegan con el ícono del Editor de Scripts y, al tocarlos, no te traen a Zonda."
+        dice = {
+            avisos_mac.SIN_PEDIR: f"macOS todavía no te preguntó. Mientras tanto, {sin_permiso}",
+            avisos_mac.SIN_PERMISO: f"Falta permitirlos en los Ajustes de macOS. Mientras tanto, {sin_permiso}",
+            avisos_mac.PERMITIDO: "Permitidos: al tocar uno, vas al proyecto que te avisó.",
+            avisos_mac.APAGADO: "Los apagaste en los Ajustes de macOS.",
+        }.get(estado, "Se permiten y se apagan en los Ajustes de macOS.")
+        if estado == avisos_mac.SIN_PEDIR:
+            boton = self._boton("Pedir permiso", self._pedir_avisos)
+        else:
+            boton = self._boton("Abrir los Ajustes de macOS", avisos_mac.abrir_ajustes)
+        return self._fila(f"Avisos de {NOMBRE}", dice, boton)
+
+    def _llenar_avisos(self, estado):
+        if estado and self.win.get_mapped():
+            self._llenar(self.grupo_avisos, [self._fila_avisos(estado)])
+
+    def _pedir_avisos(self):
+        self.cerrar()  # la explicación queda en una barra de la ventana de atrás
+        self.app.permiso_avisos.pedir()
 
     # --- Atajos ---
     def _atajos(self, p):
