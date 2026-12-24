@@ -128,3 +128,10 @@ def test_lo_que_leen_los_buscadores(tmp_path):
             assert f'hreflang="{idioma}" href="{otra}"' in texto
         datos = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', texto, re.S).group(1))
         assert datos["softwareVersion"] == __version__ and datos["url"] == direccion
+
+
+def test_sigue_el_archivo_de_google(tmp_path):
+    """Google lo busca cada tanto: si falta, se pierde el acceso a Search Console."""
+    nombre = "google05b5372959d60477.html"
+    texto = (pagina.armar(tmp_path / "sitio") / nombre).read_text(encoding="utf-8")
+    assert texto.strip() == f"google-site-verification: {nombre}"
