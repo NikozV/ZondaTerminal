@@ -259,3 +259,17 @@ def test_un_enlace_lleva_a_lo_mismo_desde_el_editor(boveda):
     assert md.destino("wiki", "logo.png").startswith("file://")
     assert md.destino("md", "https://example.com") == "https://example.com"
     assert md.destino("md", "javascript:alert(1)") is None
+
+
+@pytest.mark.parametrize(
+    "escrito",
+    ["orq:tarea?r=Plan.md&l=0", "ORQ:tarea?r=Plan.md&l=0", "\torq:crear?n=x", "orq:copiar?i=0", "orq:tag?t=x"],
+)
+def test_un_orq_escrito_en_la_nota_no_lleva_a_ningun_lado(boveda, escrito):
+    """Los enlaces orq: los arma Zonda (tildar una tarea, crear una nota). Uno escrito en una nota ajena tildaba tareas
+    de otra nota, en la vista con formato y desde el editor."""
+    md = Markdown(boveda, "proyectos/alfa/alfa.md")
+    assert md.destino("md", escrito) is None
+    hrefs = [a.get("href") for t, a in atributos(md.inline(f"[x]({escrito}) y <a href='{escrito}'>y</a>")) if t == "a"]
+    assert hrefs == ["#", "#"], hrefs
+    assert 'href="orq:tarea?' in md.documento("- [ ] una tarea"), "las casillas de verdad siguen andando"

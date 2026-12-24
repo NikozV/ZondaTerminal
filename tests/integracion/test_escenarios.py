@@ -75,7 +75,8 @@ def correr(escenario, tmp_path, *args):
     salida_dir = REPO / "tests" / "salida"
     salida_dir.mkdir(exist_ok=True)
     entorno = dict(
-        os.environ,
+        {k: v for k, v in os.environ.items() if k != "GTK_USE_PORTAL"},  # con el portal, el diálogo saldría en tu pantalla
+        GSETTINGS_BACKEND="memory",  # lo que GTK guarda (el diálogo de archivos) queda en memoria, no en tu dconf
         ZONDA_DIR=str(tmp_path / "cfg"),
         ZONDA_TAREAS=str(tmp_path / "tareas"),
         XDG_CACHE_HOME=str(tmp_path / "cache"),

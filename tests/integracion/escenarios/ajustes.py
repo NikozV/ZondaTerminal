@@ -126,6 +126,8 @@ def pasos(e):
     d.nombre.set_text("Claude - Personal")
     e.verificar(d.carpeta.get_text() == "~/.claude-personal", "que sigue al nombre", d.carpeta.get_text())
     visto = {}
+    fondo = Gio.SettingsBackend.get_default().__gtype__.name
+    e.verificar(fondo == "GMemorySettingsBackend", "lo que guarda el diálogo queda en memoria, no en tu dconf", fondo)
     guardado = Gio.Settings.new("org.gtk.Settings.FileChooser")
     ocultas = guardado.get_boolean("show-hidden")
 

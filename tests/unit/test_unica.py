@@ -15,10 +15,12 @@ from zonda import unica
 ZONDA = """
 import signal, subprocess, sys, time
 from zonda import unica
-print(unica.tomar(), flush=True)
+tomada = unica.tomar()
+# Antes de contestar: la prueba llama apenas lee el pid, y si la señal llegaba antes, nadie anotaba nada y se colgaba
+signal.signal(unica.LLAMADA, lambda *_: print("me llamaron", flush=True))
+print(tomada, flush=True)
 hijo = subprocess.Popen(["sleep", "20"], start_new_session=True, close_fds=False)
 print(hijo.pid, flush=True)
-signal.signal(unica.LLAMADA, lambda *_: print("me llamaron", flush=True))
 while True:
     time.sleep(0.05)
 """

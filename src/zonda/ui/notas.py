@@ -1538,9 +1538,13 @@ class Notas:
     def _seguir_del_editor(self, it):
         """Abre el enlace que hay en ese lugar. False si no hay ninguno."""
         que = self._enlace_del_editor(it)
-        uri = Markdown(self.boveda, self.rel).destino(*que) if que else None
-        if not uri:
+        if not que:
             return False
+        uri = Markdown(self.boveda, self.rel).destino(*que)
+        if not uri:  # un javascript: no se abre, pero tampoco sigue la tecla: Alt+Enter partía el enlace en dos
+            destino = que[1] if len(que[1]) <= 60 else que[1][:59] + "…"
+            self._estado(f"no abro «{destino}»", aviso=True)
+            return True
         if re.match(r"[a-z][a-z0-9+.-]*:", uri, re.I):
             GLib.idle_add(lambda: self.seguir_enlace(uri) and False)
         else:
