@@ -1,6 +1,7 @@
 """La página web (herramientas/pagina.py): que se arme completa, con lo de la versión publicada y sin marcas ajenas."""
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 
@@ -43,15 +44,16 @@ def test_no_queda_nada_sin_completar(armada):
     assert "{{" not in armada and "}}" not in armada
 
 
-def test_lo_que_enlaza_existe_y_es_relativo(tmp_path):
+@pytest.mark.parametrize("nombre", pagina.PAGINAS)
+def test_lo_que_enlaza_existe_y_es_relativo(tmp_path, nombre):
     """Va en nikozv.github.io/ZondaTerminal/: una ruta desde la raíz (/img/…) apuntaría fuera de la página."""
     sitio = pagina.armar(tmp_path / "sitio")
-    texto = (sitio / "index.html").read_text(encoding="utf-8")
+    texto = (sitio / nombre).read_text(encoding="utf-8")
     locales = [r for r in re.findall(r'(?:src|href)="([^"]+)"', texto) if not r.startswith(("#", "https://"))]
     assert locales, "la página no enlaza nada propio"
     for ruta in locales:
         assert not ruta.startswith("/"), ruta
-        assert (sitio / ruta).is_file(), f"falta {ruta}"
+        assert ((sitio / nombre).parent / ruta).is_file(), f"falta {ruta}"
 
 
 def test_la_version_y_sus_novedades_no_las_de_develop(armada):
@@ -99,3 +101,30 @@ def test_no_nombra_marcas_ajenas(armada):
     """Nombra solo lo que hace falta para saber con qué anda Zonda (Claude Code, Codex, Gemini, Terminator)."""
     for marca in ("obsidian", "gitkraken", "messenger"):
         assert marca not in armada.lower(), marca
+
+
+def test_en_ingles_y_en_espanol_dicen_lo_mismo(tmp_path):
+    """Las dos páginas se escriben a mano: que un cambio en una no se olvide en la otra."""
+    sitio = pagina.armar(tmp_path / "sitio")
+    es, en = ((sitio / p).read_text(encoding="utf-8") for p in pagina.PAGINAS)
+    assert '<html lang="es">' in es and '<html lang="en">' in en
+    comandos = [[re.sub("<[^>]+>", "", c) for c in re.findall(r"<pre><code>(.*?)</code></pre>", t, re.S)] for t in (es, en)]
+    assert comandos[0] == comandos[1] and len(comandos[0]) == 3
+    for etiqueta in ("<article", '<div class="tarjeta">'):
+        assert es.count(etiqueta) == en.count(etiqueta), etiqueta
+    assert "{{" not in en and not re.search("[¿¡«]", en)
+    for ancla in re.findall(r'href="#([^"]+)"', en):
+        assert f'id="{ancla}"' in en, ancla
+
+
+def test_lo_que_leen_los_buscadores(tmp_path):
+    sitio = pagina.armar(tmp_path / "sitio")
+    mapa = (sitio / "sitemap.xml").read_text(encoding="utf-8")
+    for nombre, direccion in zip(pagina.PAGINAS, (pagina.URL, pagina.URL + "en/"), strict=True):
+        texto = (sitio / nombre).read_text(encoding="utf-8")
+        assert f"<loc>{direccion}</loc>" in mapa
+        assert f'<link rel="canonical" href="{direccion}">' in texto
+        for idioma, otra in (("es", pagina.URL), ("en", pagina.URL + "en/")):  # cada una nombra a las dos
+            assert f'hreflang="{idioma}" href="{otra}"' in texto
+        datos = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', texto, re.S).group(1))
+        assert datos["softwareVersion"] == __version__ and datos["url"] == direccion
