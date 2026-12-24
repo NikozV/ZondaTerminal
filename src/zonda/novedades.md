@@ -35,6 +35,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - 🎅 En Mac, el gorrito de las fiestas también se ve en el Dock mientras Zonda está abierta.
 - 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
 - En el editor de notas, `Alt+Enter` sobre un enlace que no se abre (un `javascript:`) avisa que no lo abre. Antes metía un Enter en medio del enlace y lo partía en dos.
+- En Mac, arriba se ve cuánto llevas de tu plan de Claude, como en Linux. Antes aparecía «Hoy US$», como si usaras una clave de API.
 
 ### Seguridad
 

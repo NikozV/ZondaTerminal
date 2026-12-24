@@ -147,16 +147,30 @@ class UsoDelPlan:
         return self.con_plan + self.con_codex
 
     def empezar(self):
-        """Ve qué cuentas tienen un plan (solo mira si hay login o conversaciones: es leer archivos) y empieza."""
-        if habilitado():
-            self.con_plan = [(i, n, c) for i, n, c in self._cuentas() if uso.credenciales(c)]
+        """Ve qué cuentas tienen un plan y empieza. En un hilo: en Mac el login está en el Llavero, y macOS puede
+        preguntarte si lo dejas leer. Hasta saberlo, «Hoy US$» no se muestra: así no aparece y se va."""
+        self.app.costo.tapar(True)
+
+        def trabajo():
+            con_plan = []
+            try:
+                if habilitado():
+                    con_plan = [(i, n, c) for i, n, c in self._cuentas() if uso.credenciales(c)]
+            finally:
+                GLib.idle_add(self._empezar_con, con_plan)
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _empezar_con(self, con_plan):
+        self.con_plan = con_plan
         self.de_codex = self._cuentas_codex()
         self.app.costo.tapar(bool(self.con_plan))  # con un plan de Claude, «Hoy US$» (que es de Claude) sobra
         if not self.con_plan and not self.de_codex:
-            return
+            return False
         self._poner_arriba()
         self.consultar()
         GLib.timeout_add_seconds(60, self._cada_minuto)
+        return False
 
     def _cada_minuto(self):
         if time.monotonic() - self.ultima >= self.espera:

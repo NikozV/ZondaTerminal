@@ -126,3 +126,18 @@ def test_procesos_de_verdad(tmp_path):
     finally:
         hijo.kill()
         hijo.wait()
+
+
+def test_el_llavero_solo_en_mac(monkeypatch):
+    pedidos = []
+
+    def security(argv, **_):
+        pedidos.append(argv)
+        return subprocess.CompletedProcess(argv, 0 if argv[3] == "esta" else 44, "secreto\n" if argv[3] == "esta" else "", "")
+
+    monkeypatch.setattr(p.subprocess, "run", security)
+    monkeypatch.setattr(p, "ES_MAC", False)
+    assert p.clave_del_llavero("esta") is None and pedidos == []
+    monkeypatch.setattr(p, "ES_MAC", True)
+    assert p.clave_del_llavero("esta") == "secreto"
+    assert p.clave_del_llavero("no esta") is None
