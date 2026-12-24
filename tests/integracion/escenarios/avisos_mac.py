@@ -12,12 +12,12 @@ from zonda.ui import permiso_avisos  # noqa: E402
 from zonda.ui.ajustes import normal  # noqa: E402
 from zonda.ui.permiso_avisos import ABRIR_AJUSTES, PEDIR  # noqa: E402
 
-macos = {"estado": avisos_mac.SIN_PEDIR, "pedidos": 0, "ajustes": 0}
+macos = {"estado": avisos_mac.SIN_PEDIR, "pedidos": 0, "ajustes": 0, "preguntas": 0, "contestaste": None}
 
 
 class Pedido:
     def poll(self):
-        return None
+        return macos["contestaste"]
 
     def terminate(self):
         macos["terminado"] = True
@@ -28,8 +28,13 @@ def pedir():
     return Pedido()
 
 
+def estado():
+    macos["preguntas"] += 1
+    return macos["estado"]
+
+
 avisos_mac.programa = lambda: "/de/mentira"
-avisos_mac.estado = lambda: macos["estado"]
+avisos_mac.estado = estado
 avisos_mac.pedir_permiso = pedir
 avisos_mac.abrir_ajustes = lambda: macos.update(ajustes=macos["ajustes"] + 1)
 permiso_avisos.AL_ABRIR = permiso_avisos.CADA = 1
@@ -52,6 +57,25 @@ def pasos(e):
     macos["estado"] = avisos_mac.PERMITIDO
     e.esperar(lambda: "Listo" in permiso.texto.get_text(), "se entera cuando lo permites, también desde los Ajustes de macOS")
     e.verificar(macos.get("terminado") and not permiso.esperando, "y deja de esperar")
+
+    e.seccion("Si eliges «No permitir»")
+    macos.update(estado=avisos_mac.SIN_PEDIR, terminado=False)
+    permiso.pedir()
+    macos["estado"] = avisos_mac.APAGADO
+    e.esperar(lambda: "No te van a llegar" in permiso.texto.get_text(), "la barra lo dice, y dónde se cambia")
+    e.verificar(not permiso.esperando, "y no sigue esperando que lo permitas")
+
+    e.seccion("Si tardas mucho en contestar")
+    permiso_avisos.TOPE = 2
+    macos.update(estado=avisos_mac.SIN_PEDIR, terminado=False)
+    permiso.pedir()
+    e.bombear(4.5)
+    antes = macos["preguntas"]
+    e.bombear(2.5)
+    e.verificar(macos["preguntas"] == antes, "pasado el tope deja de preguntarle a macOS", macos["preguntas"] - antes)
+    e.verificar(permiso.esperando and not macos["terminado"], "pero sigue esperando tu respuesta")
+    macos.update(estado=avisos_mac.APAGADO, contestaste=0)
+    e.esperar(lambda: "No te van a llegar" in permiso.texto.get_text() and not permiso.esperando, "y la toma cuando contestas")
 
     e.seccion("☰ → Ajustes")
     for estado, dice in (

@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 CANDADO = DIR / "abierta.lock"
 PEDIDO = DIR / "ir-a"  # a qué proyecto ir: lo deja la que se abre al tocar un aviso y lo lee la que ya estaba
+VENCE = 30  # segundos: lo que puede tardar en leerlo una Zonda que recién se abre
 LLAMADA = signal.SIGUSR1
 _ESTADO = {"candado": None}  # el archivo queda abierto mientras Zonda viva: si se cierra, se suelta
 
@@ -71,10 +72,12 @@ def pedir(clave):
 
 
 def pedido():
-    """La clave del proyecto al que hay que ir, o None. Se lee una sola vez."""
+    """La clave del proyecto al que hay que ir, o None. Se lee una sola vez, y uno viejo no cuenta: quedó de una Zonda que
+    no llegó a leerlo, y abrirla más tarde llevaría a un proyecto que no pediste."""
     try:
+        vencido = time.time() - PEDIDO.stat().st_mtime > VENCE
         clave = PEDIDO.read_text(encoding="utf-8")
         PEDIDO.unlink()
     except (OSError, ValueError):
         return None
-    return clave or None
+    return None if vencido else clave or None
