@@ -1,7 +1,7 @@
 // Quien manda los avisos de Zonda en Mac. Es una app aparte, adentro de Zonda.app (la compila instalar.sh), porque macOS
 // le pone a cada aviso el nombre y el ícono de la app que lo manda, y Zonda corre dentro de Python.
 //
-//   avisos estado                                sin-pedir, sin-permiso, permitido o apagado (lo diste y después lo sacaste)
+//   avisos estado                                sin-pedir, sin-permiso, permitido o apagado (dijiste que no, o lo sacaste)
 //   avisos permiso                               se lo pide a macOS y espera la respuesta
 //   avisos avisar TITULO TEXTO GRUPO PROYECTO    sale con 0 si lo mandó, 3 sin permiso, 4 si los apagaste, 1 si falló
 //
@@ -11,8 +11,8 @@
 #import <UserNotifications/UserNotifications.h>
 
 enum { MANDADO = 0, FALLO = 1, SIN_PERMISO = 3, APAGADO = 4 };
-static NSString *const YA_PERMITIDO = @"ya-permitido";  // en las preferencias de esta app
-static BOOL abriendo = NO;                              // tocaste un aviso y todavía se está abriendo Zonda
+static NSString *const YA_CONTESTASTE = @"ya-contestaste";  // en las preferencias de esta app
+static BOOL abriendo = NO;                                  // tocaste un aviso y todavía se está abriendo Zonda
 
 static void terminar(int codigo, double segundos) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(segundos * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -20,13 +20,16 @@ static void terminar(int codigo, double segundos) {
     });
 }
 
+static void anotar_que_contestaste(void) {
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:YA_CONTESTASTE];
+    [NSUserDefaults.standardUserDefaults synchronize];  // enseguida se termina
+}
+
 static NSString *leer_estado(UNNotificationSettings *s) {
-    NSUserDefaults *preferencias = NSUserDefaults.standardUserDefaults;
     if (s.authorizationStatus == UNAuthorizationStatusNotDetermined) return @"sin-pedir";
     if (s.authorizationStatus == UNAuthorizationStatusDenied)  // también mientras el pedido está sin contestar
-        return [preferencias boolForKey:YA_PERMITIDO] ? @"apagado" : @"sin-permiso";
-    [preferencias setBool:YES forKey:YA_PERMITIDO];
-    [preferencias synchronize];  // enseguida se termina
+        return [NSUserDefaults.standardUserDefaults boolForKey:YA_CONTESTASTE] ? @"apagado" : @"sin-permiso";
+    anotar_que_contestaste();
     return @"permitido";
 }
 
@@ -45,8 +48,7 @@ static NSString *leer_estado(UNNotificationSettings *s) {
     if ([que isEqual:@"estado"]) {
         [self decirEstado];
     } else if ([que isEqual:@"permiso"]) {
-        [centro requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
-                              completionHandler:^(BOOL si, NSError *error) { [self decirEstado]; }];
+        [self pedirPermiso];
     } else if ([que isEqual:@"avisar"] && args.count == 6) {
         [centro getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *s) {
             NSString *estado = leer_estado(s);
@@ -56,6 +58,20 @@ static NSString *leer_estado(UNNotificationSettings *s) {
     } else {
         terminar(MANDADO, 5);  // la abrió macOS porque tocaste un aviso: enseguida llega cuál
     }
+}
+
+// macOS contesta recién cuando eliges: si el pedido se va solo, sigue esperando. Así un «No permitir» no se confunde con
+// no haberlo visto. Si ya se había pedido contesta enseguida, y eso no cuenta como una respuesta tuya.
+- (void)pedirPermiso {
+    UNUserNotificationCenter *centro = UNUserNotificationCenter.currentNotificationCenter;
+    [centro getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *antes) {
+        BOOL pregunta = antes.authorizationStatus == UNAuthorizationStatusNotDetermined;
+        [centro requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
+                              completionHandler:^(BOOL si, NSError *error) {
+                                  if (pregunta && !si) anotar_que_contestaste();
+                                  [self decirEstado];
+                              }];
+    }];
 }
 
 - (void)decirEstado {

@@ -10,7 +10,7 @@ from zonda import NOMBRE, avisos_mac
 from zonda.ui.gtk import GLib, Gtk
 
 AL_ABRIR = 4  # segundos: que primero se arme la ventana
-CADA, TOPE = 2, 300  # segundos: cada cuánto se mira si lo diste, y hasta cuándo
+CADA, TOPE = 2, 300  # segundos: cada cuánto se le pregunta a macOS si lo diste, y hasta cuándo; después, solo el pedido
 PEDIR, ABRIR_AJUSTES = 1, 2
 
 
@@ -80,22 +80,36 @@ class PermisoAvisos:
         self._esperar(TOPE // CADA)
 
     def _esperar(self, quedan):
-        """Se mira cada tanto, y no solo la respuesta al pedido: también lo puedes permitir desde los Ajustes de macOS."""
+        """Se mira cada tanto, y no solo la respuesta al pedido: también lo puedes permitir desde los Ajustes de macOS. Pasado
+        el tope queda esperando el pedido, que termina cuando contestas: puedes tardar lo que quieras."""
 
         def al_saber(estado):
             if estado == avisos_mac.PERMITIDO:
                 self._terminar()
                 self._mostrar("Listo: al tocar un aviso, vas al proyecto que te avisó.")
                 GLib.timeout_add_seconds(6, lambda: self.barra.hide() and False)
-            elif quedan and not self.app.saliendo:
-                GLib.timeout_add_seconds(CADA, lambda: self._esperar(quedan - 1) and False)
+            elif estado == avisos_mac.APAGADO:  # elegiste «No permitir»
+                self._terminar()
+                self._mostrar("No te van a llegar avisos. Si cambias de idea: ☰ → Ajustes → General.")
+                GLib.timeout_add_seconds(6, lambda: self.barra.hide() and False)
+            elif (quedan or self._sin_contestar()) and not self.app.saliendo:
+                GLib.timeout_add_seconds(CADA, seguir)
             else:
                 self._terminar()
 
+        def seguir():
+            if not quedan and self._sin_contestar():
+                return not self.app.saliendo  # sin preguntarle a macOS: mirar si el pedido terminó no cuesta nada
+            self._esperar(max(quedan - 1, 0))
+            return False
+
         self.mirar(al_saber)
+
+    def _sin_contestar(self):
+        return bool(self.pedido) and self.pedido.poll() is None
 
     def _terminar(self):
         self.esperando = False
-        if self.pedido and self.pedido.poll() is None:
+        if self._sin_contestar():
             self.pedido.terminate()
         self.pedido = None
