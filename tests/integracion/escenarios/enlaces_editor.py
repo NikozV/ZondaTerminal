@@ -138,6 +138,14 @@ def pasos(e):
     en_origen()
     buf.place_cursor(lugar("[[Destino]], a", len("[[Destino]]")))
     e.verificar(alt_enter() and n.rel == "Destino.md", "o justo después", n.rel)
+    en_origen()
+    antes = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True)
+    buf.place_cursor(lugar("[mala]("))
+    e.verificar(alt_enter() and n.rel == "Origen.md", "en un javascript: no abre nada", n.rel)
+    despues = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True)
+    e.verificar(despues == antes, "y no parte el enlace con un Enter", linea_del_cursor())
+    estado = n.lbl_estado.get_text()
+    e.verificar(estado == "no abro «javascript:alert(1)»", "avisa que no lo abre", estado)
 
 
 sys.exit(Escenario().correr(pasos))
