@@ -1,12 +1,14 @@
 """El uso del plan de Claude: el login de cada cuenta, el pedido (con un servidor de mentira, en esta PC), las ventanas
 de la respuesta y cómo se cuentan los tiempos."""
 
+import hashlib
 import json
 import logging
 import threading
 import time
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -40,6 +42,28 @@ def test_el_login_de_cada_cuenta(tmp_path):
     (tmp_path / "roto").mkdir()
     (tmp_path / "roto" / ".credentials.json").write_text("{no es json")
     assert uso.credenciales(tmp_path / "roto") is None
+
+
+def test_en_mac_el_login_esta_en_el_llavero(monkeypatch, tmp_path):
+    def guardado(token):
+        return json.dumps({"claudeAiOauth": {"accessToken": token, "subscriptionType": "pro"}})
+
+    def token(carpeta):
+        return uso.credenciales(carpeta)["token"]
+
+    llavero = {"Claude Code-credentials": guardado("de-siempre")}
+    monkeypatch.setattr(uso, "clave_del_llavero", llavero.get)
+    monkeypatch.setattr(uso, "HOME", Path("/Users/ana"))
+    assert token("/Users/ana/.claude") == "de-siempre"
+    con_huella = "Claude Code-credentials-" + hashlib.sha256(b"/Users/ana/.claude-trabajo").hexdigest()[:8]
+    assert uso.credenciales("/Users/ana/.claude-trabajo") is None  # la de otra cuenta no sirve
+    llavero[con_huella] = guardado("trabajo")
+    assert token("/Users/ana/.claude-trabajo") == "trabajo"
+    # Si cerraste la sesión, queda la entrada sin el token
+    llavero["Claude Code-credentials"] = guardado("")
+    assert uso.credenciales("/Users/ana/.claude") is None
+    # Sin nada en el Llavero, el archivo, como en Linux
+    assert uso.credenciales(login(tmp_path / "archivo"))["token"] == TOKEN
 
 
 def test_solo_las_pruebas_cambian_adonde_se_pregunta(monkeypatch):
