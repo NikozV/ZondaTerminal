@@ -58,6 +58,10 @@ img { max-width: 100%; height: auto; }
   color: var(--texto); border: 1px solid var(--borde); padding: 4px 12px; border-radius: 8px; margin-top: -4px;
 }
 
+.idiomas { display: flex; gap: 6px; color: var(--apagado); }
+.idiomas b { color: var(--texto); font-weight: 600; }
+.idiomas i { font-style: normal; opacity: .5; }
+
 /* --- la portada --- */
 .portada { position: relative; overflow: hidden; padding: 96px 24px 0; text-align: center; }
 .portada::before {
@@ -243,7 +247,7 @@ details p { color: var(--apagado); margin: 0 0 18px; }
 
 /* --- pantallas chicas --- */
 @media (max-width: 860px) {
-  .barra nav a:not(.nav-github) { display: none; }
+  .barra nav > a:not(.nav-github) { display: none; }
   .portada { padding-top: 64px; }
   .funcion, .funcion.al-reves { grid-template-columns: 1fr; gap: 26px; margin-bottom: 80px; }
   .funcion.al-reves .funcion-texto { order: 0; }

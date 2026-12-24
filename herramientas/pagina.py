@@ -21,6 +21,7 @@ PAQUETE = RAIZ / "src" / "zonda"
 NOVEDADES = PAQUETE / "novedades.md"
 URL = "https://nikozv.github.io/ZondaTerminal/"
 REPO = "https://github.com/NikozV/ZondaTerminal"
+PAGINAS = ("index.html", "en/index.html")  # en español y en inglés (sin las novedades, que solo están en español)
 FOTOS = ("ventana", "tarea", "cambios", "vault", "adhesivas", "temas-retro")
 ICONOS = ("zonda.svg", "zonda-beta.svg")
 CLASES = {"Nuevo": "nuevo", "Mejoras": "mejoras", "Arreglos": "arreglos", "Seguridad": "seguridad"}
@@ -65,6 +66,13 @@ def novedades_de(numero):
     return seccion.fecha, "\n".join(partes), html.escape(destacado)
 
 
+def mapa_del_sitio():
+    """El sitemap.xml: le dice a los buscadores qué páginas hay (se registra en Google Search Console)."""
+    direcciones = "".join(f"  <url><loc>{URL}{p.removesuffix('index.html')}</loc></url>\n" for p in PAGINAS)
+    cabeza = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    return f"{cabeza}{direcciones}</urlset>\n"
+
+
 def armar(destino):
     """Deja la página lista en `destino` (la borra antes si existía)."""
     destino = Path(destino)
@@ -77,20 +85,23 @@ def armar(destino):
         shutil.copy2(PAQUETE / "icono" / icono, destino / "img")
     numero = version()
     fecha, lista, destacado = novedades_de(numero)
-    pagina = destino / "index.html"
-    texto = pagina.read_text(encoding="utf-8")
-    for clave, valor in {
+    valores = {
         "VERSION": numero,
         "FECHA": fecha,
         "NOVEDADES": lista,
         "DESTACADO": destacado,
         "URL": URL,
         "REPO": REPO,
-    }.items():
-        texto = texto.replace("{{" + clave + "}}", valor)
-    if "{{" in texto:
-        raise SystemExit(f"quedó algo sin completar en la página: {re.findall(r'{{[^}]*}}', texto)}")
-    pagina.write_text(texto, encoding="utf-8")
+    }
+    for nombre in PAGINAS:
+        pagina = destino / nombre
+        texto = pagina.read_text(encoding="utf-8")
+        for clave, valor in valores.items():
+            texto = texto.replace("{{" + clave + "}}", valor)
+        if "{{" in texto:
+            raise SystemExit(f"quedó algo sin completar en {nombre}: {re.findall(r'{{[^}]*}}', texto)}")
+        pagina.write_text(texto, encoding="utf-8")
+    (destino / "sitemap.xml").write_text(mapa_del_sitio(), encoding="utf-8")
     return destino
 
 

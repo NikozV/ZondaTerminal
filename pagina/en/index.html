@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zonda Terminal · run your AI coding agents in one window, on Linux and Mac</title>
+  <meta name="description" content="Zonda keeps each project together with its terminals and its AI coding agent (Claude Code, Codex or Gemini CLI). Free and open source, for Linux (Mac in beta).">
+  <link rel="canonical" href="{{URL}}en/">
+  <link rel="alternate" hreflang="es" href="{{URL}}">
+  <link rel="alternate" hreflang="en" href="{{URL}}en/">
+  <link rel="alternate" hreflang="x-default" href="{{URL}}en/">
+  <meta property="og:title" content="Zonda Terminal · run your AI coding agents in one window, on Linux and Mac">
+  <meta property="og:description" content="Your projects, each with its terminals and its AI coding agent, in one window. For Linux (Mac in beta), free and open source.">
+  <meta property="og:image" content="{{URL}}img/ventana.png">
+  <meta property="og:url" content="{{URL}}en/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="es_AR">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Zonda",
+    "alternateName": "Zonda Terminal",
+    "description": "Zonda keeps each project together with its terminals and its AI coding agent (Claude Code, Codex or Gemini CLI). Free and open source, for Linux (Mac in beta).",
+    "url": "{{URL}}en/",
+    "image": "{{URL}}img/ventana.png",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS",
+    "softwareVersion": "{{VERSION}}",
+    "license": "{{REPO}}/blob/main/LICENSE",
+    "sameAs": "{{REPO}}",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <meta name="theme-color" content="#121019">
+  <link rel="icon" href="../img/zonda.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+
+<header class="barra">
+  <a class="marca" href="#arriba"><img src="../img/zonda.svg" alt="" width="28" height="28"> Zonda</a>
+  <nav>
+    <a href="#que-hace">Features</a>
+    <a href="#instalar">Install</a>
+    <a href="#preguntas">FAQ</a>
+    <span class="idiomas"><a href="../index.html" hreflang="es" lang="es" title="Español">ES</a><i aria-hidden="true">/</i><b aria-current="true">EN</b></span>
+    <a href="{{REPO}}" class="nav-github">GitHub</a>
+  </nav>
+</header>
+
+<main id="arriba">
+
+  <section class="portada">
+    <svg class="viento" viewBox="0 0 1440 640" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="rafaga" x1="0" x2="1">
+          <stop offset="0" stop-color="#a78bfa" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#a78bfa" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#dcdde3" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path class="r1" d="M-200 150 C 150 90, 380 210, 700 150 S 1200 90, 1640 160"/>
+      <path class="r2" d="M-200 260 C 200 220, 450 320, 780 255 S 1250 200, 1640 270"/>
+      <path class="r3" d="M-200 360 C 120 330, 420 410, 720 360 S 1180 300, 1640 370"/>
+      <path class="r4" d="M-200 210 C 260 180, 520 260, 840 205 S 1300 150, 1640 215"/>
+    </svg>
+    <svg class="cordillera" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <path class="lejos" d="M0 220V120l90-44 70 30 110-78 95 62 80-36 120 70 95-58 85 40 110-86 100 70 90-30 120 64 95-44 90 38 100-52V220Z"/>
+      <path class="cerca" d="M0 220V168l120-38 90 26 130-60 110 52 95-24 140 48 100-40 120 34 110-50 115 44 95-18 115 30V220Z"/>
+    </svg>
+
+    <div class="portada-texto">
+      <a class="etiqueta" href="{{REPO}}">Version {{VERSION}} · open source →</a>
+      <h1>Your projects and agents,<br><span>in one window.</span></h1>
+      <p class="bajada">Zonda keeps each project together with its terminals and its AI coding agent: Claude Code, Codex or Gemini CLI.
+        Close it, shut down, come back another day: every project is as you left it and every agent picks up its conversation.</p>
+      <div class="botones">
+        <a class="boton principal" href="#instalar">Install on Linux</a>
+        <a class="boton mac" href="#mac">Install on Mac <span class="sello prueba">Beta</span></a>
+        <a class="boton" href="{{REPO}}">View the code on GitHub</a>
+      </div>
+      <p class="chico">Free and open source · The app’s interface is in Spanish for now</p>
+    </div>
+
+    <figure class="captura-portada">
+      <img src="../img/ventana.png" alt="The Zonda window: projects on the left, and each one’s agent and terminal in the middle" width="1492" height="958">
+    </figure>
+  </section>
+
+  <section class="agentes">
+    <p>Works with</p>
+    <ul>
+      <li>Claude Code</li>
+      <li>Codex CLI</li>
+      <li>Gemini CLI</li>
+      <li>your usual shell</li>
+    </ul>
+  </section>
+
+  <section id="que-hace" class="seccion">
+    <header class="titulo-seccion">
+      <h2>Everything in a project, within reach</h2>
+      <p>Terminals, agent, git and notes, together. No more jumping between ten windows.</p>
+    </header>
+
+    <article class="funcion">
+      <div class="funcion-texto">
+        <span class="numero">01</span>
+        <h3>Several agents at once, without stepping on each other</h3>
+        <p>Each <strong>task</strong> is a <code>git worktree</code> with its own branch, agent and terminal. While one fixes the login, another writes the tests.
+          When it’s done, merge it and it cleans up after itself.</p>
+        <ul class="puntos">
+          <li>See who is working, who has finished and who is asking for permission.</li>
+          <li>Get a desktop notification when an agent is waiting for you.</li>
+          <li>See how much context each agent has used, and how much of your Claude plan.</li>
+        </ul>
+      </div>
+      <a class="funcion-foto" href="../img/tarea.png"><img src="../img/tarea.png" alt="An open task: its branch, its agent and its terminal" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion al-reves">
+      <div class="funcion-texto">
+        <span class="numero">02</span>
+        <h3>All of git, without leaving</h3>
+        <p>Review what the agent changed line by line and leave comments that reach it as a message. Commit, with the
+          message written by the agent if you like.</p>
+        <ul class="puntos">
+          <li>Branches and history as a graph, each branch in its own color.</li>
+          <li>Cherry-pick, revert, tags, stash, and conflicts resolved piece by piece.</li>
+          <li>“Explain this commit” in one click.</li>
+        </ul>
+      </div>
+      <a class="funcion-foto" href="../img/cambios.png"><img src="../img/cambios.png" alt="Changes: the diff with comments and, on the right, branches and history" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion">
+      <div class="funcion-texto">
+        <span class="numero">03</span>
+        <h3>Your notes, alongside</h3>
+        <p>Read and edit your Markdown notes with formatting: links between notes, tables that build themselves, tasks and callouts. Rename or
+          move a note and its links fix themselves.</p>
+      </div>
+      <a class="funcion-foto" href="../img/vault.png"><img src="../img/vault.png" alt="A note open inside Zonda, with a table that builds itself" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion al-reves">
+      <div class="funcion-texto">
+        <span class="numero">04</span>
+        <h3>Sticky notes that remind you</h3>
+        <p>Colored notes for each project, or general ones. Set a reminder and when it’s time a bell rings and the
+          window shakes, like in the chat apps of old.</p>
+      </div>
+      <a class="funcion-foto" href="../img/adhesivas.png"><img src="../img/adhesivas.png" alt="The sticky notes column, with a reminder that just went off" loading="lazy" width="1492" height="958"></a>
+    </article>
+
+    <article class="funcion">
+      <div class="funcion-texto">
+        <span class="numero">05</span>
+        <h3>Your style, even retro</h3>
+        <p>Rústico and Brisa for every day, and four nostalgic for old screens: Solaris, Fósforo, Ámbar and Turbo. All in light
+          and dark.</p>
+      </div>
+      <a class="funcion-foto" href="../img/temas-retro.png"><img src="../img/temas-retro.png" alt="The retro themes: Solaris, Fósforo, Ámbar and Turbo" loading="lazy" width="1508" height="974"></a>
+    </article>
+  </section>
+
+  <section class="seccion">
+    <header class="titulo-seccion">
+      <h2>And also</h2>
+    </header>
+    <div class="grilla">
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
+        <h4>Your session saves itself</h4>
+        <p>Panes, folders, conversations and what was in each terminal. Even if you shut down.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>
+        <h4>Sessions</h4>
+        <p>“Work”, “Personal”… Each with its own projects, and the others keep running.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="9" r="3.2"/><path d="M2.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M11 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/></svg>
+        <h4>Multiple accounts</h4>
+        <p>Work and personal, for Claude, Codex or Gemini: each project uses its own.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m7 10 3 2-3 2M12 15h5"/></svg>
+        <h4>Saved commands</h4>
+        <p>Right-click a terminal and they type themselves. If you used Terminator, yours are imported.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>
+        <h4>File explorer and viewer</h4>
+        <p>Your files with git colors, and next to them highlighted code or formatted Markdown.</p>
+      </div>
+      <div class="tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        <h4>Easy updates</h4>
+        <p>It tells you when there’s a new version, installs it in one click and shows you what changed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="instalar" class="seccion instalar">
+    <header class="titulo-seccion">
+      <h2>Install</h2>
+      <p>Two versions that can live side by side. Copy and paste into a terminal:</p>
+    </header>
+
+    <div class="versiones">
+      <div class="version">
+        <div class="version-cabeza">
+          <img src="../img/zonda.svg" alt="" width="56" height="56">
+          <div>
+            <h3>Zonda <span class="sello">Recommended</span></h3>
+            <p>The stable one, for every day · {{VERSION}}</p>
+          </div>
+        </div>
+        <div class="comando">
+          <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copy</button></div>
+          <pre><code>git clone \
+<span class="sangria">    </span>https://github.com/<wbr>NikozV/<wbr>ZondaTerminal.git zonda
+cd zonda &amp;&amp; ./instalar.sh</code></pre>
+        </div>
+        <ul class="puntos">
+          <li>Gets each version when it’s released, already tested in the Beta.</li>
+          <li>Notifies you and updates in one click.</li>
+        </ul>
+      </div>
+
+      <div class="version beta">
+        <div class="version-cabeza">
+          <img src="../img/zonda-beta.svg" alt="" width="56" height="56">
+          <div>
+            <h3>Zonda Beta</h3>
+            <p>What’s new, before anyone else</p>
+          </div>
+        </div>
+        <div class="comando">
+          <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copy</button></div>
+          <pre><code>git clone -b develop \
+<span class="sangria">    </span>https://github.com/<wbr>NikozV/<wbr>ZondaTerminal.git zonda-beta
+cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
+        </div>
+        <ul class="puntos">
+          <li>Gets every change as soon as it’s pushed: expect a rough edge or two.</li>
+          <li>Installs next to the stable one, with separate data. The first time, it offers to bring your projects over.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="version beta mac" id="mac">
+      <div>
+        <div class="version-cabeza">
+          <img src="../img/zonda-beta.svg" alt="" width="56" height="56">
+          <div>
+            <h3>On Mac <span class="sello prueba">Testing</span></h3>
+            <p>Only the Beta for now, for you to try</p>
+          </div>
+        </div>
+        <ul class="puntos">
+          <li>For Macs with Intel or Apple silicon (M1 and later). Its dependencies are installed with
+            <a href="https://brew.sh">Homebrew</a>: that’s what this command does.</li>
+          <li>It shows up as “Zonda Beta” in your Applications, with Mac shortcuts: ⌘T opens a terminal, ⌘D splits, ⌘W closes.</li>
+          <li>If something doesn’t work, check <a href="{{REPO}}/blob/develop/MAC.md">the guide</a> (in Spanish) and <a href="{{REPO}}/issues">tell us</a>.</li>
+        </ul>
+      </div>
+      <div class="comando">
+        <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copy</button></div>
+        <pre><code>brew install gtk+3 vte3 pygobject3 \
+<span class="sangria">    </span>adwaita-icon-theme librsvg git
+git clone -b develop \
+<span class="sangria">    </span>https://github.com/<wbr>NikozV/<wbr>ZondaTerminal.git zonda-beta
+cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
+      </div>
+    </div>
+
+    <div class="requisitos">
+      <div>
+        <h4>What you need</h4>
+        <p>Linux with Python 3.11 or newer and git. The installer checks the rest (GTK 3, VTE) and, if anything is missing, tells you what it is and
+          offers to install it: that’s the only thing it uses <code>sudo</code> for, and it asks first.</p>
+      </div>
+      <div>
+        <h4>Where it runs</h4>
+        <p>Tested on Ubuntu with GNOME. It also runs on KDE Plasma, XFCE and other desktops.</p>
+      </div>
+      <div>
+        <h4>And then</h4>
+        <p>Look for “Zonda” in your applications, or type <code>zonda</code>. You can delete the folder you downloaded.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="preguntas" class="seccion preguntas">
+    <header class="titulo-seccion">
+      <h2>FAQ</h2>
+    </header>
+    <details>
+      <summary>Is the app in English?</summary>
+      <p>Not yet: the interface and the manual are in Spanish. The agents answer in whatever language you use. If you’d like Zonda in
+        English, <a href="{{REPO}}/issues">let us know</a>.</p>
+    </details>
+    <details>
+      <summary>How much does it cost?</summary>
+      <p>Nothing. Zonda is open source, under the MIT license. The agents (Claude Code, Codex, Gemini CLI) use your own account for
+        each.</p>
+    </details>
+    <details>
+      <summary>Do I need Claude Code?</summary>
+      <p>No. Without agents, Zonda still works for your terminals, git and notes. If you pick an agent you don’t have installed, it tells you
+        how to install it.</p>
+    </details>
+    <details>
+      <summary>Does it run on Mac or Windows?</summary>
+      <p>On Mac, in testing: for now with <a href="#mac">the Beta</a>. Once it’s solid, it moves to stable. On Windows, no.</p>
+    </details>
+    <details>
+      <summary>Where is my data stored?</summary>
+      <p>On your computer, in <code>~/.config/zonda</code>. Zonda has no servers or accounts of its own. It only connects to GitHub, to
+        check for new versions; to Anthropic, if you use Claude, to show your plan usage; and to any web images
+        in your notes. The last two can be turned off in ☰ → Ajustes (Settings).</p>
+    </details>
+    <details>
+      <summary>Why “Zonda”?</summary>
+      <p>The zonda is a wind that blows down from the Andes. It used to be called Orquesta and then Zonda Terminal; today it does much more than a
+        terminal.</p>
+    </details>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <img src="../img/zonda.svg" alt="" width="36" height="36">
+  <p>Zonda · <a href="{{REPO}}/blob/main/LICENSE">MIT</a> © 2026 Vassallo Nicolás</p>
+  <p class="pie-enlaces">
+    <a href="{{REPO}}">GitHub</a>
+    <a href="{{REPO}}/blob/main/src/zonda/manual/manual.md">Manual (in Spanish)</a>
+    <a href="{{REPO}}/issues">Report a problem</a>
+  </p>
+</footer>
+
+<script src="../pagina.js"></script>
+</body>
+</html>
