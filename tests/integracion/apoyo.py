@@ -16,6 +16,11 @@ REPO = Path(__file__).resolve().parents[2]
 # ZONDA_SRC: otra copia del paquete (la prueba de la Beta usa una con la marca que deja instalar.sh --beta)
 sys.path.insert(0, os.environ.get("ZONDA_SRC") or str(REPO / "src"))
 
+# Nunca tus ajustes de verdad: sin esto, GTK guarda en tu dconf (lo comparten todas tus apps) el tamaño del diálogo de
+# archivos y lo que hayas tocado en él
+if os.environ.get("GSETTINGS_BACKEND") != "memory":
+    sys.exit("Los escenarios corren con GSETTINGS_BACKEND=memory (lo pone test_escenarios.correr)")
+
 from zonda import config  # noqa: E402
 
 config.SCRIPT = REPO / "bin" / "zonda"  # los hooks llaman al lanzador del repo
