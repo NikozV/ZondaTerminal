@@ -8,7 +8,7 @@ from urllib.parse import unquote, urlencode, urlsplit
 
 from zonda.archivos import leer_texto
 from zonda.config import OPCIONES
-from zonda.enlaces import es_codigo, limpiar
+from zonda.enlaces import es_codigo, esquema, limpiar
 from zonda.notas.texto import (
     ATRIBUTOS,
     CALLOUTS,
@@ -594,6 +594,8 @@ class Markdown:
     def _href(self, url):
         url = limpiar(url)  # como lo leería el navegador: "\x01javascript:" o "java\nscript:" no se escapan
         if es_codigo(url):
+            return "#"
+        if esquema(url) == "orq":  # los de Zonda los arma Zonda: uno escrito en la nota tildaría tareas de otra
             return "#"
         if re.match(r"^[a-z][a-z0-9+.-]*:", url, re.I) or url.startswith("#"):
             return url

@@ -35,6 +35,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
 - En el editor de notas, `Alt+Enter` sobre un enlace que no se abre (un `javascript:`) avisa que no lo abre. Antes metía un Enter en medio del enlace y lo partía en dos.
 
+### Seguridad
+
+- Un enlace `orq:` escrito en una nota ya no hace nada. Esos los arma Zonda (las casillas de las tareas): uno escrito a mano en una nota de otro podía tildar tareas de otra nota con un clic.
+
 ## 0.20.0 · 2026-12-22
 
 ### Nuevo
