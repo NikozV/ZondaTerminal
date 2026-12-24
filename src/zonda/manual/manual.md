@@ -190,13 +190,13 @@ No necesitas mirar cada proyecto para saber cómo va su agente: debajo de cada n
 
 Dice el nombre del agente que usa el proyecto: «Codex te espera», «Gemini trabajando…». Si hay más de un aviso, se muestra el más urgente: primero el permiso, después el trabajo en curso y después lo terminado.
 
-**En Mac**, los avisos del escritorio salen con el ícono de Zonda y, al tocar uno, vas al proyecto que te avisó. La primera vez, una barra arriba de la ventana te ofrece darles permiso; después se cambia en ☰ → **Ajustes** → General. Sin ese permiso llegan igual, pero con el ícono del Editor de Scripts y sin llevarte al proyecto.
-
 **En el panel.** El panel del agente también muestra su estado arriba a la derecha (*trabajando…*, *listo* o *necesita permiso*). Cuando el agente te pide permiso, la cabecera del panel se pinta de naranja para que lo encuentres enseguida:
 
 ![Un agente que pide permiso](img/aviso-panel.png)
 
 **En el escritorio.** Si el proyecto no está a la vista, Zonda además te manda una notificación del sistema: «Claude terminó y te espera» o «Claude necesita tu permiso». Así te enteras aunque estés en otra ventana.
+
+**En Mac**, los avisos del escritorio salen con el ícono de Zonda y, al tocar uno, vas al proyecto que te avisó. La primera vez, una barra arriba de la ventana te ofrece darles permiso; después se cambia en ☰ → **Ajustes** → General. Sin ese permiso llegan igual, pero con el ícono del Editor de Scripts y sin llevarte al proyecto.
 
 > [!info] Varios agentes a la vez
 > Pide algo en un proyecto, pasa a otro y sigue trabajando. Los avisos te dicen a cuál volver.
