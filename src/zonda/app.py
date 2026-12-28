@@ -342,7 +342,8 @@ class Zonda(Gtk.Application):
         self.cabecera.pack_start(self.adhesivas.boton)
         self.bandeja = BandejaAgentes(self)  # qué hace cada agente, y cuántos te esperan
         self.cabecera.pack_start(self.bandeja.boton)
-        self.cabecera.pack_end(self._menu_principal())
+        self.boton_menu = self._menu_principal()
+        self.cabecera.pack_end(self.boton_menu)
         self.boton_modo = Gtk.Button()
         self.boton_modo.connect("clicked", lambda *_: self.alternar_modo())
         self.cabecera.pack_end(self.boton_modo)
