@@ -24,7 +24,7 @@ from pathlib import Path
 
 from zonda import __version__
 from zonda.config import HOME
-from zonda.plataforma import clave_del_llavero
+from zonda.plataforma import ES_MAC, clave_del_llavero
 
 log = logging.getLogger(__name__)
 
@@ -59,9 +59,10 @@ def carpeta_por_defecto():
 def _guardados(carpeta):
     """Los textos donde puede estar el login de esa carpeta. En Mac, primero el Llavero: Claude Code lo guarda ahí con el
     nombre a secas para ~/.claude, y con el comienzo del sha256 de la ruta si la carpeta se eligió con CLAUDE_CONFIG_DIR."""
-    huella = hashlib.sha256(str(carpeta).encode()).hexdigest()[:8]
-    for final in ("", f"-{huella}") if Path(carpeta) == HOME / ".claude" else (f"-{huella}",):
-        yield clave_del_llavero(f"Claude Code-credentials{final}")
+    if ES_MAC:
+        huella = hashlib.sha256(str(carpeta).encode()).hexdigest()[:8]
+        for final in ("", f"-{huella}") if Path(carpeta) == HOME / ".claude" else (f"-{huella}",):
+            yield clave_del_llavero(f"Claude Code-credentials{final}")
     try:
         yield (Path(carpeta) / ".credentials.json").read_text(encoding="utf-8")
     except (OSError, ValueError):

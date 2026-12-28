@@ -52,6 +52,7 @@ def test_en_mac_el_login_esta_en_el_llavero(monkeypatch, tmp_path):
         return uso.credenciales(carpeta)["token"]
 
     llavero = {"Claude Code-credentials": guardado("de-siempre")}
+    monkeypatch.setattr(uso, "ES_MAC", True)
     monkeypatch.setattr(uso, "clave_del_llavero", llavero.get)
     monkeypatch.setattr(uso, "HOME", Path("/Users/ana"))
     assert token("/Users/ana/.claude") == "de-siempre"
@@ -64,6 +65,14 @@ def test_en_mac_el_login_esta_en_el_llavero(monkeypatch, tmp_path):
     assert uso.credenciales("/Users/ana/.claude") is None
     # Sin nada en el Llavero, el archivo, como en Linux
     assert uso.credenciales(login(tmp_path / "archivo"))["token"] == TOKEN
+
+
+def test_en_linux_no_se_busca_en_el_llavero(monkeypatch, tmp_path):
+    monkeypatch.setattr(uso, "ES_MAC", False)
+    monkeypatch.setattr(uso, "clave_del_llavero", lambda servicio: pytest.fail("en Linux no hay Llavero"))
+    assert uso.credenciales(login(tmp_path / "a"))["token"] == TOKEN
+    # Una carpeta con un nombre que no es UTF-8: Python lo guarda así, y no se puede pasar a bytes sin más
+    assert uso.credenciales("/home/jos\udce9/.claude") is None
 
 
 def test_solo_las_pruebas_cambian_adonde_se_pregunta(monkeypatch):

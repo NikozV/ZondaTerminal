@@ -133,9 +133,11 @@ def test_el_llavero_solo_en_mac(monkeypatch):
 
     def security(argv, **_):
         pedidos.append(argv)
-        return subprocess.CompletedProcess(argv, 0 if argv[3] == "esta" else 44, "secreto\n" if argv[3] == "esta" else "", "")
+        esta = argv[argv.index("-a") + 1] == "ana" and argv[argv.index("-s") + 1] == "esta"  # por usuario y por nombre
+        return subprocess.CompletedProcess(argv, 0 if esta else 44, "secreto\n" if esta else "", "")
 
     monkeypatch.setattr(p.subprocess, "run", security)
+    monkeypatch.setattr(p.getpass, "getuser", lambda: "ana")
     monkeypatch.setattr(p, "ES_MAC", False)
     assert p.clave_del_llavero("esta") is None and pedidos == []
     monkeypatch.setattr(p, "ES_MAC", True)
