@@ -244,6 +244,10 @@ Ramas:
 El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`, y los de las fiestas (con gorrito),
 desde esos dos con `herramientas/icono_navidad.py`.
 
+## Apoyar el proyecto
+
+Zonda es gratis y de código abierto. Si te sirve, puedes [invitarme un cafecito](https://cafecito.app/elaltillo) ☕.
+
 ## Licencia
 
 [MIT](LICENSE) © 2026 Vassallo Nicolás.

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from zonda import __version__, novedades
+from conftest import REPO
+from zonda import CAFECITO, __version__, novedades
 
 RAIZ = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("pagina", RAIZ / "herramientas" / "pagina.py")
@@ -115,6 +116,12 @@ def test_en_ingles_y_en_espanol_dicen_lo_mismo(tmp_path):
     assert "{{" not in en and not re.search("[¿¡«]", en)
     for ancla in re.findall(r'href="#([^"]+)"', en):
         assert f'id="{ancla}"' in en, ancla
+
+
+def test_el_cafecito_es_el_mismo_en_todos_lados(tmp_path):
+    sitio = pagina.armar(tmp_path / "sitio")
+    for ruta in (*(sitio / p for p in pagina.PAGINAS), REPO / "README.md", REPO / ".github" / "FUNDING.yml"):
+        assert CAFECITO in ruta.read_text(encoding="utf-8"), ruta
 
 
 def test_lo_que_leen_los_buscadores(tmp_path):
