@@ -620,6 +620,7 @@ class VentanaAjustes:
             return False
         for p in self.app.todos():
             p.nombrar_agente()
+        self.app.uso_plan.cuentas_cambiadas()
         self.llenar_cuentas()
         return True
 

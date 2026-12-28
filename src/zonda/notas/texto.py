@@ -13,11 +13,12 @@ EXT_AUDIO = {".mp3", ".wav", ".ogg", ".m4a", ".flac", ".opus"}
 RE_WIKI = re.compile(r"!?\[\[([^\[\]]+?)\]\]")
 RE_MDLINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)>\s]+?\.md)(?:#[^)\s>]*)?>?\s*\)", re.I)
 RE_ENLACE_MD = re.compile(
-    r"(?<!\])\[([^\[\]]+)\]\(\s*<?([^()<>\s]*(?:\([^()\s]*\)[^()<>\s]*)*)>?(?:\s+\"[^\"]*\")?\s*\)"
-)  # [texto](dirección "título")
+    r"(?<!\])\[([^\[\]]+)\]\(\s*+<?([^()<>\s]*(?:\([^()\s]*\)[^()<>\s]*)*)>?(?:\s++\"[^\"]*\")?\s*+\)"
+)  # [texto](dirección "título"). Los espacios, sin volver atrás (*+): con miles seguidos, la ventana quedaba trabada
 RE_TAG = re.compile(r"(?:(?<=\s)|^)#([\w/-]*[^\W\d_][\w/-]*)", re.M)
 RE_CERCADO = re.compile(r"^ *(`{3,}|~{3,}).*?(?:^ *\1|\Z)", re.S | re.M)
 RE_CODIGO_LINEA = re.compile(r"`[^`\n]*`")
+RE_CODIGO_VARIAS = re.compile(r"(?<!`)(`{1,9})(?!`)[^\n]+?(?<!`)\1(?!`)")  # también entre dos o más: ``con ` adentro``
 RE_ITEM = re.compile(r"^( *)([-*+]|\d{1,9}[.)])( +|$)(.*)$")
 RE_HR = re.compile(r"^ {0,3}([-*_])( *\1){2,} *$")
 RE_TITULO = re.compile(r"^ {0,3}(#{1,6})(?: +(.*?))?(?: +#+)? *$")
@@ -94,7 +95,7 @@ def enlace_en(linea, columna, cerca=2000):
     for tipo, patron, grupo in (("wiki", RE_WIKI, 1), ("md", RE_ENLACE_MD, 2), ("md", re.compile(URL), 0)):
         for m in patron.finditer(linea):
             if m.start() <= columna < m.end():
-                en_codigo = any(c.start() <= m.start() < c.end() for c in RE_CODIGO_LINEA.finditer(linea))
+                en_codigo = any(c.start() <= m.start() < c.end() for c in RE_CODIGO_VARIAS.finditer(linea))
                 return None if en_codigo else (tipo, m.group(grupo))
     return None
 

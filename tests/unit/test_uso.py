@@ -201,3 +201,29 @@ def test_con_el_login_vencido_no_se_pregunta(tmp_path, servidor):
         uso.leer(carpeta)
     assert error.value.motivo == "vencido" and not servidor.pedidos
     assert uso.leer(tmp_path / "sin-login") is None and not servidor.pedidos
+
+
+def test_el_token_no_sigue_una_redireccion(monkeypatch):
+    """Si Anthropic redirigiera a otro sitio, tu login no va con el pedido."""
+    recibido = []
+
+    class Servidor(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            recibido.append(self.path)
+            self.send_response(302 if self.path == "/uso" else 200)
+            self.send_header("Location", "/otro")
+            self.end_headers()
+
+        def log_message(self, *_):
+            pass
+
+    servidor = HTTPServer(("127.0.0.1", 0), Servidor)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    monkeypatch.setenv("ZONDA_URL_USO", f"http://127.0.0.1:{servidor.server_port}/uso")
+    try:
+        with pytest.raises(uso.SinDato):
+            uso.consultar("token-inventado")
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+    assert recibido == ["/uso"]

@@ -273,3 +273,20 @@ def test_un_orq_escrito_en_la_nota_no_lleva_a_ningun_lado(boveda, escrito):
     hrefs = [a.get("href") for t, a in atributos(md.inline(f"[x]({escrito}) y <a href='{escrito}'>y</a>")) if t == "a"]
     assert hrefs == ["#", "#"], hrefs
     assert 'href="orq:tarea?' in md.documento("- [ ] una tarea"), "las casillas de verdad siguen andando"
+
+
+def test_un_enlace_con_miles_de_espacios_no_traba_la_nota(tmp_path):
+    inicio = time.monotonic()
+    for cola in ("x y", "", '"título', '"t" x'):
+        Markdown(Boveda(tmp_path), "a.md").documento("[a](" + " " * 100_000 + cola)
+    assert time.monotonic() - inicio < 2
+    html = Markdown(Boveda(tmp_path), "a.md").documento('[a](  https://example.com   "título"  )')
+    assert 'href="https://example.com"' in html
+
+
+def test_enlace_entre_varios_acentos_graves_es_codigo():
+    assert enlace_en("así: ``[[Nota]]``", 9) is None
+    assert enlace_en("`uno` [[Nota]] `dos`", 9) == ("wiki", "Nota")
+    inicio = time.monotonic()
+    enlace_en("[[Nota]] " + "` `` ``` " * 500, 3)
+    assert time.monotonic() - inicio < 0.5

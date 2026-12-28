@@ -24,6 +24,7 @@ from zonda.agentes import (
     notify_codex_original,
     tipo_de,
 )
+from zonda.archivos import nombre_visible
 from zonda.colores import colores_terminal, tono
 from zonda.config import (
     DIR,
@@ -119,6 +120,8 @@ class Panel:
         self.sesion_agente = datos.get("sesion") or datos.get("claude_session")
         self.transcript = datos.get("transcript")
         self.continuar = bool(datos.get("continuar"))
+        # Era una terminal donde abriste el agente a mano: cuando sales de él, vuelve a serlo (ver _volver_a_terminal)
+        self.a_mano = bool(datos.get("a_mano")) and self.tipo == "agente"
         self.inicial = datos.get("inicial")  # se usa solo la primera vez: instrucción para el agente o comando de preparación
         self.estado = "inactivo"
         self.pid = None
@@ -430,7 +433,7 @@ class Panel:
             nombre = f"{AGENTES[self.agente]['glifo']} {nombre}"
         else:
             nombre = "terminal" if self.tipo == "terminal" else self.cmd
-        carpeta = bonita(self.cwd_actual())
+        carpeta = nombre_visible(bonita(self.cwd_actual()))
         maximizado = "⤢ maximizado   ·   " if self.proyecto.zoom is self else ""
         self.titulo.set_text(f"{maximizado}{nombre}   ·   {carpeta}")
         textos = {"trabajando": "trabajando…", "atencion": "necesita permiso", "listo": "listo"}
@@ -452,7 +455,7 @@ class Panel:
             return [SHELL, *SHELL_ABIERTA]
         if self.tipo == "agente":
             linea = self._linea_agente(inicial)
-            self.continuar = False
+            self.continuar = self.continuar and self.a_mano  # el que abriste a mano se vuelve a guardar para retomarlo
         else:
             linea = self.cmd
         # -i carga tu ~/.bashrc (nvm, PATH, proxies). Al terminar queda una terminal abierta.
@@ -497,7 +500,7 @@ class Panel:
     def arrancar(self, restaurado=False):
         """restaurado: lo abre la sesión guardada (al abrir Zonda o un proyecto), no tú. Con la opción apagada, un
         panel de comando (npm run dev…) no corre solo: muestra el comando y espera un Enter."""
-        if self.tipo != "agente":
+        if self.tipo != "agente" or self.a_mano:
             self._restaurar_pantalla()
         if restaurado and self.tipo == "comando" and not OPCIONES["correr_comandos"]:
             self.term.feed(f"\r\n\x1b[1m{PENDIENTE}\x1b[0m {self.cmd}\r\n".encode())
@@ -506,6 +509,8 @@ class Panel:
             return
         ruta = self.proyecto.ruta
         cwd = self.cwd if os.path.isdir(self.cwd) else (ruta if os.path.isdir(ruta) else str(HOME))
+        while nombre_visible(cwd) != cwd:  # VTE no abre en una carpeta que no es UTF-8: en la de más arriba que sí lo sea
+            cwd = os.path.dirname(cwd)
         env = [f"ZONDA_PANE={self.id}", f"ZONDA_PROYECTO={self.proyecto.clave}", f"ZONDA_DATOS={DIR}"]
         if self.agente:
             env += [f"{k}={v}" for k, v in cuentas.entorno(self.cuenta, agente=self.agente).items()]
@@ -540,6 +545,7 @@ class Panel:
         self.term.feed(f"\x1b[2m{bloque}\x1b[0m\r\n\x1b[2;3m── restaurado de la sesión del {cuando} ──\x1b[0m\r\n".encode())
 
     def guardar_pantalla(self, forzar=False):
+        self._volver_a_terminal()
         if self.tipo == "agente" or not (self.sucio or forzar) or not OPCIONES["guardar_pantallas"]:
             return
         try:
@@ -673,15 +679,40 @@ class Panel:
             self.poner_estado(nuevo)
         return False
 
-    def _ver_a_mano(self, recordar):
+    def _volvio_la_terminal(self):
+        """¿Ya terminó lo que abrió este panel y quedó su terminal? (argv: el shell que lo corría se vuelve uno común)."""
+        return bool(self.pid) and comando_de(self.pid) == [SHELL, *SHELL_ABIERTA]
+
+    def _volver_a_terminal(self):
+        """Un panel que era una terminal donde abriste el agente a mano: si ya saliste de él, es una terminal otra vez. Si
+        no, cada vez que reabrías Zonda volvía el agente, y lo que hiciste después en la terminal no se guardaba."""
+        if not self.a_mano or not self._volvio_la_terminal():
+            return
+        if self._visto_a_mano[0] is None:  # se fue antes de que se lo viera: vale con lo que se abrió
+            self._visto_a_mano = (self._datos_propios(), time.monotonic())
+        self.poner_estado("inactivo")
+        self.a_mano, self.continuar, self.cmd, self.tipo = False, False, "", "terminal"
+        self.agente = self.cuenta = self.sesion_agente = self.transcript = None
+        self._mtime_contexto = None
+        self.poner_contexto(None)
+        self.sucio = True
+        self.actualizar_cabecera()
+        self.proyecto.refrescar_fila()
+
+    def _ver_a_mano(self, recordar, con_archivo=True):
         """El agente que abriste a mano en esta terminal, como datos de un panel, o None. recordar: si ya no está, vale el
         que se vio hace unos segundos."""
-        pty = self.term.get_pty() if self.tipo == "terminal" and self.pid else None
+        self._volver_a_terminal()
+        pty = self.term.get_pty() if (self.tipo == "terminal" or self.a_mano) and self.pid else None
         pid = proceso_al_frente(pty.get_fd()) if pty else None
-        datos = abierto_a_mano(pid)
+        datos = abierto_a_mano(pid, con_archivo)
         if datos:
             datos["cwd"] = carpeta_de(pid) or self.cwd
-            self._visto_a_mano = (datos, time.monotonic())
+            if self.a_mano and self.sesion_agente and not datos["sesion"] and agente_de(datos["cmd"]) == self.agente:
+                # Cuál es ya lo dijo el agente (sus avisos): no hace falta «la última de la carpeta»
+                datos.update(sesion=self.sesion_agente, transcript=self.transcript, continuar=False)
+            if con_archivo:
+                self._visto_a_mano = (datos, time.monotonic())
         elif recordar and time.monotonic() - self._visto_a_mano[1] < RECUERDA:
             datos = self._visto_a_mano[0]
         return datos
@@ -692,26 +723,58 @@ class Panel:
         datos = self._ver_a_mano(recordar)
         if not datos:
             return {}
-        if datos["continuar"] and self._otro_la_retoma(agente_de(datos["cmd"]), recordar):
+        if datos["sesion"] and self._otro_tiene(datos["sesion"], recordar):
+            # Esa conversación ya vuelve en otro panel: dos agentes escribiendo la misma la mezclan
+            return {"cmd": "", "sesion": None, "transcript": None, "continuar": False, "a_mano": False}
+        if datos["continuar"] and self._otro_la_retoma(datos, recordar):
             datos = {**datos, "continuar": False}
         return datos
 
-    def _otro_la_retoma(self, agente, recordar):
-        """¿Otro panel del proyecto puede retomar «la última conversación de la carpeta»? Uno del mismo agente, o una
-        terminal donde también lo abriste: de esas, le toca a la primera. Dos agentes en la misma la mezclarían."""
+    def _otro_tiene(self, sesion, recordar):
+        """¿Otro panel del proyecto vuelve a esa conversación? El de un agente, o una terminal que está antes que esta."""
         antes = True
         for p in self.proyecto.paneles:
             if p is self:
                 antes = False
-            elif p.agente == agente:
+                continue
+            otro = p._ver_a_mano(recordar, con_archivo=False)
+            if p.tipo == "agente" and not p.a_mano:
+                if p.sesion_agente == sesion:
+                    return True
+            elif antes and otro and otro["sesion"] == sesion:
                 return True
-            elif (otro := p._ver_a_mano(recordar)) and agente_de(otro["cmd"]) == agente and (antes or not otro["continuar"]):
-                return True
+        return False
+
+    def _otro_la_retoma(self, datos, recordar):
+        """¿Otro panel del proyecto puede retomar «la última conversación de la carpeta»? Uno del mismo agente (con la
+        misma cuenta y en la misma carpeta), o una terminal donde también lo abriste: de esas, le toca a la primera.
+        Dos agentes en la misma la mezclarían."""
+
+        def cual(agente, cuenta, carpeta):
+            return agente, cuenta, os.path.realpath(carpeta)
+
+        buscada = cual(agente_de(datos["cmd"]), datos["cuenta"], datos["cwd"])
+        antes = True
+        for p in self.proyecto.paneles:
+            if p is self:
+                antes = False
+                continue
+            otro = p._ver_a_mano(recordar, con_archivo=False)
+            if p.tipo == "agente" and not p.a_mano:
+                if cual(p.agente, p.cuenta, p.cwd_actual()) == buscada:
+                    return True
+            elif otro and cual(agente_de(otro["cmd"]), otro["cuenta"], otro["cwd"]) == buscada:
+                if antes or not otro["continuar"]:
+                    return True
         return False
 
     def a_dict(self, recordar=False):
         """Lo que se guarda del panel. recordar: un agente abierto a mano que se acaba de ir todavía cuenta. Al apagar la
         PC, el sistema cierra todo a la vez y el agente puede terminar antes de que Zonda guarde."""
+        a_mano = self._agente_a_mano(recordar)  # primero: puede volver a ser una terminal
+        return {**self._datos_propios(), **a_mano}
+
+    def _datos_propios(self):
         return {
             "id": self.id,
             "cmd": self.cmd,
@@ -721,7 +784,7 @@ class Panel:
             "continuar": self.continuar,
             "inicial": self.inicial,
             **({"cuenta": self.cuenta} if self.agente else {}),  # None también: la de siempre, a propósito
-            **self._agente_a_mano(recordar),
+            **({"a_mano": True} if self.a_mano else {}),
         }
 
     def agente_vivo(self):
@@ -907,9 +970,9 @@ class Panel:
         return False
 
     def _agente_al_frente(self):
-        """¿Corre un agente en esta terminal? El de un panel de agente, o uno que abriste escribiendo `claude` en una
-        terminal. Con otros programas que usan el mouse (vim, mc) no se toca nada."""
-        if self.tipo == "agente":
+        """¿Corre un agente en esta terminal? El de un panel de agente (mientras no salgas de él), o uno que abriste
+        escribiendo `claude` en una terminal. Con otros programas que usan el mouse (vim, mc) no se toca nada."""
+        if self.tipo == "agente" and not self._volvio_la_terminal():
             return True
         pty = self.term.get_pty()
         return bool(pty and agente_corriendo(programa_al_frente(pty.get_fd())))

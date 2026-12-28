@@ -24,9 +24,9 @@ def foto(ventana, nombre):
     sup.write_to_png(str(REPO / "tests" / "salida" / nombre))
 
 
-def tecla(ventana, valor, soltar=False):
+def tecla(ventana, valor, soltar=False, estado=0):
     ev = Gdk.Event.new(Gdk.EventType.KEY_RELEASE if soltar else Gdk.EventType.KEY_PRESS)
-    ev.keyval, ev.state, ev.window = valor, 0, ventana.get_window()
+    ev.keyval, ev.state, ev.window = valor, estado, ventana.get_window()
     ventana.emit("key-release-event" if soltar else "key-press-event", ev)
 
 
@@ -135,6 +135,12 @@ def pasos(e):
     falla = next(c for c in "zqxjkwy" if c not in nombre)
     escribir(juego.win, falla)
     e.verificar(juego.ronda.errores == 1, "una letra que no está es un error")
+    tecla(juego.win, Gdk.unicode_to_keyval(ord(next(c for c in "wvkjxqz" if c not in nombre and c != falla))), estado=4)
+    e.verificar(juego.ronda.errores == 1, "Ctrl+letra no cuenta como letra")
+    tecla(juego.win, Gdk.KEY_Return)
+    escribir(juego.win, "$a")
+    e.verificar(juego.arriesgando == "$a", "al arriesgar se puede escribir un $", juego.arriesgando)
+    tecla(juego.win, Gdk.KEY_Escape)
     e.bombear(0.3)
     foto(juego.win, "descanso-funcion.png")
     tecla(juego.win, Gdk.KEY_Return)

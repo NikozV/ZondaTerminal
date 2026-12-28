@@ -53,7 +53,8 @@ def pasos(e):
     llega(agente, "claude", 0, b"\r", "Enter envía")
     llega(agente, "claude", option, b"\x1b\r", "Alt+Enter, como siempre")
     agente.term.feed_child(b"q")
-    e.bombear(0.5)
+    e.esperar(agente._volvio_la_terminal, "sales del agente")
+    e.verificar(not agente._agente_al_frente(), "y en su panel, Shift+Enter ya es un Enter")
 
     e.seccion("Abierto a mano en una terminal")
     abrir("claude")

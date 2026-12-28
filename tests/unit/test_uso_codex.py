@@ -184,3 +184,20 @@ def test_solo_relee_las_conversaciones_que_cambiaron(tmp_path, monkeypatch):
     # Si después usas un plan, se ve
     conversacion(tmp_path, "2026/12/23", "b", [linea_tokens(AHORA, None), linea_tokens(AHORA, limites())], AHORA)
     assert uso_codex.leer(tmp_path, AHORA)["plan"] == "ChatGPT Plus" and abiertas == ["rollout-b.jsonl"]
+
+
+def test_una_conversacion_rara_no_esconde_el_uso():
+    ahora = datetime.now(UTC)
+    v = uso_codex.ventana({"used_percent": 5, "window_minutes": 300, "resets_at": 10**30}, ahora, ahora)
+    assert (v["usado"], v["reinicio"]) == (5, None)
+    hondo = b'{"type": "token_count", "payload": {"type":"token_count","rate_limits": ' + b"[" * 200_000
+    assert uso_codex.foto(hondo) is None
+
+
+def test_un_plan_con_caracteres_raros_no_se_muestra(monkeypatch):
+    ahora = datetime.now(UTC)
+    limites = {"primary": {"used_percent": 5, "window_minutes": 300}, "plan_type": "\ud800"}
+    monkeypatch.setattr(uso_codex, "ultima_foto", lambda *_: (ahora, limites))
+    assert uso_codex.leer("/x", ahora)["plan"] is None
+    limites["plan_type"] = "plus"
+    assert uso_codex.leer("/x", ahora)["plan"] == "ChatGPT Plus"

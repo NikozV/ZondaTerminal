@@ -325,3 +325,19 @@ def test_records_solo_guarda_si_supera(tmp_path, monkeypatch):
     assert records.leer() == {}
     records.archivo().write_text(json.dumps({"cazabugs": "mucho", "deploy": 3}))
     assert records.leer() == {"deploy": 3}
+
+
+def test_un_python_imposible_no_deja_sin_las_demas(tmp_path):
+    (tmp_path / "a.py").write_text("x = " + "-" * 20_000 + "1\n")
+    nombre = os.fsencode(tmp_path) + b"/caf\xe9.py"
+    with open(nombre, "w") as f:
+        f.write('def sumar_todo():\n    """Suma todos los valores de la lista."""\n')
+    (p,) = preguntas.del_proyecto(tmp_path)
+    assert p.nombre == "sumar_todo"
+    p.donde.encode("utf-8")  # se puede mostrar
+
+
+def test_un_record_negativo_o_roto_no_cuenta(tmp_path, monkeypatch):
+    monkeypatch.setattr(records, "DIR", tmp_path)
+    (tmp_path / "descanso.json").write_text('{"funcion": -4, "deploy": 7}')
+    assert records.leer() == {"deploy": 7}

@@ -116,6 +116,15 @@ def pasos(e):
     distinto = next((i for i, (x, y) in enumerate(zip(fin, ORIGEN, strict=False)) if x != y), min(len(fin), len(ORIGEN)))
     e.verificar(fin == ORIGEN, "y se puede seguir deshaciendo", (len(fin), len(ORIGEN), fin[distinto - 20 : distinto + 40]))
 
+    e.seccion("Con la lista de [[ abierta")
+    en_origen()
+    buf.insert_at_cursor("[[Des")
+    e.bombear(0.3)
+    e.verificar(n.pop_enlace.get_visible(), "al escribir [[ sale la lista")
+    clic("[otra forma]")
+    e.verificar(n.rel == "Destino.md" and not n.pop_enlace.get_visible(), "al ir a otra nota se cierra", n.rel)
+    en_origen()
+
     e.seccion("Lo que no es una nota")
     abiertos = []
     original, app.abrir_enlace = app.abrir_enlace, lambda uri, *_: abiertos.append(uri)

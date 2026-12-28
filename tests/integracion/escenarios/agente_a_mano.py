@@ -13,6 +13,7 @@ from zonda import cuentas  # noqa: E402
 from zonda.config import SESION, leer_json  # noqa: E402
 from zonda.sistema import proceso_al_frente  # noqa: E402
 from zonda.ui import panel as panel_py  # noqa: E402
+from zonda.ui.gtk import Gio, Vte  # noqa: E402
 
 CLAUDE = Path(os.environ["CLAUDE_CONFIG_DIR"])
 REGISTRO = Path(os.environ["FAKE_OUT"])
@@ -23,6 +24,13 @@ def llamadas():
     return [x for x in REGISTRO.read_text().splitlines() if x.startswith("CLAUDE")] if REGISTRO.exists() else []
 
 
+def pantalla(panel):
+    flujo = Gio.MemoryOutputStream.new_resizable()
+    panel.term.write_contents_sync(flujo, Vte.WriteFlags.DEFAULT, None)
+    flujo.close()
+    return flujo.steal_as_bytes().get_data().decode("utf-8", "replace")
+
+
 def pasos(e):
     p = e.app.seleccionado()
     e.esperar(lambda: len(p.paneles) == 1 and p.paneles[0].pid, "abre una terminal")
@@ -31,6 +39,7 @@ def pasos(e):
     e.verificar(panel.a_dict()["cmd"] == "", "sin nada corriendo se guarda como terminal")
 
     e.seccion("Con claude abierto a mano")
+    panel.term.feed_child(b"echo ANTES_DE_CLAUDE\n")
     panel.term.feed_child(b"claude\n")
     e.esperar(lambda: len(llamadas()) == 1, "arranca claude")
     pid = proceso_al_frente(panel.term.get_pty().get_fd())
@@ -49,7 +58,46 @@ def pasos(e):
     p.abrir()
     e.esperar(lambda: len(llamadas()) == 2, "vuelve a abrir claude")
     e.verificar(llamadas()[-1:] == [f"CLAUDE --resume {SID}"], "retoma esa conversación", llamadas())
-    e.verificar(p.paneles[0].tipo == "agente", "y ya es un panel de agente")
+    panel = p.paneles[0]
+    e.verificar(panel.tipo == "agente", "y es un panel de agente")
+    e.verificar("ANTES_DE_CLAUDE" in pantalla(panel), "se ve lo que había en la terminal")
+
+    e.seccion("Al salir de ese claude vuelve a ser una terminal")
+    panel.term.feed_child(b"\x04")
+    e.esperar(panel._volvio_la_terminal, "sales de claude")
+    panel.term.feed_child(b"echo DESPUES_DE_CLAUDE\n")
+    e.bombear(0.5)
+    p.cerrar()
+    p.abrir()
+    panel = p.paneles[0]
+    e.esperar(lambda: panel.pid, "reabre")
+    e.bombear(1)
+    e.verificar(panel.tipo == "terminal" and len(llamadas()) == 2, "no vuelve a abrir claude", llamadas())
+    e.verificar("DESPUES_DE_CLAUDE" in pantalla(panel), "y se ve lo último que hiciste")
+    panel.term.feed_child(f"claude --permission-mode plan --resume {SID}\n".encode())
+    e.esperar(lambda: len(llamadas()) == 3, "arranca claude en modo plan")
+    pid = proceso_al_frente(panel.term.get_pty().get_fd())
+    (CLAUDE / "sessions" / f"{pid}.json").write_text(json.dumps({"pid": pid, "sessionId": SID}))
+    p.cerrar()
+    p.abrir()
+    panel = p.paneles[0]
+    e.esperar(lambda: len(llamadas()) == 4, "reabre")
+    e.verificar(llamadas()[-1] == f"CLAUDE --permission-mode plan --resume {SID}", "y sigue en modo plan", llamadas())
+    panel.sesion_agente = SID  # lo que avisa Claude al empezar
+
+    e.seccion("La misma conversación en dos paneles")
+    doble = p.agregar_panel("")
+    e.esperar(lambda: doble.pid, "abre otra terminal")
+    e.bombear(1)
+    doble.term.feed_child(f"claude --resume {SID}\n".encode())
+    e.esperar(lambda: len(llamadas()) == 5, "la retomas a mano ahí")
+    pid = proceso_al_frente(doble.term.get_pty().get_fd())
+    (CLAUDE / "sessions" / f"{pid}.json").write_text(json.dumps({"pid": pid, "sessionId": SID}))
+    e.verificar([x.a_dict()["sesion"] for x in p.paneles] == [SID, None], "solo un panel vuelve a ella")
+    doble.term.feed_child(b"\x04")
+    e.esperar(doble._volvio_la_terminal, "sales")
+    p.cerrar_panel(doble)
+    e.bombear(0.3)
 
     e.seccion("Si saliste de claude antes de cerrar")
     p.agregar_panel("")
@@ -57,7 +105,7 @@ def pasos(e):
     e.esperar(lambda: terminal.pid, "abre otra terminal")
     e.bombear(1)
     terminal.term.feed_child(b"claude\n")
-    e.esperar(lambda: len(llamadas()) == 3, "arranca claude")
+    e.esperar(lambda: len(llamadas()) == 6, "arranca claude")
     e.verificar(
         (terminal.a_dict()["cmd"], terminal.a_dict()["continuar"]) == ("claude", False),
         "sin saber cuál es, no retoma la del otro panel",
@@ -71,7 +119,7 @@ def pasos(e):
     (trabajo / "sessions").mkdir(parents=True)
     cuentas.guardar([cuentas.armar("Trabajo", "claude", str(trabajo), "trabajo")])
     terminal.term.feed_child(f"CLAUDE_CONFIG_DIR='{trabajo}' claude\n".encode())
-    e.esperar(lambda: len(llamadas()) == 4, "arranca claude")
+    e.esperar(lambda: len(llamadas()) == 7, "arranca claude")
     pid = proceso_al_frente(terminal.term.get_pty().get_fd())
     (trabajo / "sessions" / f"{pid}.json").write_text(json.dumps({"pid": pid, "sessionId": OTRA}))
     datos = terminal.a_dict()
@@ -103,6 +151,22 @@ def pasos(e):
     datos = [x.a_dict() for x in p.paneles if x.tipo == "terminal"]
     e.verificar([d["cmd"] for d in datos] == ["codex", "codex"], "se guardan los dos", datos)
     e.verificar([d["continuar"] for d in datos] == [True, False], "solo uno retoma la última de la carpeta", datos)
+
+    otra_carpeta = {**datos[1], "cwd": str(CLAUDE)}
+    e.verificar(not otra._otro_la_retoma(otra_carpeta, False), "en otra carpeta es otra conversación")
+
+    e.seccion("Una carpeta que no es UTF-8")
+    rara = p.agregar_panel("")
+    e.esperar(lambda: rara.pid, "abre una terminal")
+    e.bombear(1)
+    rara.term.feed_child(b"mkdir $'raro\\xe9'; cd raro*\n")
+    e.esperar(lambda: "raro" in rara.cwd_actual(), "entras ahí")
+    e.app.guardar()
+    en_disco = leer_json(SESION, {})["proyectos"]["uno"]["paneles"]
+    e.verificar(any(x["cwd"] == rara.cwd for x in en_disco), "la sesión se guarda igual", en_disco)
+    junto = p.agregar_panel("", junto_a=rara)
+    e.esperar(lambda: junto.pid, "y se puede abrir otra terminal al lado")
+    e.verificar(junto.cwd_actual() == os.path.dirname(rara.cwd), "en la carpeta que la contiene", ascii(junto.cwd_actual()))
 
     e.seccion("Se apaga la PC")
     os.kill(proceso_al_frente(terminal.term.get_pty().get_fd()), signal.SIGKILL)

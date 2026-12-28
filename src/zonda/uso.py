@@ -104,6 +104,16 @@ def direccion():
     return URL
 
 
+class _SinRedirigir(urllib.request.HTTPRedirectHandler):
+    """Una redirección es un error: al seguirla, urllib le mandaría tu token al otro sitio."""
+
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+_ABRIR = urllib.request.build_opener(_SinRedirigir)
+
+
 def consultar(token):
     """La respuesta de Anthropic tal cual (un dict). Lanza SinDato si no se pudo."""
     pedido = urllib.request.Request(  # noqa: S310 (la dirección es fija, o una local de las pruebas)
@@ -116,7 +126,7 @@ def consultar(token):
         },
     )
     try:
-        with urllib.request.urlopen(pedido, timeout=TOPE) as r:  # noqa: S310
+        with _ABRIR.open(pedido, timeout=TOPE) as r:
             datos = json.loads(r.read(1_000_000))
     except urllib.error.HTTPError as e:
         # Solo el código: el pedido lleva el token y no tiene que terminar en el registro

@@ -63,6 +63,23 @@ def test_json_se_escribe_entero(tmp_path):
     config.escribir_json(ruta, {"ñ": 1})
     assert config.leer_json(ruta, None) == {"ñ": 1}
     assert config.leer_json(tmp_path / "no-existe.json", {"defecto": True}) == {"defecto": True}
+
+
+def test_json_con_una_ruta_que_no_es_utf8(tmp_path):
+    ruta = tmp_path / "sesion.json"
+    datos = {"cwd": os.fsdecode(b"/casa/raro\xe9"), "ñ": 1}
+    config.escribir_json(ruta, datos)
+    assert config.leer_json(ruta, None) == datos
+
+
+def test_leer_json_raro_no_falla_ni_espera(tmp_path):
+    ruta = tmp_path / "hondo.json"
+    ruta.write_text("[" * 200_000)
+    assert config.leer_json(ruta, "defecto") == "defecto"
+    ruta.write_text('"' + "a" * 500 + '"')
+    assert config.leer_json(ruta, None, tope=100) is None
+    os.mkfifo(tmp_path / "tuberia.json")
+    assert config.leer_json(tmp_path / "tuberia.json", "defecto") == "defecto"
     assert not list(ruta.parent.glob(".*tmp"))  # no quedan temporales
 
 

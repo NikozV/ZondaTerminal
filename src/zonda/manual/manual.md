@@ -144,7 +144,7 @@ Zonda trabaja con tres agentes de código:
 - **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Ajustes** → Agentes.
 - **Varias cuentas:** si tienes más de una de un agente, cada proyecto puede usar la suya (ver abajo).
 - **Si no está instalado,** Zonda te dice cómo instalarlo.
-- **Al reabrir,** cada panel de agente retoma su conversación donde quedó. También si lo abriste a mano, escribiendo `claude` en una terminal: vuelve como un panel de agente.
+- **Al reabrir,** cada panel de agente retoma su conversación donde quedó. También si lo abriste a mano, escribiendo `claude` en una terminal: vuelve con el modelo y los límites con que lo abriste (como `--permission-mode plan`), y cuando sales de él es una terminal otra vez.
 - **Lo que hace cada agente:** Zonda lo sabe (trabajando, terminó, te pide permiso) y te lo muestra en la lista y en el panel.
 - <kbd>Shift+Enter</kbd> baja de línea sin enviar el mensaje.
 - **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; Gemini no informa su contexto.

@@ -8,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from zonda import config, cuentas
+from zonda import BETA, config, cuentas
 from zonda.config import GEMINI_SETTINGS, HOME, HOOKS, escribir_json, leer_json
 from zonda.contexto import statusline_propia
 from zonda.plataforma import comando_de, entorno_de
@@ -61,13 +61,16 @@ INTERPRETES = ("node", "bun", "deno", "python")  # Codex y Gemini se instalan co
 
 def agente_corriendo(argumentos):
     """Qué agente es un proceso, por sus argumentos: el programa mismo (`claude --resume …`) o el script que corre un
-    intérprete (`node --no-warnings …/codex.js`). None si es otra cosa (`vim claude` no es Claude)."""
+    intérprete (`node --no-warnings …/node_modules/…/codex.js`). None si es otra cosa: `vim claude` no es Claude, y un
+    `python gemini.py` o un `node codex.js` tuyos, tampoco."""
     if not argumentos:
         return None
     nombre = os.path.basename(argumentos[0])
     if nombre.lower().startswith(INTERPRETES):  # en Mac, el de Python se llama «Python»
         script = next((a for a in argumentos[1:] if not a.startswith("-")), "")
-        nombre = os.path.splitext(os.path.basename(script))[0]
+        nombre = os.path.basename(script)
+        if "node_modules" in script.split("/"):
+            nombre = os.path.splitext(nombre)[0]
     return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)
 
 
@@ -134,7 +137,7 @@ _DE_UNA_VEZ = {"claude": {"-p", "--print", "--bg", "--background"}, "codex": set
 _SUBCOMANDOS = {
     "claude": set(
         "accept-program agents attach auth auto-mode config doctor gateway import install logs mcp migrate-installer plugin "
-        "plugins purge respawn rm setup-token stop kill ultrareview update upgrade".split()
+        "plugins purge rc remote-control respawn rm setup-token stop kill ultrareview update upgrade".split()
     ),
     "codex": set(
         "exec e review login logout mcp mcp-server app-server completion sandbox debug apply a cloud features help "
@@ -153,19 +156,83 @@ def _es_charla(argumentos, agente):
     return not (_INFORMAN | _DE_UNA_VEZ[agente] | _SUBCOMANDOS[agente]) & set(argumentos[1:])
 
 
-def _conversacion_claude(pid, carpeta):
+# Las opciones con que abriste el agente que se conservan al retomarlo: el modelo y las que lo limitan. Sin ellas, uno
+# abierto en modo plan volvía con más permisos de los que le diste. Las que le dan más permisos no vuelven solas
+# (`--dangerously-skip-permissions`, `--permission-mode bypassPermissions`, `-s danger-full-access`, `--yolo`…).
+# opción → los valores que valen; None: cualquiera; VARIOS: una lista, hasta la próxima opción; SOLA: no lleva valor.
+VARIOS, SOLA = "varios", "sola"
+_CONSERVAR = {
+    "claude": {
+        "--model": None,
+        "--permission-mode": {"plan", "default", "manual", "acceptEdits", "dontAsk", "auto"},
+        "--disallowedTools": VARIOS,
+        "--disallowed-tools": VARIOS,
+        "--tools": VARIOS,
+    },
+    "codex": {
+        "-m": None,
+        "--model": None,
+        "-p": None,
+        "--profile": None,
+        "-s": {"read-only", "workspace-write"},
+        "--sandbox": {"read-only", "workspace-write"},
+        "-a": {"untrusted", "on-request", "on-failure"},
+        "--ask-for-approval": {"untrusted", "on-request", "on-failure"},
+    },
+    "gemini": {
+        "-m": None,
+        "--model": None,
+        "--approval-mode": {"default", "auto_edit", "plan"},
+        "-s": SOLA,
+        "--sandbox": SOLA,
+    },
+}
+
+
+def _opciones_a_conservar(argumentos, agente):
+    """Las opciones de `_CONSERVAR` con que se abrió ese agente, como lista de argumentos."""
+    salida, i = [], 1
+    while i < len(argumentos):
+        if argumentos[i] == "--":
+            break  # lo que sigue es el pedido
+        opcion, igual, valor = argumentos[i].partition("=")
+        i += 1
+        valen = _CONSERVAR[agente].get(opcion, False)
+        if valen is False:
+            continue
+        if valen == SOLA:
+            valores = []
+        elif igual:
+            valores = [valor]
+        else:
+            valores = []
+            while i < len(argumentos) and not argumentos[i].startswith("-") and (valen == VARIOS or not valores):
+                valores.append(argumentos[i])
+                i += 1
+            if not valores:
+                continue
+        if isinstance(valen, set) and valores[0] not in valen:
+            continue
+        salida += [f"{opcion}={valor}"] if igual and valen != SOLA else [opcion, *valores]
+    return salida
+
+
+def _conversacion_claude(pid, carpeta, con_archivo=True):
     """(id, archivo) de la conversación que tiene abierta un Claude Code, según lo que él anota de cada proceso en
     sessions/<pid>.json (cambia con /resume y /clear). (None, None) si no lo dice; archivo None si aún está vacía."""
-    datos = leer_json(carpeta / "sessions" / f"{pid}.json", None)
+    datos = leer_json(carpeta / "sessions" / f"{pid}.json", None, tope=100_000)
     sid = datos.get("sessionId") if isinstance(datos, dict) else None
     if not isinstance(sid, str) or not re.fullmatch(r"[0-9a-fA-F-]{8,64}", sid):
         return None, None
+    if not con_archivo:
+        return sid, None
     return sid, next((str(a) for a in (carpeta / "projects").glob(f"*/{sid}.jsonl")), None)
 
 
-def abierto_a_mano(pid):
+def abierto_a_mano(pid, con_archivo=True):
     """El agente que abriste escribiendo `claude` (o codex, gemini) en una terminal, como datos de un panel de agente:
-    así, al reabrir, ese panel lo retoma en vez de quedar en una terminal vacía. None si ese proceso es otra cosa."""
+    así, al reabrir, ese panel lo retoma en vez de quedar en una terminal vacía. None si ese proceso es otra cosa.
+    con_archivo=False: sin buscar el de la conversación, que es lo que más tarda (para comparar un panel con otro)."""
     argumentos = comando_de(pid) if pid else []
     agente = agente_corriendo(argumentos)
     if not agente or not _es_charla(argumentos, agente):
@@ -179,12 +246,23 @@ def abierto_a_mano(pid):
     if carpeta and carpeta != os.environ.get(variable):
         ruta = os.path.normpath(os.path.expanduser(carpeta))
         cuenta = next((c["id"] for c in cuentas.de(agente) if c["dir"] == ruta), None)
-        if not cuenta:
+        de_siempre = not os.environ.get(variable) and ruta == str(HOME / f".{agente}") and agente != "gemini"
+        if not cuenta and not de_siempre:
             return None  # una carpeta que Zonda no conoce: lo abriría con otra cuenta, sin esa conversación
-    datos = {"cmd": AGENTES[agente]["bin"], "cuenta": cuenta, "sesion": None, "transcript": None, "continuar": True}
+    if os.path.basename(argumentos[0]).lower().startswith(INTERPRETES):
+        argumentos = argumentos[next(i for i, a in enumerate(argumentos) if i and not a.startswith("-")) :]
+    datos = {
+        "cmd": shlex.join([AGENTES[agente]["bin"], *_opciones_a_conservar(argumentos, agente)]),
+        "cuenta": cuenta,
+        "sesion": None,
+        "transcript": None,
+        # La Beta no retoma «la última de la carpeta»: puede ser una que tienes abierta en la estable
+        "continuar": not BETA,
+        "a_mano": True,
+    }
     # Con una carpeta de datos elegida a mano (las pruebas) no se mira tu ~/.claude
     if agente == "claude" and (carpeta or not os.environ.get("ZONDA_DIR")):
-        sid, archivo = _conversacion_claude(pid, Path(carpeta or HOME / ".claude"))
+        sid, archivo = _conversacion_claude(pid, Path(carpeta or HOME / ".claude"), con_archivo)
         if sid:
             datos.update(sesion=sid, transcript=archivo, continuar=False)
     return datos

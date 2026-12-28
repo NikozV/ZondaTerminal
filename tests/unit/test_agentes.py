@@ -20,6 +20,8 @@ def test_que_agente_es_un_proceso_por_sus_argumentos():
     assert a.agente_corriendo(["/Python.app/Contents/MacOS/Python", "/pruebas/falsos/claude"]) == "claude"  # en Mac
     assert a.agente_corriendo(["vim", "claude"]) is None  # editar un archivo que se llama claude no es Claude
     assert a.agente_corriendo(["bash"]) is None
+    for tuyo in (["python", "gemini.py"], ["python3", "/casa/claude.py"], ["node", "codex.js"]):  # tus programas
+        assert a.agente_corriendo(tuyo) is None, tuyo
     assert a.agente_corriendo([]) is None
 
 
@@ -51,6 +53,7 @@ def test_agente_abierto_a_mano_solo_si_es_una_charla(monkeypatch):
         "claude mcp list",
         "claude --model opus mcp list",
         "claude --version",
+        "claude remote-control",
         "codex exec x",
         "codex -m modelo exec x",
         "gemini -p hola",
@@ -64,12 +67,12 @@ def test_agente_abierto_a_mano_solo_si_es_una_charla(monkeypatch):
         ["codex", "resume"],
         ["codex", "-p", "perfil"],
         ["codex", "arregla el test"],
-        ["node", "/usr/bin/codex.js", "--model", "x"],
+        ["node", "/usr/lib/node_modules/@openai/codex/bin/codex.js", "--model", "x"],
         ["claude", "arregla el test"],
         ["claude", "--model", "opus", "sigue con el exec"],
     ):
         proceso(monkeypatch, argumentos, HOME="/casa")
-        assert a.abierto_a_mano(7)["cmd"] == a.agente_corriendo(argumentos), argumentos
+        assert a.agente_de(a.abierto_a_mano(7)["cmd"]) == a.agente_corriendo(argumentos), argumentos
     assert a.abierto_a_mano(None) is None
 
 
@@ -81,6 +84,8 @@ def test_agente_abierto_a_mano_con_otra_cuenta(tmp_path, monkeypatch):
     assert a.abierto_a_mano(7)["cuenta"] == "trabajo"
     proceso(monkeypatch, ["codex"], CODEX_HOME="/otra")
     assert a.abierto_a_mano(7) is None  # Zonda no la conoce: la abriría con otra
+    proceso(monkeypatch, ["codex"], CODEX_HOME=str(a.HOME / ".codex"))
+    assert a.abierto_a_mano(7)["cuenta"] is None  # la de siempre, escrita
     monkeypatch.setattr(a, "entorno_de", lambda pid: None)
     assert a.abierto_a_mano(7) is None  # no se sabe cuál es
 
@@ -140,3 +145,30 @@ def test_settings_de_gemini_suman_hooks_sin_perder_los_del_sistema(tmp_path, mon
     comandos = [h["command"] for g in datos["hooks"]["AfterAgent"] for h in g["hooks"]]
     assert comandos[0] == "mio" and comandos[1].endswith("--hook gemini")
     assert set(a.EVENTOS_GEMINI) <= set(datos["hooks"])
+
+
+def test_el_agente_a_mano_conserva_lo_que_lo_limita(monkeypatch):
+    """Uno abierto en modo plan no puede volver con más permisos; y los permisos de más no vuelven solos."""
+    for linea, esperado in (
+        ("claude --permission-mode plan", "claude --permission-mode plan"),
+        ("claude --permission-mode=plan arregla", "claude --permission-mode=plan"),
+        ("claude --disallowedTools Bash Edit --model opus hola", "claude --disallowedTools Bash Edit --model opus"),
+        ("claude --dangerously-skip-permissions", "claude"),
+        ("claude --permission-mode bypassPermissions", "claude"),
+        ("claude --model", "claude"),
+        ("claude -- --model x", "claude"),
+        ("codex -s read-only -a untrusted -p trabajo", "codex -s read-only -a untrusted -p trabajo"),
+        ("codex -s danger-full-access -a never", "codex"),
+        ("node /x/node_modules/gemini-cli/gemini.js --approval-mode plan -s", "gemini --approval-mode plan -s"),
+        ("gemini --yolo --approval-mode=yolo", "gemini"),
+    ):
+        proceso(monkeypatch, linea.split(), HOME="/casa")
+        assert a.abierto_a_mano(7)["cmd"] == esperado, linea
+    proceso(monkeypatch, ["claude", "--model", "x; rm -rf ~"], HOME="/casa")
+    assert a.abierto_a_mano(7)["cmd"] == "claude --model 'x; rm -rf ~'"
+
+
+def test_la_beta_no_retoma_la_ultima_de_la_carpeta(monkeypatch):
+    monkeypatch.setattr(a, "BETA", True)
+    proceso(monkeypatch, ["codex"], HOME="/casa")
+    assert not a.abierto_a_mano(7)["continuar"]

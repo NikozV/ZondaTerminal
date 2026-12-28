@@ -451,6 +451,8 @@ class Zonda(Gtk.Application):
         for p in self.proyectos:
             if not p.agente_propio:
                 p.nombrar_agente()
+        if p := self.seleccionado():  # el uso del plan de arriba es el de su agente
+            self.uso_plan.mostrar_cuenta(p.cuenta, p.agente)
         self.sesion_cambiada()
 
     def ofrecer_instalar(self, agente, proyecto=None):
@@ -1805,7 +1807,10 @@ class Zonda(Gtk.Application):
         unica.cerrando()
         self.notas.guardar_nota(preguntar=False)
         self.adhesivas.al_salir()
-        self.guardar(pantallas=True, recordar=apagando)
+        try:
+            self.guardar(pantallas=True, recordar=apagando)
+        except Exception:  # sin esto, Zonda no se cerraba y sus terminales quedaban corriendo
+            log.exception("no pude guardar la sesión al salir")
         self.saliendo = True
         cerrados = []
         for p in self.todos():

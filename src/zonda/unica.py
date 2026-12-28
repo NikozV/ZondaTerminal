@@ -70,7 +70,13 @@ def llamar():
     """Le pide a la que ya está abierta que venga al frente. False si no hay a quién: recién tomó el candado y todavía no se
     anotó, o se está cerrando."""
     try:
-        os.kill(int(CANDADO.read_text(encoding="ascii")), LLAMADA)
+        pid = int(CANDADO.read_text(encoding="ascii"))
+        # Si la anterior se cerró de golpe, su número sigue ahí hasta que la que recién toma el candado lo borra, y ya
+        # puede ser de otro programa, al que esta señal lo cierra. Eso dura un instante: vale si un momento después sigue
+        time.sleep(0.02)
+        if int(CANDADO.read_text(encoding="ascii")) != pid:
+            return False
+        os.kill(pid, LLAMADA)
     except (OSError, ValueError):
         return False
     return True

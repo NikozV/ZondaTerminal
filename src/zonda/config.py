@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from zonda import BETA, ID_APP, SUFIJO
-from zonda.archivos import escribir_texto
+from zonda.archivos import escribir_texto, leer_texto
 from zonda.plataforma import ES_MAC, archivo_autoarranque
 
 HOME = Path.home()
@@ -73,10 +73,12 @@ PREPARACION = [  # si el proyecto tiene este archivo, se sugiere este comando pa
 ]
 
 
-def leer_json(ruta, defecto):
+def leer_json(ruta, defecto, tope=None):
+    """El JSON de un archivo, o `defecto` si no se puede leer: no está, está roto, es una tubería o viene tan anidado que
+    Python no puede con él. tope: cuántos caracteres leer como mucho (uno más largo queda cortado, y no vale)."""
     try:
-        return json.loads(Path(ruta).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return json.loads(leer_texto(ruta, tope, estricto=True))
+    except (OSError, ValueError, RecursionError):
         return defecto
 
 
@@ -86,7 +88,14 @@ def escribir_json(ruta, datos):
     # Con un temporal de nombre fijo (.proyectos.json.tmp), dos Zondas o dos guardados a la vez se pisaban a medio escribir.
     # Los de Zonda quedan 0600 (antes 0664, aunque la carpeta sea 0700); los de los agentes, como estaban.
     privado = Path(os.path.abspath(ruta)).is_relative_to(os.path.abspath(DIR))
-    escribir_texto(ruta, json.dumps(datos, indent=2, ensure_ascii=False) + "\n", privado=privado)
+    texto = json.dumps(datos, indent=2, ensure_ascii=False)
+    try:
+        texto.encode("utf-8")
+    except UnicodeEncodeError:
+        # Una ruta que no es UTF-8 (una carpeta vieja en Latin-1): escapada se guarda y vuelve igual al leerla. Antes no se
+        # guardaba nada, de ningún proyecto, mientras una terminal estuviera ahí.
+        texto = json.dumps(datos, indent=2)
+    escribir_texto(ruta, texto + "\n", privado=privado)
 
 
 def _entrada_valida(datos):
