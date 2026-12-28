@@ -3,7 +3,7 @@
 import os
 
 from zonda.colores import tono
-from zonda.git import git_ok
+from zonda.git import git_ok, rama_actual
 from zonda.ui.arriba import prestar_globo
 from zonda.ui.gtk import GLib, Gtk, Pango
 
@@ -69,8 +69,7 @@ class SelectorRamas:
             self.boton.set_no_show_all(True)
             self.boton.hide()
             return
-        rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
-        texto = self.rama = rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or 'sin commits'})"
+        texto = self.rama = rama_actual(raiz)
         if self.etiqueta.get_text() != f"⎇ {texto}":
             self.etiqueta.set_markup(f"<b>⎇ {GLib.markup_escape_text(texto)}</b>")
         self.boton.set_no_show_all(False)
