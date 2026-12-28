@@ -22,6 +22,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - En Mac, los avisos salen con el nombre y el ícono de Zonda, y al tocar uno vas al proyecto que te avisó. La primera vez, Zonda te explica cómo darle permiso; después se cambia en ☰ → Ajustes → General.
 - `Shift+Enter` en un agente baja de línea sin enviar, en su panel o si lo abriste a mano en una terminal. Antes enviaba, igual que `Enter`.
+- Al abrir Zonda arranca primero el proyecto que tenías elegido, y si pasas a otro, ese. Antes iban en el orden de la lista, y con muchos proyectos el tuyo podía tardar varios segundos.
 
 ### Arreglos
 
