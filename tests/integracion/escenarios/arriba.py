@@ -42,6 +42,9 @@ def pasos(e):
     e.verificar(not web.recorte_barra.get_mapped(), "ni la barra de botones del proyecto")
     e.verificar(fichas() == ["web", "web/login", "api"], "los de la sesión, en orden, con la tarea al lado", fichas())
     e.verificar(app.seleccionado() is web, "el que estaba elegido sigue elegido")
+    # Verse no es estar en su lugar: hasta que GTK las acomoda, su posición es -1
+    acomodados = (arriba.tira, barra.caja, app.paginas)
+    e.esperar(lambda: all(w.get_allocated_width() > 1 for w in acomodados), "y se acomodan")
     _, cy = app.cabecera.translate_coordinates(app.win, 0, 0)
     tx, ty = arriba.tira.translate_coordinates(app.win, 0, 0)
     bx, by = barra.caja.translate_coordinates(app.win, 0, 0)

@@ -47,5 +47,6 @@ NOMBRE = "Zonda Beta" if BETA else "Zonda"
 # solo traería al frente la ventana de la estable (GTK deja una sola app por id).
 ID_APP = "ar.zonda.Terminal.Beta" if BETA else "ar.zonda.Terminal"
 ICONO = AQUI / "icono" / ("zonda-beta.svg" if BETA else "zonda.svg")
-__version__ = "0.20.0"
+CAFECITO = "https://cafecito.app/elaltillo"  # para apoyar el proyecto: en «Acerca de», la web, el README y .github/FUNDING.yml
+__version__ = "0.21.0"
 VERSION_VISIBLE = f"{__version__} · Beta {COMMIT[:7]}".strip() if BETA else __version__

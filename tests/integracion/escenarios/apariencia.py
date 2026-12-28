@@ -145,6 +145,11 @@ def pasos(e):
     acerca = app.acerca_de()
     e.esperar(lambda: "buscando" not in acerca.texto(), "las versiones de los agentes")
     e.verificar(f"Zonda: {zonda.__version__}" in acerca.texto(), "«Acerca de» dice la versión", zonda.__version__)
+    enlaces, abrir_enlace = [], app.abrir_enlace
+    app.abrir_enlace = enlaces.append
+    e.clic(acerca.cafecito)
+    app.abrir_enlace = abrir_enlace
+    e.verificar(enlaces == [zonda.CAFECITO], "«Invítame un cafecito» abre su página", enlaces)
     acerca._respuesta(acerca.d, 2)
     e.verificar(abiertos == [PDF, PDF], "su botón «Manual de uso» también abre el PDF")
 

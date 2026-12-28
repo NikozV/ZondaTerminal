@@ -549,7 +549,7 @@ En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
 
 ## Acerca de y problemas
 
-☰ → **Acerca de Zonda** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
+☰ → **Acerca de Zonda** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema. Zonda es gratis; si te sirve, ahí mismo puedes invitarle un cafecito a quien la hace.
 
 ![Acerca de Zonda](img/acerca.png)
 

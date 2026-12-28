@@ -91,9 +91,16 @@ class VentanaAcerca:
             justify=Gtk.Justification.CENTER,
             wrap=True,
             margin_top=6,
-            margin_bottom=14,
         )
-        for w in (self.ojo, nombre, version, descripcion):
+        self.cafecito = Gtk.Button(
+            label="☕ Invítame un cafecito",
+            relief=Gtk.ReliefStyle.NONE,
+            halign=Gtk.Align.CENTER,
+            tooltip_text=f"Zonda es gratis: si te sirve, puedes apoyarla. Abre {zonda.CAFECITO}",
+            margin_bottom=10,
+        )
+        self.cafecito.connect("clicked", lambda *_: self.app.abrir_enlace(zonda.CAFECITO))
+        for w in (self.ojo, nombre, version, descripcion, self.cafecito):
             caja.pack_start(w, False, False, 0)
 
         # Los detalles no se muestran (son de más para el día a día): «Copiar información» los copia, por si reportas

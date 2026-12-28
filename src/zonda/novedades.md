@@ -14,14 +14,24 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Nuevo
 
+- **Un buscador para ir a cualquier parte**: `Ctrl+Shift+P` (en Mac, `⌘P`) encuentra proyectos y tareas de todas las sesiones, archivos del proyecto, notas del Vault y acciones de Zonda. Con `app.py:120` abres el archivo en esa línea.
+- **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
+- **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
+
+### Mejoras
+
+- La vista Cambios abre al instante y gasta mucho menos mientras está a la vista, sobre todo en repos grandes.
+
+## 0.21.0 · 2026-12-28
+
+### Nuevo
+
 - **El uso de tu plan de Codex**: si usas Codex con un plan de ChatGPT (Plus, Pro…), la barrita de arriba también muestra cuánto llevas de la sesión de 5 horas y de la semana, con cuándo se reinicia, como `/status`. Arriba se ve la del agente del proyecto elegido.
 - **Un descanso**: si llevas horas con el código, toca el ícono en «Acerca de Zonda». Hay algo para despejarte un rato.
 - **Seguir los enlaces al editar una nota**: en el Vault, `Ctrl+clic` en un `[[enlace]]` lo abre sin salir del editor (en Mac, `⌘ + clic`), o `Alt+Enter` con el cursor encima. Atrás vuelve a donde estabas.
 - **Un aviso cuando queda poco de tu plan**: al llegar al 80 % y al 95 % de la sesión o de la semana, en Claude o en Codex, con cuándo se reinicia. Se apaga en ☰ → Ajustes → Agentes.
 - **Reabrir el panel que cerraste**: `Ctrl+Shift+R` (en Mac, `⇧⌘T`) vuelve a abrir el último panel cerrado, en su lugar: una terminal con lo que mostraba, un agente con su conversación. También está en el menú ⋮ y en el clic derecho.
-- **Un buscador para ir a cualquier parte**: `Ctrl+Shift+P` (en Mac, `⌘P`) encuentra proyectos y tareas de todas las sesiones, archivos del proyecto, notas del Vault y acciones de Zonda. Con `app.py:120` abres el archivo en esa línea.
-- **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
-- **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
+- **Invítame un cafecito**: Zonda es gratis. Si te sirve y quieres apoyarla, en «Acerca de Zonda» está el enlace.
 
 ### Mejoras
 
@@ -29,7 +39,6 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - En Mac, los avisos salen con el nombre y el ícono de Zonda, y al tocar uno vas al proyecto que te avisó. La primera vez, Zonda te explica cómo darle permiso; después se cambia en ☰ → Ajustes → General.
 - `Shift+Enter` en un agente baja de línea sin enviar, en su panel o si lo abriste a mano en una terminal. Antes enviaba, igual que `Enter`.
 - Al abrir Zonda arranca primero el proyecto que tenías elegido, y si pasas a otro, ese. Antes iban en el orden de la lista, y con muchos proyectos el tuyo podía tardar varios segundos.
-- La vista Cambios abre al instante y gasta mucho menos mientras está a la vista, sobre todo en repos grandes.
 
 ### Arreglos
 
@@ -47,6 +56,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
 - En el editor de notas, `Alt+Enter` sobre un enlace que no se abre (un `javascript:`) avisa que no lo abre. Antes metía un Enter en medio del enlace y lo partía en dos.
 - En Mac, arriba se ve cuánto llevas de tu plan de Claude, como en Linux. Antes aparecía «Hoy US$», como si usaras una clave de API.
+- Al editar notas, volver a una nota larga te deja donde estabas. A veces, con la PC ocupada, quedaba en otra parte.
+- En Cambios, un archivo que recién marcabas o que recién aparecía ya no vuelve atrás por unos segundos.
 
 ### Seguridad
 

@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+import threading
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import REPO as REPO_ZONDA  # noqa: E402
@@ -151,6 +152,30 @@ def pasos(e):
     escribir("nuevo.txt", "n\n")
     rv.actualizar()
     e.esperar(lambda: any(f.archivo["ruta"] == "nuevo.txt" for f in rv.lista.get_children()), "aparece un archivo nuevo")
+    # Lo que se leía en un hilo antes de que apareciera otro archivo no pisa la lista nueva: el clic caía en la vieja
+    e.esperar(lambda: not rv._leyendo, "termina de leer lo de antes")
+    leido, seguir, leer_git = threading.Event(), threading.Event(), rv.leer
+
+    def leer_lento(raiz, conocida=None):
+        viejo = leer_git(raiz, conocida)
+        leido.set()
+        seguir.wait(10)
+        return viejo
+
+    escribir("nuevo.txt", "otra cosa\n")
+    rv.leer = leer_lento
+    rv.firma = rv.huella = None  # como si hubiera algo por mostrar
+    rv.refresco_suave()
+    e.esperar(leido.is_set, "el hilo leyó")
+    rv.leer = leer_git
+    escribir("despues.txt", "d\n")
+    rv.actualizar()
+    seguir.set()
+    e.esperar(lambda: not rv._leyendo, "y contesta tarde")
+    rutas = [f.archivo["ruta"] for f in rv.lista.get_children()]
+    e.verificar("despues.txt" in rutas, "una lectura vieja no pisa la lista", rutas)
+    os.unlink(os.path.join(REPO, "despues.txt"))
+    rv.actualizar()
     fila_a = next(f for f in rv.lista.get_children() if f.archivo["ruta"] == "a.txt")
     n = len(e.dialogos)
     e.respuestas.append(Gtk.ResponseType.CANCEL)
@@ -160,12 +185,12 @@ def pasos(e):
     e.verificar("Todavía tiene marcas de conflicto" in preguntas, "marcar uno que choca pregunta antes", preguntas)
     e.verificar(g.en_conflicto(REPO) == ["a.txt"], "y si dices que no, sigue en conflicto", sh("status", "--short"))
     rv.chk_todos.clicked()  # marcar todos
+    e.esperar(lambda: sh("status", "--short", "--", "nuevo.txt") == "A  nuevo.txt", "«todos» marca los que no chocan")
     e.bombear(0.5)
-    e.verificar(sh("status", "--short", "--", "nuevo.txt") == "A  nuevo.txt", "«todos» marca los que no chocan")
     e.verificar(g.en_conflicto(REPO) == ["a.txt"], "pero no el que choca (con sus <<<<<<<)", sh("status", "--short"))
     rv.chk_todos.clicked()  # y desmarcarlos
+    e.esperar(lambda: sh("status", "--short", "--", "nuevo.txt") == "?? nuevo.txt", "desmarcar todos los saca del commit")
     e.bombear(0.5)
-    e.verificar(sh("status", "--short", "--", "nuevo.txt") == "?? nuevo.txt", "desmarcar todos los saca del commit")
     e.verificar(
         os.path.exists(MERGE_HEAD) and g.en_conflicto(REPO) == ["a.txt"],
         "sin deshacer la fusión ni el conflicto",

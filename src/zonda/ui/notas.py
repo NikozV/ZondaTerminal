@@ -62,6 +62,7 @@ class Notas:
         self.historial, self.adelante = [], []
         self.posiciones = {}  # nota → hasta dónde la leíste (fracción del scroll)
         self.frac = 0.0
+        self.llevando = None  # la parte de la nota a la que está yendo el editor (_llevar_editor)
         self.seleccion = ""
         self.ultimo_md = None
         self.recientes = []
@@ -326,6 +327,8 @@ class Notas:
         buf.connect("changed", self._al_cambiar)
         buf.connect("insert-text", self._al_insertar)
         buf.connect("delete-range", self._al_borrar)
+        for evento in ("key-press-event", "button-press-event", "scroll-event"):  # si tocas algo, ya no te mueve
+            self.texto.connect(evento, self._soltar_editor)
         self.texto.connect("key-press-event", self._tecla_editor)
         self.texto.connect("button-press-event", self._clic_editor)
         self.texto.connect("motion-notify-event", self._mouse_editor)
@@ -731,9 +734,10 @@ class Notas:
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
             if ancla:
+                self.llevando = None
                 GLib.timeout_add(60, self._ir_al_ancla, ancla)
             else:
-                GLib.timeout_add(60, self._llevar_editor, self.frac)
+                self._llevar_editor(self.frac)
         else:
             self.editando = False
             self.render(ancla=ancla, frac=None if ancla else self.frac, resaltar=resaltar)
@@ -1088,9 +1092,9 @@ class Notas:
     def ir_a_titulo(self, ident, linea):
         if self.editando and linea is not None:
             buf = self.texto.get_buffer()
-            it = buf.get_iter_at_line(linea)
-            buf.place_cursor(it)
-            self.texto.scroll_to_iter(it, 0, True, 0, 0.05)
+            buf.place_cursor(buf.get_iter_at_line(linea))
+            # A una marca, y no a un iter: si GTK todavía no midió los renglones, espera a tenerlos
+            self.texto.scroll_to_mark(buf.get_insert(), 0, True, 0, 0.05)
             self.texto.grab_focus()
         elif ident and self.web:
             self.web.evaluate_javascript(
@@ -1212,7 +1216,7 @@ class Notas:
             self.editando = True
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
-            GLib.timeout_add(60, self._llevar_editor, self.frac)
+            self._llevar_editor(self.frac)
             self.texto.grab_focus()
         else:
             if not self.guardar_nota():
@@ -1229,17 +1233,53 @@ class Notas:
 
     def _frac_editor(self):
         """Por qué parte de la nota va el editor, de 0 a 1."""
+        if self.llevando is not None:
+            return self.llevando  # todavía no llegó
         adj = self.scroll_editor.get_vadjustment()
         return adj.get_value() / max(1, adj.get_upper() - adj.get_page_size())
 
     def _llevar_editor(self, frac):
-        """Abre el editor más o menos en la misma parte que estabas leyendo."""
-        adj = self.scroll_editor.get_vadjustment()
-        adj.set_value(frac * max(0, adj.get_upper() - adj.get_page_size()))
-        _, y = self.texto.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, 0, 0)
-        ok, it = self.texto.get_iter_at_location(0, y + 4)
-        if ok and frac > 0:
-            self.texto.get_buffer().place_cursor(it)
+        """Lleva el editor más o menos a la misma parte que estabas leyendo.
+
+        GTK mide los renglones de a poco: mientras no termina, el alto de la nota cambia y esa parte queda en otro lado. Se
+        repite hasta que el alto se queda quieto, con prioridad de idle: corre recién cuando GTK no tiene nada que medir."""
+        if frac <= 0:
+            self.llevando = None
+            self.scroll_editor.get_vadjustment().set_value(0)
+            return
+        self.llevando = frac
+        vuelta = self.vuelta_editor = object()  # si se abre otra nota, la vuelta anterior no sigue
+        buf = self.texto.get_buffer()
+        anterior = [None, buf.props.cursor_position, 50]  # el alto, dónde quedó el cursor y cuántas veces más
+
+        def poner():
+            if self.vuelta_editor is not vuelta or self.llevando is None:
+                return False
+            if buf.props.cursor_position != anterior[1]:
+                self.llevando = None  # el cursor ya está en otra parte (una búsqueda, un título)
+                return False
+            adj = self.scroll_editor.get_vadjustment()
+            alto = adj.get_upper() - adj.get_page_size()
+            adj.set_value(frac * max(0, alto))
+            _, y = self.texto.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, 0, 0)
+            ok, it = self.texto.get_iter_at_location(0, y + 4)
+            if ok:
+                buf.place_cursor(it)
+            listo = alto == anterior[0]
+            anterior[:] = [alto, buf.props.cursor_position, anterior[2] - 1]
+            if listo or not anterior[2]:
+                self.llevando = None
+                return False
+            esperar()
+            return False
+
+        def esperar():
+            GLib.timeout_add(60, lambda: GLib.idle_add(poner) and False)
+
+        esperar()
+
+    def _soltar_editor(self, *_):
+        self.llevando = None
         return False
 
     def _cargar_editor(self, cursor=None):

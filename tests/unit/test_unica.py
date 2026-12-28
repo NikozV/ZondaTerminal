@@ -15,14 +15,15 @@ from zonda import plataforma as cli_plataforma
 
 # Una «Zonda» que toma el candado, abre un programa que la sobrevive (como un ssh-agent) y anota cuando la llaman
 ZONDA = """
-import signal, subprocess, sys, time
+import os, signal, subprocess, sys, time
 from zonda import unica
 tomada = unica.tomar()
 # Antes de contestar: la prueba llama apenas lee el pid, y si la señal llegaba antes, nadie anotaba nada y se colgaba
-signal.signal(unica.LLAMADA, lambda *_: print("me llamaron", flush=True))
+# Con os.write: un print adentro de una señal que interrumpe a otro print es un error, y terminaba el programa
+signal.signal(unica.LLAMADA, lambda *_: os.write(1, b"me llamaron\\n"))
 def cerrarse(*_):  # como Zonda al salir: avisa, y tarda en terminar
     unica.cerrando()
-    print("me cierro", flush=True)
+    os.write(1, b"me cierro\\n")
     time.sleep(0.6)
     sys.exit()
 signal.signal(signal.SIGTERM, cerrarse)

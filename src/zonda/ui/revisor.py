@@ -465,6 +465,7 @@ class Revisor:
 
     def refrescar_marcas(self, indice=None):
         """Actualiza las casillas sin rearmar la lista (no se pierde lo que estabas mirando)."""
+        self._lectura += 1
         self.indice = estado_index(self.raiz()) if indice is None else indice
         cuantos = marcados = 0
         for fila in self.lista.get_children():
