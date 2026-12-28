@@ -160,12 +160,12 @@ def pasos(e):
     e.verificar("Todavía tiene marcas de conflicto" in preguntas, "marcar uno que choca pregunta antes", preguntas)
     e.verificar(g.en_conflicto(REPO) == ["a.txt"], "y si dices que no, sigue en conflicto", sh("status", "--short"))
     rv.chk_todos.clicked()  # marcar todos
+    e.esperar(lambda: sh("status", "--short", "--", "nuevo.txt") == "A  nuevo.txt", "«todos» marca los que no chocan")
     e.bombear(0.5)
-    e.verificar(sh("status", "--short", "--", "nuevo.txt") == "A  nuevo.txt", "«todos» marca los que no chocan")
     e.verificar(g.en_conflicto(REPO) == ["a.txt"], "pero no el que choca (con sus <<<<<<<)", sh("status", "--short"))
     rv.chk_todos.clicked()  # y desmarcarlos
+    e.esperar(lambda: sh("status", "--short", "--", "nuevo.txt") == "?? nuevo.txt", "desmarcar todos los saca del commit")
     e.bombear(0.5)
-    e.verificar(sh("status", "--short", "--", "nuevo.txt") == "?? nuevo.txt", "desmarcar todos los saca del commit")
     e.verificar(
         os.path.exists(MERGE_HEAD) and g.en_conflicto(REPO) == ["a.txt"],
         "sin deshacer la fusión ni el conflicto",
