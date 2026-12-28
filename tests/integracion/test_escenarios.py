@@ -534,6 +534,18 @@ def test_shift_enter(tmp_path):
     correr("shift_enter.py", tmp_path, carpeta)
 
 
+def test_agente_a_mano(tmp_path, monkeypatch):
+    """`claude` escrito en una terminal: al reabrir, ese panel retoma la conversación en vez de quedar vacío."""
+    claude = tmp_path / "claude"
+    (claude / "sessions").mkdir(parents=True)
+    proyecto = claude / "projects" / "-uno"
+    proyecto.mkdir(parents=True)
+    (proyecto / "11111111-2222-3333-4444-555555555555.jsonl").write_text("{}\n")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("agente_a_mano.py", tmp_path)
+
+
 def test_novedades(tmp_path):
     """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
     from zonda import __version__, novedades

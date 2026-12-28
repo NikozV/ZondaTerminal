@@ -16,6 +16,7 @@ from pathlib import Path
 from zonda import config, cuentas
 from zonda.agentes import (
     AGENTES,
+    abierto_a_mano,
     agente_corriendo,
     agente_de,
     conversacion_codex,
@@ -39,7 +40,7 @@ from zonda.config import (
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
 from zonda.plataforma import BANDERA_SHELL, ES_MAC, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
-from zonda.sistema import SHELL, guarda_claves, programa_al_frente
+from zonda.sistema import SHELL, guarda_claves, proceso_al_frente, programa_al_frente
 from zonda.textos import URL, bonita, plural
 from zonda.ui import atajos, rueda
 from zonda.ui.comandos import menu_comandos
@@ -670,6 +671,18 @@ class Panel:
             self.poner_estado(nuevo)
         return False
 
+    def _agente_a_mano(self):
+        """Si en esta terminal abriste un agente a mano, con qué datos se guarda el panel para retomarlo al reabrir:
+        como uno de agente. {} si no hay ninguno (o si saliste de él): sigue siendo una terminal."""
+        pty = self.term.get_pty() if self.tipo == "terminal" and self.pid else None
+        pid = proceso_al_frente(pty.get_fd()) if pty else None
+        datos = abierto_a_mano(pid)
+        if not datos:
+            return {}
+        if datos["continuar"] and any(p.agente == agente_de(datos["cmd"]) for p in self.proyecto.paneles):
+            datos["continuar"] = False  # «la última de la carpeta» puede ser la del otro panel: no se abre dos veces
+        return {**datos, "cwd": carpeta_de(pid) or self.cwd}
+
     def a_dict(self):
         return {
             "id": self.id,
@@ -680,6 +693,7 @@ class Panel:
             "continuar": self.continuar,
             "inicial": self.inicial,
             **({"cuenta": self.cuenta} if self.agente else {}),  # None también: la de siempre, a propósito
+            **self._agente_a_mano(),
         }
 
     def agente_vivo(self):

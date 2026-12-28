@@ -172,10 +172,16 @@ def limpiar_entorno():
 def programa_al_frente(fd):
     """Los argumentos del programa que está al frente en una terminal (el que recibe el teclado y el mouse), según su
     pty: el líder de su grupo de procesos. [] si no se puede saber."""
+    pid = proceso_al_frente(fd)
+    return comando_de(pid) if pid else []
+
+
+def proceso_al_frente(fd):
+    """El pid de ese programa, o None."""
     try:
-        return comando_de(os.tcgetpgrp(fd))
+        return os.tcgetpgrp(fd)
     except (OSError, ValueError):
-        return []
+        return None
 
 
 def guarda_claves(pid):
