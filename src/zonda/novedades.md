@@ -10,7 +10,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
-## Sin publicar
+## 0.21.0 · 2026-12-28
 
 ### Nuevo
 
@@ -19,6 +19,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Seguir los enlaces al editar una nota**: en el Vault, `Ctrl+clic` en un `[[enlace]]` lo abre sin salir del editor (en Mac, `⌘ + clic`), o `Alt+Enter` con el cursor encima. Atrás vuelve a donde estabas.
 - **Un aviso cuando queda poco de tu plan**: al llegar al 80 % y al 95 % de la sesión o de la semana, en Claude o en Codex, con cuándo se reinicia. Se apaga en ☰ → Ajustes → Agentes.
 - **Reabrir el panel que cerraste**: `Ctrl+Shift+R` (en Mac, `⇧⌘T`) vuelve a abrir el último panel cerrado, en su lugar: una terminal con lo que mostraba, un agente con su conversación. También está en el menú ⋮ y en el clic derecho.
+- **Invítame un cafecito**: Zonda es gratis. Si te sirve y quieres apoyarla, en «Acerca de Zonda» está el enlace.
 
 ### Mejoras
 
@@ -43,6 +44,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
 - En el editor de notas, `Alt+Enter` sobre un enlace que no se abre (un `javascript:`) avisa que no lo abre. Antes metía un Enter en medio del enlace y lo partía en dos.
 - En Mac, arriba se ve cuánto llevas de tu plan de Claude, como en Linux. Antes aparecía «Hoy US$», como si usaras una clave de API.
+- Al editar notas, volver a una nota larga te deja donde estabas. A veces, con la PC ocupada, quedaba en otra parte.
+- En Cambios, un archivo que recién marcabas o que recién aparecía ya no vuelve atrás por unos segundos.
 
 ### Seguridad
 

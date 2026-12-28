@@ -2,6 +2,7 @@
 
 import os
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -52,7 +53,18 @@ def pasos(e):
     def en_origen():
         n.abrir("Origen.md")
         n.poner_edicion(True)
+        quieto()
+
+    def quieto():
+        """Hasta que el editor llega a donde estabas en la nota."""
+        fin = time.time() + 10
+        while n.llevando is not None and time.time() < fin:
+            e.bombear(0.05)
         e.bombear(0.3)
+
+    def primer_renglon():
+        _, y = vista.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, 0, 0)
+        return vista.get_iter_at_location(0, y + 4)[1].get_line()
 
     def lugar(texto, adentro=3):
         """El iter que está `adentro` letras después de donde empieza ese texto."""
@@ -87,13 +99,27 @@ def pasos(e):
     e.verificar(n.rel == "Origen.md", "un clic solo no abre nada", n.rel)
     e.verificar(linea_del_cursor().startswith("estino]], a"), "pone el cursor", linea_del_cursor()[:30])
     antes = n._frac_editor()
+    renglon = primer_renglon()
     clic("[[Destino]], a")
     e.verificar((n.rel, n.editando) == ("Destino.md", True), "abre la nota, en el editor", (n.rel, n.editando))
     n.navegar(-1)
-    e.bombear(0.4)
+    quieto()
     e.verificar(
         n.rel == "Origen.md" and abs(n._frac_editor() - antes) < 0.05, "atrás vuelve a donde estabas", (antes, n._frac_editor())
     )
+    e.verificar(abs(primer_renglon() - renglon) <= 1, "con el mismo renglón arriba", (renglon, primer_renglon()))
+    n.abrir("Destino.md")
+    n.navegar(-1)
+    n.abrir("Destino.md")  # sin darle tiempo a llegar
+    n.navegar(-1)
+    quieto()
+    e.verificar(abs(primer_renglon() - renglon) <= 1, "también si pasas rápido de una a otra", (renglon, primer_renglon()))
+    n.abrir("Destino.md")
+    n.navegar(-1)
+    e.mouse(Gdk.EventType.BUTTON_PRESS, vista, dx=0, dy=0)
+    e.verificar(n.llevando is None, "si tocas algo antes, no te mueve la página")
+    e.mouse(Gdk.EventType.BUTTON_RELEASE, vista, dx=0, dy=0)
+    en_origen()
     clic("[otra forma]")
     e.verificar(n.rel == "Destino.md", "también [texto](nota.md)", n.rel)
 
