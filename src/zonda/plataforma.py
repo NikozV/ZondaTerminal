@@ -10,6 +10,7 @@ En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
 
 import contextlib
 import ctypes
+import getpass
 import logging
 import os
 import plistlib
@@ -137,6 +138,25 @@ def todos_los_procesos():
         if entrada.isdigit():
             lista.append((int(entrada), comando_de(entrada)))
     return lista
+
+
+# --- el Llavero ---
+def clave_del_llavero(servicio):
+    """Lo guardado con ese nombre y tu usuario en el Llavero de Mac, o None (en Linux, siempre). macOS puede preguntarte si
+    la dejas leer, y espera a que contestes: llamarla fuera del hilo de GTK."""
+    if not ES_MAC:
+        return None
+    try:
+        r = subprocess.run(
+            ["/usr/bin/security", "find-generic-password", "-a", getpass.getuser(), "-s", servicio, "-w"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
 
 
 # --- avisos del escritorio ---
