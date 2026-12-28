@@ -126,6 +126,10 @@ class Zonda(Gtk.Application):
             GLib.idle_add(self._arrancar_siguiente)
 
     def _arrancar_siguiente(self):
+        # Primero los del proyecto que estás mirando, aunque lo hayas elegido recién: en el orden de la lista, con diez
+        # proyectos abiertos el tuyo podía esperar más de 8 segundos
+        elegido = self.seleccionado()
+        self.cola.sort(key=lambda panel: panel.proyecto is not elegido)  # los demás quedan en su orden
         while self.cola:
             panel = self.cola.pop(0)
             if panel in panel.proyecto.paneles and not self.saliendo:
