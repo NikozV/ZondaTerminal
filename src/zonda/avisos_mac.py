@@ -4,8 +4,8 @@ macOS se los pone según la app que manda el aviso. Zonda corre dentro de Python
 Scripts, que era lo que se abría al tocarlos. Por eso los manda una app chica que va adentro de la de Zonda: la compila
 instalar.sh desde mac/avisos.m. Al tocar uno, esa app abre Zonda con «--ir-a» y el proyecto que avisó (unica.py).
 
-Si no está (faltan las herramientas de Apple para compilarla) o no le diste permiso, van por osascript, como antes. Si se
-lo diste y después lo sacaste, no se manda nada: los apagaste tú.
+Si no está (faltan las herramientas de Apple para compilarla) o todavía no contestaste si le das permiso, van por osascript,
+como antes. Si dijiste que no, o se lo sacaste después, no se manda nada: los apagaste tú.
 """
 
 import contextlib
@@ -50,11 +50,13 @@ def estado():
 
 
 def pedir_permiso():
-    """Hace que macOS pregunte. Devuelve el proceso, que termina cuando contestas, o None si no se pudo."""
+    """Hace que macOS pregunte. Devuelve el proceso, que termina cuando contestas, o None si no se pudo. Sigue esperando
+    aunque cierres Zonda: un «No permitir» solo se sabe por él."""
     if not (con := programa()):
         return None
     try:
-        return subprocess.Popen([con, "permiso"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        nada = subprocess.DEVNULL
+        return subprocess.Popen([con, "permiso"], stdin=nada, stdout=nada, stderr=nada, start_new_session=True)
     except OSError:
         log.warning("no pude pedir permiso para los avisos", exc_info=True)
         return None

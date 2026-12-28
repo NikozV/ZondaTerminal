@@ -67,8 +67,9 @@ Anota lo que no ande, o se vea raro, con una foto si se puede.
 - **Se ve como una app de Linux.** El menú va dentro de la ventana, no en la barra de arriba de macOS, y los botones de
   la ventana son los del tema de Zonda, no los de colores.
 - **En el Dock puede aparecer como «Python»** con el ícono de Python: es lo que corre por dentro.
-- **Los avisos pueden llegar con el ícono del Editor de Scripts**, sin llevarte a Zonda: pasa si no les diste permiso (☰ →
-  Ajustes → General) o si faltan las herramientas de Apple cuando se instala (`xcode-select --install`).
+- **Los avisos pueden llegar con el ícono del Editor de Scripts**, sin llevarte a Zonda: pasa si todavía no contestaste el
+  pedido de permiso (☰ → Ajustes → General) o si faltan las herramientas de Apple cuando se instala (`xcode-select
+  --install`). Si elegiste «No permitir», no llega ninguno.
 - **Las notas no se ven con formato.** WebKitGTK no está en Homebrew para Mac; se pueden leer y editar como texto, y
   seguir sus enlaces con ⌘ + clic. (MacPorts sí lo tiene, pero con Zonda no se probó.)
 

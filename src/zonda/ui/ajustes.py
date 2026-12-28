@@ -780,7 +780,7 @@ class VentanaAjustes:
             avisos_mac.SIN_PEDIR: f"macOS todavía no te preguntó. Mientras tanto, {sin_permiso}",
             avisos_mac.SIN_PERMISO: f"Falta permitirlos en los Ajustes de macOS. Mientras tanto, {sin_permiso}",
             avisos_mac.PERMITIDO: "Permitidos: al tocar uno, vas al proyecto que te avisó.",
-            avisos_mac.APAGADO: "Los apagaste en los Ajustes de macOS.",
+            avisos_mac.APAGADO: "Los apagaste: no llega ninguno. Se permiten en los Ajustes de macOS.",
         }.get(estado, "Se permiten y se apagan en los Ajustes de macOS.")
         if estado == avisos_mac.SIN_PEDIR:
             boton = self._boton("Pedir permiso", self._pedir_avisos)

@@ -96,3 +96,11 @@ def test_al_tocar_un_aviso_le_dice_a_la_primera_a_que_proyecto_ir(abrir, monkeyp
     assert unica.pedido() is None  # una sola vez
     assert cli.main([str(REPO / "bin" / "zonda")]) == 0  # abrirla a mano no lleva a ningún proyecto
     assert unica.pedido() is None
+
+
+def test_un_pedido_que_nadie_leyo_vence(abrir):
+    unica.pedir("tienda")
+    hace_rato = time.time() - unica.VENCE - 5
+    os.utime(unica.PEDIDO, (hace_rato, hace_rato))
+    assert unica.pedido() is None
+    assert not unica.PEDIDO.exists()  # y no queda para la próxima
