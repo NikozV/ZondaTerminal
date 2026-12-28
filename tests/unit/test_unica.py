@@ -123,3 +123,16 @@ def test_un_pedido_que_nadie_leyo_vence(abrir):
     os.utime(unica.PEDIDO, (hace_rato, hace_rato))
     assert unica.pedido() is None
     assert not unica.PEDIDO.exists()  # y no queda para la próxima
+
+
+def test_no_llama_a_quien_se_quedo_con_el_numero(abrir, monkeypatch):
+    """El número que dejó una Zonda cerrada de golpe puede ser de otro programa: si cambia enseguida, no se lo llama."""
+    ajeno = subprocess.Popen(["sleep", "20"])
+    unica.CANDADO.write_text(str(ajeno.pid))
+    monkeypatch.setattr(unica.time, "sleep", lambda _: unica.CANDADO.write_text(""))
+    try:
+        assert not unica.llamar()
+        assert ajeno.poll() is None
+    finally:
+        ajeno.kill()
+        ajeno.wait()
