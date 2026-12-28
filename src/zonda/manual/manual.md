@@ -196,7 +196,7 @@ Dice el nombre del agente que usa el proyecto: «Codex te espera», «Gemini tra
 
 **En el escritorio.** Si el proyecto no está a la vista, Zonda además te manda una notificación del sistema: «Claude terminó y te espera» o «Claude necesita tu permiso». Así te enteras aunque estés en otra ventana.
 
-**En Mac**, los avisos del escritorio salen con el ícono de Zonda y, al tocar uno, vas al proyecto que te avisó. La primera vez, una barra arriba de la ventana te ofrece darles permiso; después se cambia en ☰ → **Ajustes** → General. Sin ese permiso llegan igual, pero con el ícono del Editor de Scripts y sin llevarte al proyecto.
+**En Mac**, los avisos del escritorio salen con el ícono de Zonda y, al tocar uno, vas al proyecto que te avisó. La primera vez, una barra arriba de la ventana te ofrece darles permiso; después se cambia en ☰ → **Ajustes** → General. Mientras no contestes llegan igual, pero con el ícono del Editor de Scripts y sin llevarte al proyecto. Si eliges «No permitir», no llega ninguno.
 
 > [!info] Varios agentes a la vez
 > Pide algo en un proyecto, pasa a otro y sigue trabajando. Los avisos te dicen a cuál volver.
