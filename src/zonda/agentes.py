@@ -11,6 +11,7 @@ from pathlib import Path
 from zonda import config, cuentas
 from zonda.config import GEMINI_SETTINGS, HOME, HOOKS, escribir_json, leer_json
 from zonda.contexto import statusline_propia
+from zonda.plataforma import comando_de, entorno_de
 from zonda.sistema import entorno_interactivo
 
 log = logging.getLogger(__name__)
@@ -124,6 +125,53 @@ def conversacion_codex(sid, cuenta=None):
     if not sid or not re.fullmatch(r"[0-9a-fA-F-]{8,64}", sid):
         return False
     return any((hogar_codex(cuenta) / "sessions").glob(f"*/*/*/rollout-*-{sid}.jsonl"))
+
+
+def _es_charla(argumentos):
+    """¿El agente se abrió para conversar? No si es un pedido de una vez (`claude -p …`) o un subcomando (`claude mcp
+    list`, `codex exec …`)."""
+    if os.path.basename(argumentos[0]).lower().startswith(INTERPRETES):
+        script = next((i for i, a in enumerate(argumentos) if i and not a.startswith("-")), 0)
+        argumentos = argumentos[script:]
+    resto = argumentos[1:]
+    if {"-p", "--print", "--prompt", "-v", "--version", "-h", "--help"} & set(resto):
+        return False
+    return not resto or resto[0].startswith("-") or resto[0] == "resume"
+
+
+def _conversacion_claude(pid, carpeta):
+    """(id, archivo) de la conversación que tiene abierta un Claude Code, según lo que él anota de cada proceso en
+    sessions/<pid>.json (cambia con /resume y /clear). (None, None) si no lo dice; archivo None si aún está vacía."""
+    datos = leer_json(carpeta / "sessions" / f"{pid}.json", None)
+    sid = datos.get("sessionId") if isinstance(datos, dict) else None
+    if not isinstance(sid, str) or not re.fullmatch(r"[0-9a-fA-F-]{8,64}", sid):
+        return None, None
+    return sid, next((str(a) for a in (carpeta / "projects").glob(f"*/{sid}.jsonl")), None)
+
+
+def abierto_a_mano(pid):
+    """El agente que abriste escribiendo `claude` (o codex, gemini) en una terminal, como datos de un panel de agente:
+    así, al reabrir, ese panel lo retoma en vez de quedar en una terminal vacía. None si ese proceso es otra cosa."""
+    argumentos = comando_de(pid) if pid else []
+    agente = agente_corriendo(argumentos)
+    if not agente or not _es_charla(argumentos):
+        return None
+    variable = cuentas.VARIABLES[agente]
+    entorno = entorno_de(pid)
+    carpeta = (os.environ if entorno is None else entorno).get(variable)
+    cuenta = None
+    if carpeta and carpeta != os.environ.get(variable):
+        ruta = os.path.normpath(os.path.expanduser(carpeta))
+        cuenta = next((c["id"] for c in cuentas.de(agente) if c["dir"] == ruta), None)
+        if not cuenta:
+            return None  # una carpeta que Zonda no conoce: lo abriría con otra cuenta, sin esa conversación
+    datos = {"cmd": AGENTES[agente]["bin"], "cuenta": cuenta, "sesion": None, "transcript": None, "continuar": True}
+    # Con una carpeta de datos elegida a mano (las pruebas) no se mira tu ~/.claude
+    if agente == "claude" and (carpeta or not os.environ.get("ZONDA_DIR")):
+        sid, archivo = _conversacion_claude(pid, Path(carpeta or HOME / ".claude"))
+        if sid:
+            datos.update(sesion=sid, transcript=archivo, continuar=False)
+    return datos
 
 
 def notify_codex_original(cuenta=None):

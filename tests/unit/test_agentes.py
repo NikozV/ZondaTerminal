@@ -23,6 +23,48 @@ def test_que_agente_es_un_proceso_por_sus_argumentos():
     assert a.agente_corriendo([]) is None
 
 
+def proceso(monkeypatch, argumentos, **entorno):
+    monkeypatch.setattr(a, "comando_de", lambda pid: argumentos)
+    monkeypatch.setattr(a, "entorno_de", lambda pid: entorno)
+
+
+def test_agente_abierto_a_mano_con_su_conversacion(tmp_path, monkeypatch):
+    sid = "11111111-2222-3333-4444-555555555555"
+    (tmp_path / "sessions").mkdir()
+    (tmp_path / "sessions" / "7.json").write_text(json.dumps({"sessionId": sid}))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    proceso(monkeypatch, ["claude"], CLAUDE_CONFIG_DIR=str(tmp_path))
+    datos = a.abierto_a_mano(7)
+    assert (datos["cmd"], datos["sesion"], datos["transcript"], datos["continuar"]) == ("claude", sid, None, False)
+    archivo = tmp_path / "projects" / "-x" / f"{sid}.jsonl"
+    archivo.parent.mkdir(parents=True)
+    archivo.write_text("{}")
+    assert a.abierto_a_mano(7)["transcript"] == str(archivo)
+    assert a.abierto_a_mano(8)["continuar"]  # si Claude no anotó cuál es, la última de la carpeta
+    (tmp_path / "sessions" / "7.json").write_text(json.dumps({"sessionId": "../../algo"}))  # nada de rutas raras
+    assert a.abierto_a_mano(7)["sesion"] is None
+
+
+def test_agente_abierto_a_mano_solo_si_es_una_charla(monkeypatch):
+    for argumentos in (["claude", "-p", "hola"], ["claude", "mcp", "list"], ["codex", "exec", "x"], ["vim", "claude"], []):
+        proceso(monkeypatch, argumentos)
+        assert a.abierto_a_mano(7) is None, argumentos
+    for argumentos in (["codex"], ["codex", "resume"], ["node", "/usr/bin/codex.js", "--model", "x"]):
+        proceso(monkeypatch, argumentos)
+        assert a.abierto_a_mano(7)["cmd"] == "codex"
+    assert a.abierto_a_mano(None) is None
+
+
+def test_agente_abierto_a_mano_con_otra_cuenta(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    cuenta = {"id": "trabajo", "nombre": "Trabajo", "dir": str(tmp_path), "agente": "codex"}
+    monkeypatch.setattr(a.cuentas, "cargar", lambda *_: [cuenta])
+    proceso(monkeypatch, ["codex"], CODEX_HOME=f"{tmp_path}/")
+    assert a.abierto_a_mano(7)["cuenta"] == "trabajo"
+    proceso(monkeypatch, ["codex"], CODEX_HOME="/otra")
+    assert a.abierto_a_mano(7) is None  # Zonda no la conoce: la abriría con otra
+
+
 def test_estado_por_el_titulo_de_la_terminal():
     assert a.estado_por_titulo("⠼ proyecto") == "trabajando"  # Codex trabajando
     assert a.estado_por_titulo("[ ! ] Action Required | proyecto") == "atencion"

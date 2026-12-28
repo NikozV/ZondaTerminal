@@ -91,6 +91,16 @@ def comando_de(pid):
     return r.stdout.split()
 
 
+def entorno_de(pid):
+    """Las variables con las que arrancó un proceso, o None si no se pueden ver (en Mac, nunca)."""
+    try:
+        with open(f"/proc/{pid}/environ", "rb") as f:
+            pares = [v.decode("utf-8", "replace").partition("=") for v in f.read().split(b"\0") if v]
+    except OSError:
+        return None
+    return {nombre: valor for nombre, _, valor in pares}
+
+
 def procesos_de_sesion(sid):
     """Todos los procesos que arrancaron en la terminal de un panel (VTE le da su propia sesión). OSError si no se
     pueden ver."""
