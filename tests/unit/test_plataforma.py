@@ -128,6 +128,38 @@ def test_procesos_de_verdad(tmp_path):
         hijo.wait()
 
 
+def test_los_argumentos_y_las_variables_de_un_proceso_de_verdad():
+    codigo = "import time; time.sleep(5)"
+    hijo = subprocess.Popen([sys.executable, "-c", codigo], env=os.environ | {"CLAUDE_CONFIG_DIR": "/casa/mi cuenta"})
+    try:
+        time.sleep(0.5)
+        assert p.comando_de(hijo.pid)[1:] == ["-c", codigo]  # enteros, aunque tengan espacios
+        assert p.entorno_de(hijo.pid)["CLAUDE_CONFIG_DIR"] == "/casa/mi cuenta"
+    finally:
+        hijo.kill()
+        hijo.wait()
+    assert p.comando_de(hijo.pid) == [] and p.entorno_de(hijo.pid) is None
+
+
+@pytest.mark.skipif(not p.ES_MAC, reason="solo en Mac")
+def test_en_mac_no_se_abre_un_ps_por_cada_terminal(monkeypatch):
+    monkeypatch.setattr(p.subprocess, "run", lambda *_, **__: pytest.fail("abrió otro programa"))
+    assert p.comando_de(os.getpid()) and p.entorno_de(os.getpid())
+
+
+def test_leer_lo_que_da_mac_de_un_proceso():
+    def crudo(cuantos, *partes):
+        return cuantos.to_bytes(4, sys.byteorder) + b"/bin/claude\0\0\0\0" + b"".join(x + b"\0" for x in partes)
+
+    assert p.leer_procargs(crudo(2, b"claude", b"arregla el test", b"A=1", b"B=x=y")) == (
+        ["claude", "arregla el test"],
+        ["A=1", "B=x=y"],
+    )
+    # Un programa que se cambia el nombre deja en cero lo que sobra de sus argumentos
+    assert p.leer_procargs(crudo(3, b"gemini", b"", b"", b"", b"A=1")) == (["gemini"], ["A=1"])
+    assert p.leer_procargs(b"") is None and p.leer_procargs(crudo(0)) is None
+
+
 def test_el_llavero_solo_en_mac(monkeypatch):
     pedidos = []
 

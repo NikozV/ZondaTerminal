@@ -63,6 +63,8 @@ def test_agente_abierto_a_mano_con_otra_cuenta(tmp_path, monkeypatch):
     assert a.abierto_a_mano(7)["cuenta"] == "trabajo"
     proceso(monkeypatch, ["codex"], CODEX_HOME="/otra")
     assert a.abierto_a_mano(7) is None  # Zonda no la conoce: la abriría con otra
+    monkeypatch.setattr(a, "entorno_de", lambda pid: None)
+    assert a.abierto_a_mano(7) is None  # no se sabe cuál es
 
 
 def test_estado_por_el_titulo_de_la_terminal():

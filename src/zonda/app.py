@@ -1800,6 +1800,7 @@ class Zonda(Gtk.Application):
     def salir(self):
         if self.saliendo:
             return
+        unica.cerrando()
         self.notas.guardar_nota(preguntar=False)
         self.adhesivas.al_salir()
         self.guardar(pantallas=True)

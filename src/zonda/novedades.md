@@ -32,6 +32,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
 
 - Si abres un agente escribiendo `claude` (o `codex`, `gemini`) en una terminal, al reabrir Zonda ese panel retoma la conversación. Antes quedaba una terminal vacía, con lo último que se veía.
+- En Mac, si abres Zonda mientras todavía se está cerrando, espera a que termine y se abre. Antes no se abría nada.
 - En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
 - 🎅 En Mac, el gorrito de las fiestas también se ve en el Dock mientras Zonda está abierta.
 - 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
