@@ -60,11 +60,12 @@ def pasos(e):
     e.verificar(any("precio de la API" in t for t in textos), "y aclara que es a precio de la API")
 
     e.seccion("El menú ☰, corto: lo que se configura está en Ajustes")
-    boton_menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton))
+    boton_menu = app.boton_menu
     menu = boton_menu.get_popup()
     items = {i.get_label(): i for i in menu.get_children() if not isinstance(i, Gtk.SeparatorMenuItem)}
-    esperados = ["Ajustes", "Atajos de teclado", "Manual de uso", "Novedades", "Buscar actualizaciones", "Acerca de Zonda"]
-    e.verificar(list(items) == esperados, "Ajustes, los atajos, la ayuda y la versión", list(items))
+    esperados = ["Buscar…", "Buscar en el proyecto…", "Ajustes", "Atajos de teclado", "Manual de uso", "Novedades"]
+    esperados += ["Buscar actualizaciones", "Acerca de Zonda"]
+    e.verificar(list(items) == esperados, "los buscadores, Ajustes, los atajos, la ayuda y la versión", list(items))
     items["Atajos de teclado"].activate()
     e.esperar(lambda: app.ajustes and app.ajustes.win.get_mapped(), "Atajos de teclado abre Ajustes")
     a = app.ajustes

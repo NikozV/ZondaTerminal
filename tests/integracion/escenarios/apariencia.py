@@ -131,7 +131,7 @@ def pasos(e):
     app.aplicar_tema("rustico")
 
     e.seccion("Manual y «Acerca de»")
-    menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton)).get_popup()
+    menu = app.boton_menu.get_popup()
     textos = [i.get_label() for i in menu.get_children() if isinstance(i, Gtk.MenuItem) and i.get_label()]
     e.verificar("Manual de uso" in textos and "Acerca de Zonda" in textos, "están en el menú ☰", textos[-2:])
     abiertos = []

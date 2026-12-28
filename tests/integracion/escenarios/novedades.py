@@ -66,7 +66,7 @@ def pasos(e):
     e.verificar(not v.d.get_visible(), "«Listo» lo cierra")
 
     e.seccion("☰ → Novedades")
-    menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton)).get_popup()
+    menu = app.boton_menu.get_popup()
     item = next(i for i in menu.get_children() if isinstance(i, Gtk.MenuItem) and i.get_label() == "Novedades")
     item.activate()
     e.bombear(0.3)
