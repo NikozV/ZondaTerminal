@@ -115,6 +115,7 @@ class Zonda(Gtk.Application):
         self.escala = 1.0
         self.cola = []
         self.cola_activa = False
+        self.cerrados = []  # los últimos paneles que cerraste, para reabrirlos (Proyecto._para_reabrir)
         self.segundos = 0
         limpiar_entorno()
 
@@ -146,6 +147,22 @@ class Zonda(Gtk.Application):
         else:
             self.cola_activa = False
         return False
+
+    def recordar_cerrado(self, cerrado):
+        self.cerrados = [*self.cerrados, cerrado][-10:]
+
+    def se_puede_reabrir(self):
+        """¿Hay algún panel cerrado de un proyecto que siga en la lista?"""
+        return any(c["proyecto"] in self.todos() for c in self.cerrados)
+
+    def reabrir_panel(self):
+        """Ctrl+Shift+R: vuelve el último panel que cerraste, en su proyecto. De nuevo, el anterior."""
+        while self.cerrados:
+            cerrado = self.cerrados.pop()
+            if cerrado["proyecto"] in self.todos():
+                self.ir_a(cerrado["proyecto"])
+                cerrado["proyecto"].reabrir_panel(cerrado)
+                return
 
     def color(self, hexa):
         c = Gdk.RGBA()
@@ -1410,6 +1427,9 @@ class Zonda(Gtk.Application):
                 return True
             if k == Gdk.KEY_w and panel:
                 proyecto.cerrar_panel(panel)
+                return True
+            if k == Gdk.KEY_r:
+                self.reabrir_panel()
                 return True
             if k == Gdk.KEY_n:
                 self.dialogo_agregar()

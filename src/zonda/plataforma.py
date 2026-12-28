@@ -315,6 +315,7 @@ ATAJOS_MAC = {
     "Ctrl+Shift+O": "⇧⌘D",
     "Ctrl+Shift+X": "⇧⌘Enter",
     "Ctrl+Shift+W": "⌘W",
+    "Ctrl+Shift+R": "⇧⌘T",  # como en los navegadores
     "Ctrl+Shift+F": "⌘F",
     "Ctrl+Shift+C": "⌘C",
     "Ctrl+Shift+V": "⌘V",
