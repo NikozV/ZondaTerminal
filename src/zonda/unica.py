@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 
 CANDADO = DIR / "abierta.lock"
 PEDIDO = DIR / "ir-a"  # a qué proyecto ir: lo deja la que se abre al tocar un aviso y lo lee la que ya estaba
-VENCE = 30  # segundos: lo que puede tardar en leerlo una Zonda que recién se abre
+VENCE = 120  # segundos: lo que puede tardar en leerlo una Zonda que recién se abre
 LLAMADA = signal.SIGUSR1
 _ESTADO = {"candado": None}  # el archivo queda abierto mientras Zonda viva: si se cierra, se suelta
 

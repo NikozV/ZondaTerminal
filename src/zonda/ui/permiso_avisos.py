@@ -10,7 +10,8 @@ from zonda import NOMBRE, avisos_mac
 from zonda.ui.gtk import GLib, Gtk
 
 AL_ABRIR = 4  # segundos: que primero se arme la ventana
-CADA, TOPE = 2, 300  # segundos: cada cuánto se le pregunta a macOS si lo diste, y hasta cuándo; después, solo el pedido
+CADA, TOPE = 2, 300  # segundos: cada cuánto se le pregunta a macOS si lo diste, y hasta cuándo
+DESPUES = 60  # segundos: pasado el tope, cada cuánto
 PEDIR, ABRIR_AJUSTES = 1, 2
 
 
@@ -69,6 +70,8 @@ class PermisoAvisos:
 
     def pedir(self):
         if self.esperando:
+            self.barra.show()  # por si la cerraste
+            self.mirar(self._pedir_de_nuevo)
             return
         self.pedido = avisos_mac.pedir_permiso()
         self.esperando = True
@@ -77,13 +80,21 @@ class PermisoAvisos:
             "permítelo en los Ajustes de macOS.",
             self.b_ajustes,
         )
-        self._esperar(TOPE // CADA)
+        self._esperar(TOPE // CADA, self.pedido)
 
-    def _esperar(self, quedan):
+    def _pedir_de_nuevo(self, estado):
+        """Ya se estaba esperando una respuesta. Solo se vuelve a pedir si macOS se olvidó de ese pedido: si no, sigue ahí."""
+        if self.esperando and estado == avisos_mac.SIN_PEDIR:
+            self._terminar()
+            self.pedir()
+
+    def _esperar(self, quedan, pedido):
         """Se mira cada tanto, y no solo la respuesta al pedido: también lo puedes permitir desde los Ajustes de macOS. Pasado
-        el tope queda esperando el pedido, que termina cuando contestas: puedes tardar lo que quieras."""
+        el tope se mira menos, hasta que contestes: puedes tardar lo que quieras."""
 
         def al_saber(estado):
+            if not self.esperando or pedido is not self.pedido:
+                return  # se volvió a pedir, y ese ya se está esperando
             if estado == avisos_mac.PERMITIDO:
                 self._terminar()
                 self._mostrar("Listo: al tocar un aviso, vas al proyecto que te avisó.")
@@ -93,15 +104,9 @@ class PermisoAvisos:
                 self._mostrar("No te van a llegar avisos. Si cambias de idea: ☰ → Ajustes → General.")
                 GLib.timeout_add_seconds(6, lambda: self.barra.hide() and False)
             elif (quedan or self._sin_contestar()) and not self.app.saliendo:
-                GLib.timeout_add_seconds(CADA, seguir)
+                GLib.timeout_add_seconds(CADA if quedan else DESPUES, lambda: self._esperar(max(quedan - 1, 0), pedido) and False)
             else:
                 self._terminar()
-
-        def seguir():
-            if not quedan and self._sin_contestar():
-                return not self.app.saliendo  # sin preguntarle a macOS: mirar si el pedido terminó no cuesta nada
-            self._esperar(max(quedan - 1, 0))
-            return False
 
         self.mirar(al_saber)
 

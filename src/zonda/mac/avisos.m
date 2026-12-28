@@ -66,6 +66,10 @@ static NSString *leer_estado(UNNotificationSettings *s) {
     UNUserNotificationCenter *centro = UNUserNotificationCenter.currentNotificationCenter;
     [centro getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *antes) {
         BOOL pregunta = antes.authorizationStatus == UNAuthorizationStatusNotDetermined;
+        if (pregunta) {  // si macOS se olvidó de lo que habías contestado, acá también: si no, parecería que ya dijiste que no
+            [NSUserDefaults.standardUserDefaults removeObjectForKey:YA_CONTESTASTE];
+            [NSUserDefaults.standardUserDefaults synchronize];  // mientras esperas, otro proceso pregunta por el estado
+        }
         [centro requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
                               completionHandler:^(BOOL si, NSError *error) {
                                   if (pregunta && !si) anotar_que_contestaste();

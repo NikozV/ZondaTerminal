@@ -66,16 +66,37 @@ def pasos(e):
     e.verificar(not permiso.esperando, "y no sigue esperando que lo permitas")
 
     e.seccion("Si tardas mucho en contestar")
-    permiso_avisos.TOPE = 2
+    permiso_avisos.TOPE, permiso_avisos.DESPUES = 2, 3
     macos.update(estado=avisos_mac.SIN_PEDIR, terminado=False)
     permiso.pedir()
-    e.bombear(4.5)
+    e.bombear(4)
     antes = macos["preguntas"]
-    e.bombear(2.5)
-    e.verificar(macos["preguntas"] == antes, "pasado el tope deja de preguntarle a macOS", macos["preguntas"] - antes)
+    e.bombear(6.5)
+    e.verificar(1 <= macos["preguntas"] - antes <= 3, "pasado el tope le pregunta menos a macOS", macos["preguntas"] - antes)
     e.verificar(permiso.esperando and not macos["terminado"], "pero sigue esperando tu respuesta")
+    macos["estado"] = avisos_mac.PERMITIDO
+    e.esperar(lambda: "Listo" in permiso.texto.get_text() and not permiso.esperando, "se entera si lo permites en los Ajustes")
+    macos["estado"] = avisos_mac.SIN_PEDIR
+    permiso.pedir()
+    e.bombear(4)
     macos.update(estado=avisos_mac.APAGADO, contestaste=0)
-    e.esperar(lambda: "No te van a llegar" in permiso.texto.get_text() and not permiso.esperando, "y la toma cuando contestas")
+    e.esperar(lambda: "No te van a llegar" in permiso.texto.get_text() and not permiso.esperando, "y si contestas que no")
+
+    e.seccion("Pedirlo otra vez mientras espera")
+    macos.update(estado=avisos_mac.SIN_PEDIR, contestaste=None, terminado=False)
+    permiso.pedir()
+    antes = macos["pedidos"]
+    permiso.barra.hide()
+    permiso.pedir()
+    e.bombear(0.5)
+    e.verificar(
+        macos["pedidos"] == antes and permiso.barra.get_visible(), "si el pedido sigue ahí, solo vuelve a mostrar la barra"
+    )
+    macos["estado"] = avisos_mac.SIN_PEDIR  # borraste los avisos de Zonda en los Ajustes de macOS
+    permiso.pedir()
+    e.esperar(lambda: macos["pedidos"] == antes + 1 and macos["terminado"], "si macOS se olvidó, vuelve a preguntar")
+    macos["estado"] = avisos_mac.PERMITIDO
+    e.esperar(lambda: "Listo" in permiso.texto.get_text() and not permiso.esperando, "y espera esa respuesta")
 
     e.seccion("☰ → Ajustes")
     for estado, dice in (
