@@ -63,14 +63,23 @@ def rama_actual(raiz):
     return rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or 'sin commits'})"
 
 
-def _leer_head(raiz):
+def _carpeta_git(raiz):
+    """La carpeta .git de una carpeta, o None. En una tarea (worktree) o un submódulo, .git es un archivo que dice dónde
+    está la de verdad. Puede fallar con OSError o ValueError."""
     carpeta = os.path.join(raiz, ".git")
+    if not os.path.isfile(carpeta):
+        return carpeta if os.path.isdir(carpeta) else None
+    destino = leer_texto(carpeta, tope=4096)
+    if not destino.startswith("gitdir: "):
+        return None
+    return os.path.join(raiz, destino.removeprefix("gitdir: ").rstrip("\n"))
+
+
+def _leer_head(raiz):
     try:
-        if os.path.isfile(carpeta):  # una tarea (worktree) o un submódulo: dice dónde está la carpeta de verdad
-            destino = leer_texto(carpeta, tope=4096)
-            if not destino.startswith("gitdir: "):
-                return ""
-            carpeta = os.path.join(raiz, destino.removeprefix("gitdir: ").rstrip("\n"))
+        carpeta = _carpeta_git(raiz)
+        if not carpeta:
+            return ""
         head = os.path.join(carpeta, "HEAD")
         return "" if os.path.islink(head) else leer_texto(head, tope=4096)
     except (OSError, ValueError):
@@ -90,6 +99,72 @@ def salida_de(cmd):
         return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60, env=entorno_git()).stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
+
+
+def leer_estado(raiz, archivos=True):
+    """Todo lo que git sabe de una carpeta con un solo git status: el commit y la rama (None si no hay), la rama remota y
+    cuánto le falta o le sobra, y cada archivo con cambios (el mismo «XY» de estado_index), los nuevos y los que chocaron.
+    archivos=False: solo lo de la rama. Falla con ErrorGit. Se puede llamar desde un hilo."""
+    sin_seguir = "all" if archivos else "no"
+    texto = git(
+        raiz, "status", "--porcelain=v2", "--branch", "--ahead-behind", "-z", f"--untracked-files={sin_seguir}", "--renames"
+    )
+    e = {"texto": texto, "commit": None, "rama": None, "upstream": None, "atras": 0, "adelante": 0}
+    e |= {"indice": {}, "nuevos": [], "conflictos": set()}
+    remota, t, i = None, texto.split("\0"), 0
+    while i < len(t):
+        entrada = t[i]
+        i += 1
+        tipo, _, resto = entrada.partition(" ")
+        if tipo == "#":
+            clave, _, valor = resto.partition(" ")
+            if clave == "branch.oid" and valor != "(initial)":
+                e["commit"] = valor
+            elif clave == "branch.head" and valor != "(detached)":
+                e["rama"] = valor
+            elif clave == "branch.upstream":
+                remota = valor
+            elif clave == "branch.ab":  # si la rama remota ya no existe, esta línea no viene: es como no tener
+                adelante, atras = valor.split()
+                e |= {"upstream": remota, "adelante": int(adelante), "atras": -int(atras)}
+        elif tipo == "?":
+            e["nuevos"].append(resto)
+            e["indice"][resto] = "??"
+        elif tipo in ("1", "2", "u"):
+            partes = resto.split(" ", {"1": 7, "2": 8, "u": 9}[tipo])
+            e["indice"][partes[-1]] = partes[0].replace(".", " ")
+            if tipo == "2":
+                i += 1  # después viene la ruta vieja
+            elif tipo == "u":
+                e["conflictos"].add(partes[-1])
+    return e
+
+
+def huella(raiz, estado, *mas):
+    """Algo que cambia si cambió lo que se ve en Cambios: git status, las ramas y los tags, la configuración del repo, lo que
+    quedó a medias y la fecha y el tamaño de cada archivo tocado (editar de nuevo un archivo no cambia git status). Así no
+    hace falta pedir los diffs para saber que está todo igual."""
+
+    def fecha(ruta):
+        try:
+            s = os.lstat(ruta)
+            return s.st_mtime_ns, s.st_ctime_ns, s.st_size
+        except (OSError, ValueError):
+            return None
+
+    archivos = tuple(fecha(os.path.join(raiz, ruta)) for ruta in estado["indice"])
+    refs = salida_de(["git", "-C", raiz, "for-each-ref", "--format=%(objectname) %(refname)"])
+    config = None
+    try:
+        carpeta = _carpeta_git(raiz)
+        if carpeta:
+            comun = os.path.join(carpeta, "commondir")  # en una tarea, la configuración está en el repo principal
+            if os.path.isfile(comun):
+                carpeta = os.path.join(carpeta, leer_texto(comun, tope=4096).strip())
+            config = fecha(os.path.join(carpeta, "config"))
+    except (OSError, ValueError):
+        pass
+    return estado["texto"], archivos, refs, config, *mas
 
 
 def estado_index(raiz):
@@ -180,7 +255,11 @@ QUE_HACE = {
 
 def operacion_git(raiz):
     """Lo que quedó a medias en el repo: "merge", "cherry-pick", "revert" o "rebase"; None si nada."""
-    gitdir = git_ok(raiz, "rev-parse", "--absolute-git-dir")
+    try:
+        gitdir = _carpeta_git(raiz)
+    except (OSError, ValueError):
+        gitdir = None
+    gitdir = gitdir or git_ok(raiz, "rev-parse", "--absolute-git-dir")
     if not gitdir:
         return None
     d = Path(gitdir)
@@ -192,12 +271,16 @@ def operacion_git(raiz):
     return None
 
 
+def arbol_vacio(raiz):
+    return git_ok(raiz, "hash-object", "-t", "tree", os.devnull) or "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
 def ref_sin_commitear(raiz):
     """Contra qué comparar lo que no está en un commit: HEAD, o el árbol vacío si el repo todavía no tiene commits (si
     no, git diff HEAD falla y Cambios no mostraba nada: no se podía hacer el primer commit)."""
     if git_ok(raiz, "rev-parse", "-q", "--verify", "HEAD^{commit}"):
         return "HEAD"
-    return git_ok(raiz, "hash-object", "-t", "tree", os.devnull) or "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+    return arbol_vacio(raiz)
 
 
 def en_conflicto(raiz):
