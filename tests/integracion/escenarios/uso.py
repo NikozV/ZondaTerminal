@@ -174,6 +174,34 @@ def pasos(e):
     plan.con_plan, plan.datos = de_claude, datos
     plan._poner_arriba()
 
+    e.seccion("Avisa cuando queda poco")
+    registro = Path(os.environ["ZONDA_AVISOS"])
+
+    def avisos_del_plan():
+        return [x for x in (registro.read_text().splitlines() if registro.exists() else []) if "usado" in x]
+
+    def consultar():
+        antes = len(PEDIDOS)
+        plan.consultar()
+        e.esperar(lambda: len(PEDIDOS) > antes and not plan.leyendo, "consulta")
+
+    e.verificar(avisos_del_plan() == [], "hasta acá no avisó nada", avisos_del_plan())
+    de_antes = RESPUESTAS["token-trabajo"]
+    RESPUESTAS["token-trabajo"] = {**de_antes, "five_hour": ventana(82.0, 4.4)}
+    consultar()
+    consultar()
+    e.verificar(len(avisos_del_plan()) == 1, "al pasar el 80 %, una sola vez", avisos_del_plan())
+    e.verificar("Claude Code | Sesión actual: 82 % usado. Se reinicia" in avisos_del_plan()[0], "dice qué cuenta y cuándo vuelve")
+    app.poner_opcion("avisar_plan", False)
+    RESPUESTAS["token-trabajo"] = {**de_antes, "five_hour": ventana(96.0, 4.4)}
+    consultar()
+    e.verificar(len(avisos_del_plan()) == 1, "apagado en Ajustes, no avisa")
+    app.poner_opcion("avisar_plan", True)
+    consultar()
+    e.verificar(len(avisos_del_plan()) == 2 and "96 %" in avisos_del_plan()[1], "y al pasar el 95 %, otra", avisos_del_plan())
+    RESPUESTAS["token-trabajo"] = de_antes
+    consultar()
+
     e.seccion("Se oculta desde ☰ → Ajustes")
     app.poner_opcion("costo_hoy", False)
     e.verificar(not plan.boton.get_visible() and not app.costo.boton.get_visible(), "no se ve nada arriba")

@@ -562,7 +562,12 @@ class VentanaAjustes:
                     "Mostrar arriba el uso de tu plan",
                     "La barrita de la sesión de Claude o de Codex, o lo que llevas hoy en Claude si usas una clave de API.",
                     self._interruptor("costo_hoy"),
-                )
+                ),
+                self._fila(
+                    "Avisar cuando queda poco de tu plan",
+                    "Un aviso del escritorio al llegar al 80 % y al 95 % de la sesión o la semana, mientras se muestre arriba.",
+                    self._interruptor("avisar_plan"),
+                ),
             ],
         )
         self.llenar_agentes()

@@ -11,12 +11,13 @@ import math
 import threading
 import time
 
-from zonda import cuentas, uso, uso_codex
+from zonda import avisos_plan, cuentas, uso, uso_codex
 from zonda.agentes import AGENTES
 from zonda.colores import tono
 from zonda.config import OPCIONES
 from zonda.costo import habilitado
 from zonda.plataforma import ES_MAC
+from zonda.sistema import avisar
 from zonda.ui.gtk import GLib, Gtk
 
 ESPERA_MAXIMA = 1800  # si Anthropic pide calma (demasiados pedidos), se espera cada vez más, hasta media hora
@@ -270,11 +271,40 @@ class UsoDelPlan:
         if resultados:
             self.espera = min(ESPERA_MAXIMA, self.espera * 2) if limite else uso.CADA
         self._poner_arriba()
+        self._avisar_si_queda_poco()
         if self.boton.get_active():
             self._armar_detalle()
         if any(i not in self.datos for i, _n, _c in self.con_plan):  # una que agregaste mientras se consultaba
             self.consultar()
         return False
+
+    def _avisar_si_queda_poco(self):
+        """Un aviso del escritorio al pasar el 80 % y el 95 % de cada período (avisos_plan.py), de cualquier cuenta."""
+        if not OPCIONES["avisar_plan"]:
+            return
+        ahora = time.time()
+        avisado = avisos_plan.cargar(ahora)
+        algo = False
+        for ident, nombre, _carpeta in self.vistas:
+            datos = self.datos.get(ident, {})
+            nuevas = avisos_plan.por_avisar(ident, self._ventanas(datos), avisado, ahora)
+            if not nuevas:
+                continue
+            algo = True
+            lineas = [
+                f"{v['titulo']}: {uso.porcentaje(v['usado'])} usado."
+                + (f" {uso.reinicio(v['reinicio'])}." if v["reinicio"] else "")
+                for v in nuevas
+            ]
+            avisar(self._nombre_del_plan(nombre, datos), "\n".join(lineas), grupo=f"plan:{ident}")
+        if algo:
+            avisos_plan.guardar(avisado)
+
+    def _nombre_del_plan(self, nombre, datos):
+        """Con una sola cuenta, «Tu plan de Claude»; con varias, el nombre de la cuenta."""
+        if len(self.vistas) > 1:
+            return nombre
+        return "Tu plan en Codex" if datos.get("agente") == "codex" else "Tu plan de Claude"
 
     def _al_abrir(self):
         self._armar_detalle()
@@ -348,13 +378,12 @@ class UsoDelPlan:
     def _armar_detalle(self):
         for hijo in self.detalle.get_children():
             hijo.destroy()
-        varias = len(self.vistas) > 1
         for ident, nombre, _carpeta in self.vistas:
             datos = self.datos.get(ident, {"nombre": nombre})
             codex = datos.get("agente") == "codex"
             titulo = Gtk.Label(xalign=0)
             plan = f" · {datos['plan']}" if datos.get("plan") else ""
-            cabeza = nombre if varias else "Tu plan en Codex" if codex else "Tu plan de Claude"
+            cabeza = self._nombre_del_plan(nombre, datos)
             titulo.set_markup(f"<big><b>{GLib.markup_escape_text(cabeza)}</b></big>{GLib.markup_escape_text(plan)}")
             self.detalle.pack_start(titulo, False, False, 4)
             if codex and datos.get("del"):
