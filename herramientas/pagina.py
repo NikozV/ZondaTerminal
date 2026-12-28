@@ -14,7 +14,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "src"))
 
-from zonda import novedades  # noqa: E402
+from zonda import CAFECITO, novedades  # noqa: E402
 
 FUENTE = RAIZ / "pagina"
 PAQUETE = RAIZ / "src" / "zonda"
@@ -92,6 +92,7 @@ def armar(destino):
         "DESTACADO": destacado,
         "URL": URL,
         "REPO": REPO,
+        "CAFECITO": CAFECITO,
     }
     for nombre in PAGINAS:
         pagina = destino / nombre
