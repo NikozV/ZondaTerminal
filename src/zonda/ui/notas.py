@@ -698,6 +698,7 @@ class Notas:
             return self._ir_al_ancla(ancla)
         if not self.guardar_nota():
             return
+        self.pop_enlace.hide()
         if self.rel and rel != self.rel:
             self.posiciones[self.rel] = self._frac_editor() if self.editando else self.frac
             if historial:
@@ -1552,6 +1553,7 @@ class Notas:
         return True
 
     def _clic_editor(self, _vista, ev):
+        self.pop_enlace.hide()  # la lista de [[ es de donde estabas escribiendo
         if ev.type != Gdk.EventType.BUTTON_PRESS or ev.button != 1 or not atajos.solo_cmd(ev.state):
             return False
         it = self._lugar(ev.x, ev.y)
