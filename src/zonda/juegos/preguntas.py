@@ -13,6 +13,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from zonda.archivos import nombre_visible
+
 TOPE_ARCHIVOS = 2000
 TOPE_CARPETAS = 4000  # si el proyecto es tu carpeta personal, no recorre el disco entero
 TOPE_BYTES = 300_000
@@ -113,7 +115,7 @@ def nombre_valido(nombre):
 def de_python(texto, donde):
     try:
         arbol = ast.parse(texto)
-    except (SyntaxError, ValueError, RecursionError):
+    except (SyntaxError, ValueError, RecursionError, MemoryError):  # MemoryError: «Parser stack overflowed»
         return []
     preguntas = []
     for nodo in ast.walk(arbol):
@@ -217,7 +219,7 @@ def del_proyecto(raiz):
             texto = ruta.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        for p in LECTORES[_SUFIJOS[ruta.suffix.lower()]](texto, str(ruta.relative_to(raiz))):
+        for p in LECTORES[_SUFIJOS[ruta.suffix.lower()]](texto, nombre_visible(ruta.relative_to(raiz))):
             preguntas.setdefault(p.nombre.lower(), p)
     return list(preguntas.values())
 

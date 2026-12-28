@@ -4,7 +4,7 @@ import json
 import logging
 
 from zonda.archivos import escribir_texto
-from zonda.config import DIR
+from zonda.config import DIR, leer_json
 
 log = logging.getLogger(__name__)
 
@@ -14,11 +14,8 @@ def archivo():
 
 
 def leer():
-    try:
-        datos = json.loads(archivo().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {k: v for k, v in datos.items() if isinstance(k, str) and isinstance(v, int)} if isinstance(datos, dict) else {}
+    datos = leer_json(archivo(), {})
+    return {k: v for k, v in datos.items() if isinstance(v, int) and v > 0} if isinstance(datos, dict) else {}
 
 
 def anotar(juego, valor):

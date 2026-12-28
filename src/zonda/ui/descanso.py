@@ -25,6 +25,9 @@ VERDE = "#57e389"
 AZUL = "#62a0ea"
 AMARILLO = "#e3b341"
 ENTER = ("Return", "KP_Enter")
+CON_COMANDO = (
+    Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.SUPER_MASK | Gdk.ModifierType.META_MASK
+)
 ESCUDO_ENTERO = cazabugs.Escudo.COLUMNAS * cazabugs.Escudo.FILAS
 ARRIBA = {"space", "Up", "w"}
 
@@ -50,7 +53,7 @@ def texto(cr, s, x, y, tam=14, c=TEXTO, mono=False, negrita=False, alinear=0.0, 
         capa.set_width(int(ancho * Pango.SCALE))
         capa.set_wrap(Pango.WrapMode.WORD_CHAR)
         capa.set_alignment({0.5: Pango.Alignment.CENTER, 1.0: Pango.Alignment.RIGHT}.get(alinear, Pango.Alignment.LEFT))
-    capa.set_text(s, -1)
+    capa.set_text(s.encode("utf-8", "replace").decode(), -1)  # un «\\ud800» en una descripción no se puede dibujar
     w, h = capa.get_pixel_size()
     color(cr, c, alfa)
     cr.move_to(x - (ancho or w) * alinear, y)
@@ -472,7 +475,7 @@ class JuegoCazabugs(VentanaJuego):
         cr.move_to(0, piso)
         cr.line_to(self.ANCHO, piso)
         cr.stroke()
-        texto(cr, "producción", self.ANCHO - 10, piso + 2, 10, APAGADO, alinear=1)
+        texto(cr, "producción", self.ANCHO - 10, piso - 16, 10, APAGADO, alinear=1)
         if not (j.invulnerable and int(self.reloj * 10) % 2):  # recién tocado, titila
             dibujar_logo(cr, j.x, cazabugs.JUGADOR_Y, *cazabugs.JUGADOR)
 
@@ -595,6 +598,8 @@ class JuegoFuncion(VentanaJuego):
         r = self.ronda
         if r is None:
             return False
+        if ev.state & CON_COMANDO:  # Ctrl+W no es la letra W
+            return False
         letra = chr(Gdk.keyval_to_unicode(ev.keyval) or 0).lower()
         if self.arriesgando is not None:
             if nombre == "Escape":
@@ -605,7 +610,7 @@ class JuegoFuncion(VentanaJuego):
                 self._resultado()
             elif nombre == "BackSpace":
                 self.arriesgando = self.arriesgando[:-1]
-            elif (letra.isalnum() or letra == "_") and letra.isascii() and len(self.arriesgando) < 30:
+            elif (letra.isalnum() or letra in ("_", "$")) and letra.isascii() and len(self.arriesgando) < 30:
                 self.arriesgando += chr(Gdk.keyval_to_unicode(ev.keyval))
             return True
         if nombre == "Escape":
