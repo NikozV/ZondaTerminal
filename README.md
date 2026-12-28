@@ -135,6 +135,7 @@ src/zonda/
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de cada agente (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
+  avisos_plan.py      cuándo avisar que te queda poco del plan (al 80 % y al 95 %)
   adhesivas.py        las notas adhesivas y sus recordatorios (adhesivas.json)
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   fiestas.py          el ícono con gorrito, del 8 de diciembre al 6 de enero

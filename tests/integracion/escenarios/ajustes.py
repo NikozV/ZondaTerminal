@@ -261,6 +261,7 @@ def pasos(e):
             "correr_comandos": False,
             "imagenes_remotas": True,
             "costo_hoy": True,
+            "avisar_plan": True,
             "sonido_recordatorios": True,
             "zumbido_recordatorios": False,
             "proyectos_arriba": False,
