@@ -1,6 +1,7 @@
 """Una sola Zonda por carpeta de datos (en Mac): el candado y la llamada a la que ya está abierta."""
 
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -19,6 +20,12 @@ from zonda import unica
 tomada = unica.tomar()
 # Antes de contestar: la prueba llama apenas lee el pid, y si la señal llegaba antes, nadie anotaba nada y se colgaba
 signal.signal(unica.LLAMADA, lambda *_: print("me llamaron", flush=True))
+def cerrarse(*_):  # como Zonda al salir: avisa, y tarda en terminar
+    unica.cerrando()
+    print("me cierro", flush=True)
+    time.sleep(0.6)
+    sys.exit()
+signal.signal(signal.SIGTERM, cerrarse)
 print(tomada, flush=True)
 hijo = subprocess.Popen(["sleep", "20"], start_new_session=True, close_fds=False)
 print(hijo.pid, flush=True)
@@ -57,8 +64,7 @@ def abrir(tmp_path, monkeypatch):
 
 def test_la_segunda_no_abre_y_llama_a_la_primera(abrir):
     primera = abrir()
-    assert not unica.tomar()
-    assert unica.llamar()
+    assert unica.entrar() is False
     assert primera.stdout.readline() == "me llamaron\n"
     assert primera.poll() is None  # la señal no la termina
 
@@ -77,8 +83,21 @@ def test_mientras_arranca_la_llamada_no_la_termina(abrir):
     time.sleep(0.05)
 
 
+def test_si_la_primera_se_esta_cerrando_la_segunda_espera_y_se_abre(abrir):
+    primera = abrir()
+    primera.terminate()
+    assert primera.stdout.readline() == "me cierro\n"
+    assert not unica.tomar()  # todavía no terminó
+    assert unica.entrar() is True
+    assert unica.CANDADO.read_text() == str(os.getpid())
+    assert select.select([primera.stdout], [], [], 0)[0] == []  # y no la llamó
+
+
 def test_si_no_hay_a_quien_llamar_lo_dice(abrir):
-    assert not unica.llamar(tope=0.1)
+    assert not unica.llamar()
+    abrir()
+    unica.CANDADO.write_text("")
+    assert unica.entrar(tope=0.1) is None
 
 
 def test_si_no_se_puede_poner_el_candado_zonda_abre_igual(abrir, monkeypatch, tmp_path):

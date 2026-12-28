@@ -35,9 +35,10 @@ def main(argv=None):
 
         if argv[1:2] == ["--ir-a"] and len(argv) > 2:  # tocaste el aviso de un proyecto (mac/avisos.m)
             unica.pedir(argv[2])
-        if not unica.tomar():
-            if unica.llamar():
-                return 0
+        abre = unica.entrar()
+        if abre is False:
+            return 0
+        if abre is None:
             return explicar(f"{NOMBRE} ya está abierta", "Búscala en el Dock. Si no responde, ciérrala y vuelve a abrirla.")
     from zonda.app import Zonda
 

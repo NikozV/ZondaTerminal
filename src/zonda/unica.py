@@ -3,10 +3,12 @@
 En Linux lo hace GTK por D-Bus: si abres Zonda de nuevo, trae al frente la que ya estaba. En Mac no hay D-Bus, y quedaban
 dos con los mismos proyectos y las mismas conversaciones, cada una guardando encima de la otra. Acá la primera se queda con
 un candado en la carpeta de datos y anota ahí su número de proceso; la segunda la llama con una señal (SIGUSR1) y termina
-antes de cargar GTK. El candado lo suelta el sistema cuando Zonda termina, también si se cerró de golpe.
+antes de cargar GTK. Si la primera se está cerrando, la segunda espera a que termine y se abre. El candado lo suelta el
+sistema cuando Zonda termina, también si se cerró de golpe.
 
 Si la abriste tocando el aviso de un proyecto, la segunda antes deja anotado cuál (pedir) y la primera va a ese."""
 
+import contextlib
 import fcntl
 import logging
 import os
@@ -21,6 +23,7 @@ log = logging.getLogger(__name__)
 CANDADO = DIR / "abierta.lock"
 PEDIDO = DIR / "ir-a"  # a qué proyecto ir: lo deja la que se abre al tocar un aviso y lo lee la que ya estaba
 VENCE = 120  # segundos: lo que puede tardar en leerlo una Zonda que recién se abre
+ESPERA = 20  # segundos: lo que se espera a una que se está cerrando (le da unos segundos a lo que corre en sus terminales)
 LLAMADA = signal.SIGUSR1
 _ESTADO = {"candado": None}  # el archivo queda abierto mientras Zonda viva: si se cierra, se suelta
 
@@ -50,17 +53,35 @@ def tomar():
     return True
 
 
-def llamar(tope=2):
-    """Le pide a la que ya está abierta que venga al frente. False si no se pudo."""
+def entrar(tope=ESPERA):
+    """¿Se abre esta? True si es la única; False si ya había otra, que viene al frente. None si hay otra pero no se la pudo
+    llamar."""
     fin = time.monotonic() + tope
-    while True:
-        try:
-            os.kill(int(CANDADO.read_text(encoding="ascii")), LLAMADA)
-            return True
-        except (OSError, ValueError):  # recién tomó el candado y todavía no se anotó, o justo se está cerrando
-            if time.monotonic() > fin:
-                return False
-            time.sleep(0.05)
+    while not tomar():
+        if llamar():
+            return False
+        if time.monotonic() > fin:
+            return None
+        time.sleep(0.05)
+    return True
+
+
+def llamar():
+    """Le pide a la que ya está abierta que venga al frente. False si no hay a quién: recién tomó el candado y todavía no se
+    anotó, o se está cerrando."""
+    try:
+        os.kill(int(CANDADO.read_text(encoding="ascii")), LLAMADA)
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def cerrando():
+    """Esta Zonda se está cerrando: borra su número y ya nadie la llama. Hasta que termina tiene el candado, pero no
+    atiende: a la que abrías en ese momento le contestaba que sí, y no quedaba ninguna."""
+    if candado := _ESTADO["candado"]:
+        with contextlib.suppress(OSError):
+            candado.truncate(0)
 
 
 def pedir(clave):
