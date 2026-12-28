@@ -32,6 +32,9 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
 
 - Si abres un agente escribiendo `claude` (o `codex`, `gemini`) en una terminal, al reabrir Zonda ese panel retoma la conversación. Antes quedaba una terminal vacía, con lo último que se veía.
+- El agente que abriste a mano también se retoma si apagas la PC con Zonda abierta, y si lo abriste con un primer pedido (`claude "arregla el test"`). Con dos `codex` o `gemini` a mano en el mismo proyecto, ya no vuelven los dos a la misma conversación.
+- «La función perdida», el juego de «Acerca de Zonda», ya no congela la ventana con archivos que tienen miles de comentarios seguidos.
+- Si usas Codex con una clave de API, Zonda ya no relee todas sus conversaciones cada minuto.
 - En Mac, si abres Zonda mientras todavía se está cerrando, espera a que termine y se abre. Antes no se abría nada.
 - En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
 - 🎅 En Mac, el gorrito de las fiestas también se ve en el Dock mientras Zonda está abierta.

@@ -28,6 +28,7 @@ DIAS = 45  # carpetas de días que se miran, de la más nueva para atrás: más 
 ANTIGUO = timedelta(days=8)  # un dato más viejo que esto no dice nada de hoy: la ventana más larga es la semana
 TOPE = 4 * 1024 * 1024  # de cada archivo se lee como mucho esto desde el final (las líneas pueden ser enormes)
 BLOQUE = 64 * 1024
+_LEIDOS = {}  # carpeta → {conversación: ((fecha, tamaño), su última foto o None)}: solo se relee la que cambió
 # (minutos que dura, clave, título): Codex nombra cada ventana por su duración, con un margen del 5 %, y lo mismo acá.
 # Las claves de 5 horas y de la semana son las de uso.py, así la barra de arriba las trata igual que las de Claude.
 DURACIONES = [
@@ -151,21 +152,27 @@ def _valida(v):
 
 
 def ultima_foto(carpeta, dias=DIAS):
-    """(cuándo, rate_limits) de la última respuesta de Codex que anotó el uso del plan, o None."""
+    """(cuándo, rate_limits) de la última respuesta de Codex que anotó el uso del plan, o None.
+
+    Se llama cada minuto. Con una clave de API ninguna conversación tiene el dato y hay que mirarlas todas: se recuerda
+    lo leído de cada una, y no se vuelve a abrir mientras no cambie."""
     mejor = None
+    antes, ahora = _LEIDOS.get(str(carpeta), {}), {}
     for ruta in archivos(carpeta, dias):
         try:
-            escrito = datetime.fromtimestamp(ruta.stat().st_mtime, UTC)
+            info = ruta.stat()
         except OSError:
             continue
-        if mejor and escrito < mejor[0]:
+        if mejor and datetime.fromtimestamp(info.st_mtime, UTC) < mejor[0]:
             break  # los que siguen se escribieron antes: no pueden tener una más nueva
-        for linea in lineas_al_reves(ruta):
-            encontrada = foto(linea)
-            if encontrada:
-                if not mejor or encontrada[0] > mejor[0]:
-                    mejor = encontrada
-                break
+        marca = (info.st_mtime_ns, info.st_size)
+        leido = antes.get(ruta)
+        if not leido or leido[0] != marca:
+            leido = (marca, next((f for linea in lineas_al_reves(ruta) if (f := foto(linea))), None))
+        ahora[ruta] = leido
+        if leido[1] and (not mejor or leido[1][0] > mejor[0]):
+            mejor = leido[1]
+    _LEIDOS[str(carpeta)] = ahora
     return mejor
 
 

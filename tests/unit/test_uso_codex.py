@@ -169,3 +169,18 @@ def test_la_carpeta_de_siempre(monkeypatch, tmp_path):
     assert uso_codex.carpeta_por_defecto() is None  # en las pruebas, nunca tu ~/.codex
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     assert uso_codex.carpeta_por_defecto() == tmp_path / "codex"
+
+
+def test_solo_relee_las_conversaciones_que_cambiaron(tmp_path, monkeypatch):
+    """Con una clave de API ninguna tiene el dato: cada minuto se releían todas."""
+    abiertas = []
+    leer = uso_codex.lineas_al_reves
+    monkeypatch.setattr(uso_codex, "lineas_al_reves", lambda ruta: abiertas.append(ruta.name) or leer(ruta))
+    for nombre in ("a", "b", "c"):
+        conversacion(tmp_path, "2026/12/23", nombre, [linea_tokens(AHORA, None)], AHORA)
+    assert uso_codex.leer(tmp_path, AHORA) is None and len(abiertas) == 3
+    abiertas.clear()
+    assert uso_codex.leer(tmp_path, AHORA) is None and abiertas == []
+    # Si después usas un plan, se ve
+    conversacion(tmp_path, "2026/12/23", "b", [linea_tokens(AHORA, None), linea_tokens(AHORA, limites())], AHORA)
+    assert uso_codex.leer(tmp_path, AHORA)["plan"] == "ChatGPT Plus" and abiertas == ["rollout-b.jsonl"]

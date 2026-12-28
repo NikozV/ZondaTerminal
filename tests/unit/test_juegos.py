@@ -3,6 +3,7 @@
 import json
 import os
 import random
+import time
 
 import pytest
 
@@ -82,6 +83,11 @@ function sinDoc() {}
     assert encontradas[0].donde == "app.js:3"
 
 
+def test_jsdoc_despues_de_un_patron_de_archivos():
+    codigo = "const todos = 'src/**';\n" + "x();\n" * 600 + "/** Trae a todos los que compraron. */\nfunction clientes() {}\n"
+    assert [p.nombre for p in preguntas.de_jsdoc(codigo, "a.js")] == ["clientes"]
+
+
 def test_go_y_rust():
     go = "// Sumar devuelve la suma de los dos enteros\nfunc Sumar(a, b int) int { return a + b }\n"
     rust = "/// Lee el archivo de configuración entero\n#[inline]\npub fn leer_config() {}\n"
@@ -89,6 +95,25 @@ def test_go_y_rust():
         ("Sumar", "Devuelve la suma de los dos enteros")
     ]
     assert [p.nombre for p in preguntas.LECTORES["rust"](rust, "a.rs")] == ["leer_config"]
+
+
+def test_un_archivo_raro_no_congela_la_ventana():
+    """re no suelta el candado de Python: una búsqueda lenta traba todo aunque corra en un hilo."""
+    tope = preguntas.TOPE_BYTES
+    raros = [
+        ("go", "// un comentario cualquiera\n"),
+        ("go", "// c\nfunc ("),
+        ("rust", "/// un comentario cualquiera\n"),
+        ("rust", "/// c\npub("),
+        ("jsdoc", "/** hola "),
+        ("jsdoc", "/** a */ f("),
+        ("jsdoc", "/** a */ function" + " " * 20_000),
+    ]
+    for lector, trozo in raros:
+        texto = (trozo * (tope // len(trozo) + 1))[:tope]
+        antes = time.process_time()
+        assert preguntas.LECTORES[lector](texto, "x") == []
+        assert time.process_time() - antes < 1, (lector, trozo[:20])
 
 
 def _modulo(n):

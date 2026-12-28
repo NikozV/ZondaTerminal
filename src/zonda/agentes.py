@@ -127,16 +127,30 @@ def conversacion_codex(sid, cuenta=None):
     return any((hogar_codex(cuenta) / "sessions").glob(f"*/*/*/rollout-*-{sid}.jsonl"))
 
 
-def _es_charla(argumentos):
-    """¿El agente se abrió para conversar? No si es un pedido de una vez (`claude -p …`) o un subcomando (`claude mcp
-    list`, `codex exec …`)."""
+# Con qué opciones contesta una vez y termina (o ni eso), y sus subcomandos: nada de eso es una conversación para retomar.
+# En Codex, -p elige un perfil.
+_INFORMAN = {"-v", "-V", "--version", "-h", "--help"}
+_DE_UNA_VEZ = {"claude": {"-p", "--print", "--bg", "--background"}, "codex": set(), "gemini": {"-p", "--prompt"}}
+_SUBCOMANDOS = {
+    "claude": set(
+        "accept-program agents attach auth auto-mode config doctor gateway import install logs mcp migrate-installer plugin "
+        "plugins purge respawn rm setup-token stop kill ultrareview update upgrade".split()
+    ),
+    "codex": set(
+        "exec e review login logout mcp mcp-server app-server completion sandbox debug apply a cloud features help "
+        "update plugin".split()
+    ),
+    "gemini": set("mcp extensions extension skills skill hooks hook".split()),
+}
+
+
+def _es_charla(argumentos, agente):
+    """¿El agente se abrió para conversar? También con un primer pedido (`claude "arregla el test"`). No si es un pedido
+    de una vez (`claude -p …`) o un subcomando, que puede venir después de las opciones (`codex -m modelo exec …`)."""
     if os.path.basename(argumentos[0]).lower().startswith(INTERPRETES):
         script = next((i for i, a in enumerate(argumentos) if i and not a.startswith("-")), 0)
         argumentos = argumentos[script:]
-    resto = argumentos[1:]
-    if {"-p", "--print", "--prompt", "-v", "--version", "-h", "--help"} & set(resto):
-        return False
-    return not resto or resto[0].startswith("-") or resto[0] == "resume"
+    return not (_INFORMAN | _DE_UNA_VEZ[agente] | _SUBCOMANDOS[agente]) & set(argumentos[1:])
 
 
 def _conversacion_claude(pid, carpeta):
@@ -154,7 +168,7 @@ def abierto_a_mano(pid):
     así, al reabrir, ese panel lo retoma en vez de quedar en una terminal vacía. None si ese proceso es otra cosa."""
     argumentos = comando_de(pid) if pid else []
     agente = agente_corriendo(argumentos)
-    if not agente or not _es_charla(argumentos):
+    if not agente or not _es_charla(argumentos, agente):
         return None
     variable = cuentas.VARIABLES[agente]
     entorno = entorno_de(pid)
