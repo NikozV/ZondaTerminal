@@ -561,6 +561,19 @@ def test_reabrir(tmp_path):
     correr("reabrir.py", tmp_path)
 
 
+def test_bandeja(tmp_path):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "api").mkdir()
+    configurar(
+        tmp_path,
+        [
+            {"nombre": "web", "ruta": str(tmp_path / "web"), "paneles": ["", "claude"], "sesion": "Casa"},
+            {"nombre": "api", "ruta": str(tmp_path / "api"), "paneles": ["", "claude"], "sesion": "Trabajo"},
+        ],
+    )
+    correr("bandeja.py", tmp_path)
+
+
 def test_buscador(tmp_path):
     r = RepoDePrueba(tmp_path / "uno")
     largo = "".join(f"def funcion_{i}():\n    return {i}\n" for i in range(1, 400))
