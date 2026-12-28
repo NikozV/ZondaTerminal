@@ -44,7 +44,13 @@ from zonda.config import (
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
 from zonda.plataforma import ES_MAC, poner_icono_dock, teclas, traer_al_frente
-from zonda.sistema import entorno_interactivo, entorno_sin_preguntas, escribir_autoarranque, limpiar_entorno
+from zonda.sistema import (
+    entorno_interactivo,
+    entorno_sin_preguntas,
+    escribir_autoarranque,
+    escuchar_avisos,
+    limpiar_entorno,
+)
 from zonda.textos import bonita, plural
 from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
@@ -236,6 +242,10 @@ class Zonda(Gtk.Application):
             agregar_senal = GLib.unix_signal_add
         for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             agregar_senal(GLib.PRIORITY_HIGH, sig, self._senal)
+        ir = Gio.SimpleAction.new("ir-a-proyecto", GLib.VariantType("s"))
+        ir.connect("activate", lambda _a, clave: self._abrir_en(clave.unpack()))
+        self.add_action(ir)
+        escuchar_avisos(self._tocaron_aviso)
         if ES_MAC:
             agregar_senal(GLib.PRIORITY_HIGH, unica.LLAMADA, self._abierta_de_nuevo)
             self._ir_al_pedido()  # la abriste tocando el aviso de un proyecto
@@ -1851,10 +1861,47 @@ class Zonda(Gtk.Application):
 
     def _ir_al_pedido(self):
         """Si se abrió tocando el aviso de un proyecto, va a ese. Si ya no está, se queda donde estabas."""
-        clave = unica.pedido()
+        self._ir_a_la_clave(unica.pedido())
+
+    def _ir_a_la_clave(self, clave):
         p = next((p for p in self.todos() if p.clave == clave), None)
         if p:
             self.ir_a(p)
+
+    def _tocaron_aviso(self, clave, ficha):
+        """Tocaste el aviso de un proyecto (Linux). Con la ficha, Zonda se llama a sí misma por D-Bus como la llamaría el
+        escritorio: es como GTK 3 la recibe y la usa para poner la ventana adelante (no hay otra forma pública)."""
+        bus, ruta = self.get_dbus_connection(), self.get_dbus_object_path()
+        if not (ficha and bus and ruta):
+            self._abrir_en(clave)
+            return
+        datos = ("ir-a-proyecto", [GLib.Variant("s", clave)], {"desktop-startup-id": GLib.Variant("s", ficha)})
+
+        def respondio(bus, resultado):
+            try:
+                bus.call_finish(resultado)
+            except GLib.Error:
+                log.warning("no pude pasarle el aviso a GTK", exc_info=True)
+                self._abrir_en(clave)
+
+        bus.call(
+            bus.get_unique_name(),
+            ruta,
+            "org.freedesktop.Application",
+            "ActivateAction",
+            GLib.Variant("(sava{sv})", datos),
+            None,
+            Gio.DBusCallFlags.NONE,
+            5_000,
+            None,
+            respondio,
+        )
+
+    def _abrir_en(self, clave):
+        """Trae la ventana al frente, en ese proyecto (si todavía está)."""
+        self._ir_a_la_clave(clave)
+        self.win.deiconify()
+        self.win.present()
 
     def _senal(self, *_):
         self.salir(apagando=True)

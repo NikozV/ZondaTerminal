@@ -307,6 +307,14 @@ def test_sesiones(tmp_path):
     correr("sesiones.py", tmp_path, carpetas[3])
 
 
+@pytest.mark.skipif(EN_MAC or not shutil.which("dbus-daemon"), reason="los avisos por D-Bus son de Linux")
+def test_avisos_linux(tmp_path):
+    for nombre in ("web", "docs"):
+        (tmp_path / nombre).mkdir()
+    configurar(tmp_path, [{"nombre": n, "ruta": str(tmp_path / n), "paneles": [""]} for n in ("web", "docs")])
+    correr("avisos_linux.py", tmp_path)
+
+
 def test_proyectos_arriba(tmp_path):
     r = RepoDePrueba(tmp_path / "web")
     r.commit("inicio", **{"a.txt": "hola\n"})
