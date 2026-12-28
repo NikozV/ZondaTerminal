@@ -1,6 +1,5 @@
 """El entorno de tus terminales, los procesos de cada panel y los avisos del escritorio."""
 
-import contextlib
 import functools
 import os
 import shutil
@@ -9,8 +8,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from zonda import ID_APP, NOMBRE, config, fiestas
-from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_aviso, comando_de, contenido_autoarranque, mover_icono_dock
+from zonda import ID_APP, NOMBRE, avisos_mac, config, fiestas
+from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_de, contenido_autoarranque, mover_icono_dock
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
 MARCA_PATH = "__ZONDA_PATH__"  # antes del PATH, para encontrarlo entre lo que imprima tu .bashrc
@@ -33,20 +32,23 @@ def escribir_autoarranque():
 
 
 _ULTIMO_AVISO = {}  # grupo → id del último aviso de ese grupo en el escritorio (para reemplazarlo)
+_PROYECTO_DEL_AVISO = {}  # id del aviso → la clave del proyecto al que lleva
+_AL_TOCAR = {"ir": None}  # a quién llamar cuando tocas un aviso (ver escuchar_avisos)
 _SERVICIO_AVISOS = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 
 
 SONIDO_RECORDATORIO = Path(__file__).resolve().parent / "sonidos" / "recordatorio.wav"  # lo arma herramientas/sonido.py
 
 
-def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None):
+def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None, se_toca=False):
     """Los parámetros de Notify (la especificación de avisos de freedesktop: GNOME, KDE, XFCE…). Con desktop-entry,
     el escritorio sabe que el aviso es de Zonda: le pone su ícono y los junta bajo su nombre (sin eso, cada aviso
-    queda suelto, con un engranaje)."""
+    queda suelto, con un engranaje). se_toca: Zonda quiere saber si lo tocas («default» es tocar el aviso, sin botón)."""
     pistas = {"desktop-entry": GLib.Variant("s", ID_APP)}
     if sonido:
         pistas["sound-file"] = GLib.Variant("s", str(sonido))
-    return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, [], pistas, -1))
+    acciones = ["default", "Abrir"] if se_toca else []
+    return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, acciones, pistas, -1))
 
 
 TOPE_AVISO = 200
@@ -59,7 +61,7 @@ def recortar(texto, tope=TOPE_AVISO):
     return texto if len(texto) <= tope else texto[: tope - 1].rstrip() + "…"
 
 
-def avisar(titulo, texto, grupo=None, sonido=None):
+def avisar(titulo, texto, grupo=None, sonido=None, proyecto=None):
     """Un aviso del escritorio. Los del mismo `grupo` (un proyecto) se reemplazan: si te vas un rato, al volver
     encuentras uno por proyecto, no una pila.
 
@@ -71,6 +73,8 @@ def avisar(titulo, texto, grupo=None, sonido=None):
     en la lista y calla su sonido, y un recordatorio es como una alarma, la pusiste tú. El escritorio lo toca solo si no
     hay con qué.
 
+    Con `proyecto` (su clave), al tocarlo Zonda viene al frente en ese proyecto.
+
     Con ZONDA_DIR puesto (las pruebas, las capturas del manual) nunca llega a tu escritorio: se anota en el archivo
     de ZONDA_AVISOS, si lo hay."""
     titulo, texto = recortar(titulo, 80), recortar(texto)
@@ -80,11 +84,10 @@ def avisar(titulo, texto, grupo=None, sonido=None):
             with open(destino, "a", encoding="utf-8") as f:
                 f.write(f"{titulo} | {texto}" + (f" | {sonido.name}" if sonido else "") + "\n")
         return
-    if ES_MAC:  # sin D-Bus: lo muestra osascript
+    if ES_MAC:  # sin D-Bus: los manda una app aparte
         if sonido:
             tocar(sonido)
-        with contextlib.suppress(OSError):
-            subprocess.Popen(comando_aviso(titulo, texto), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        avisos_mac.mandar(titulo, texto, grupo, proyecto)
         return
     try:
         bus = _bus_de_sesion()
@@ -95,14 +98,41 @@ def avisar(titulo, texto, grupo=None, sonido=None):
     bus.call(
         *_SERVICIO_AVISOS,
         "Notify",
-        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0), sonido),
+        mensaje_aviso(titulo, texto, _ULTIMO_AVISO.get(grupo, 0), sonido, bool(proyecto and _AL_TOCAR["ir"])),
         GLib.VariantType("(u)"),
         Gio.DBusCallFlags.NONE,
         10_000,
         None,
         _anotar_aviso,
-        grupo,
+        (grupo, proyecto),
     )
+
+
+def escuchar_avisos(ir):
+    """Llama a ir(proyecto, ficha) cuando tocas un aviso que mandó avisar(proyecto=…). ficha: el permiso que da el
+    escritorio para que la ventana venga al frente (sin él, Wayland no deja que una app se ponga adelante sola); None si
+    no dio ninguno. En Mac no hace falta: el aviso abre Zonda con el proyecto (unica.py)."""
+    if ES_MAC or os.environ.get("ZONDA_DIR"):
+        return
+    servicio, ruta, interfaz = _SERVICIO_AVISOS
+    fichas = {}
+
+    def llego(_bus, _de, _ruta, _interfaz, senal, parametros):
+        id_aviso, dato = parametros.unpack()
+        if id_aviso not in _PROYECTO_DEL_AVISO:  # le llegan a todas las apps los de todas
+            return
+        if senal == "ActivationToken":  # llega justo antes que ActionInvoked
+            fichas[id_aviso] = dato
+        elif senal == "ActionInvoked" and dato == "default":
+            ir(_PROYECTO_DEL_AVISO[id_aviso], fichas.pop(id_aviso, None))
+
+    try:
+        bus = _bus_de_sesion()
+    except GLib.Error:  # sin sesión de escritorio
+        return
+    for senal in ("ActivationToken", "ActionInvoked"):
+        bus.signal_subscribe(servicio, interfaz, senal, ruta, None, Gio.DBusSignalFlags.NONE, llego)
+    _AL_TOCAR["ir"] = ir
 
 
 @functools.cache
@@ -148,14 +178,18 @@ def pedir_atencion(pide):
         pass
 
 
-def _anotar_aviso(bus, resultado, grupo):
-    """Guarda el id que le dio el escritorio al aviso, para que el próximo del grupo lo reemplace."""
+def _anotar_aviso(bus, resultado, de_quien):
+    """Guarda el id que le dio el escritorio al aviso: para que el próximo del grupo lo reemplace, y para saber a qué
+    proyecto ir si lo tocas."""
+    grupo, proyecto = de_quien
     try:
         (id_aviso,) = bus.call_finish(resultado).unpack()
     except GLib.Error:  # el escritorio no tiene servicio de avisos
         return
     if grupo is not None:
         _ULTIMO_AVISO[grupo] = id_aviso
+    if proyecto:
+        _PROYECTO_DEL_AVISO[id_aviso] = proyecto
 
 
 def limpiar_entorno():
@@ -172,10 +206,16 @@ def limpiar_entorno():
 def programa_al_frente(fd):
     """Los argumentos del programa que está al frente en una terminal (el que recibe el teclado y el mouse), según su
     pty: el líder de su grupo de procesos. [] si no se puede saber."""
+    pid = proceso_al_frente(fd)
+    return comando_de(pid) if pid else []
+
+
+def proceso_al_frente(fd):
+    """El pid de ese programa, o None."""
     try:
-        return comando_de(os.tcgetpgrp(fd))
+        return os.tcgetpgrp(fd)
     except (OSError, ValueError):
-        return []
+        return None
 
 
 def guarda_claves(pid):

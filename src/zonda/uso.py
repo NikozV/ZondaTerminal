@@ -1,8 +1,9 @@
 """El uso de tu plan de Claude (Pro, Max…): cuánto llevas de la sesión de 5 horas y de la semana, como /usage en
 Claude Code.
 
-Se le pregunta a Anthropic con el login que Claude Code guarda en su carpeta (.credentials.json): el mismo pedido
-que hace /usage. El token solo viaja a api.anthropic.com; no se anota en el registro ni se guarda en otro lado.
+Se le pregunta a Anthropic con el login que guarda Claude Code (en Linux, en .credentials.json de su carpeta; en Mac, en el
+Llavero): el mismo pedido que hace /usage. El token solo viaja a api.anthropic.com; no se anota en el registro ni se guarda
+en otro lado.
 Si el login venció, no se renueva desde acá (eso cambiaría el login de Claude Code y podría cerrarle la sesión):
 se espera a que Claude Code lo renueve la próxima vez que lo uses.
 
@@ -11,6 +12,7 @@ Con una clave de API no hay plan ni límites: ahí sirve la cifra de «Hoy US$»
 Sin GTK: lo usan la app y las pruebas.
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -22,6 +24,7 @@ from pathlib import Path
 
 from zonda import __version__
 from zonda.config import HOME
+from zonda.plataforma import ES_MAC, clave_del_llavero
 
 log = logging.getLogger(__name__)
 
@@ -53,12 +56,29 @@ def carpeta_por_defecto():
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude")
 
 
+def _guardados(carpeta):
+    """Los textos donde puede estar el login de esa carpeta. En Mac, primero el Llavero: Claude Code lo guarda ahí con el
+    nombre a secas para ~/.claude, y con el comienzo del sha256 de la ruta si la carpeta se eligió con CLAUDE_CONFIG_DIR."""
+    if ES_MAC:
+        huella = hashlib.sha256(str(carpeta).encode()).hexdigest()[:8]
+        for final in ("", f"-{huella}") if Path(carpeta) == HOME / ".claude" else (f"-{huella}",):
+            yield clave_del_llavero(f"Claude Code-credentials{final}")
+    try:
+        yield (Path(carpeta) / ".credentials.json").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return
+
+
 def credenciales(carpeta):
     """{"token", "vence" (segundos, o None), "plan"} del login de Claude Code en esa carpeta, o None si no hay login
     con un plan (por ejemplo, si usas una clave de API)."""
+    return next((cred for texto in _guardados(carpeta) if texto and (cred := _del_login(texto))), None)
+
+
+def _del_login(texto):
     try:
-        datos = json.loads((Path(carpeta) / ".credentials.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        datos = json.loads(texto)
+    except ValueError:
         return None
     oauth = datos.get("claudeAiOauth") if isinstance(datos, dict) else None
     if not isinstance(oauth, dict) or not isinstance(oauth.get("accessToken"), str) or not oauth["accessToken"]:
@@ -84,6 +104,16 @@ def direccion():
     return URL
 
 
+class _SinRedirigir(urllib.request.HTTPRedirectHandler):
+    """Una redirección es un error: al seguirla, urllib le mandaría tu token al otro sitio."""
+
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+_ABRIR = urllib.request.build_opener(_SinRedirigir)
+
+
 def consultar(token):
     """La respuesta de Anthropic tal cual (un dict). Lanza SinDato si no se pudo."""
     pedido = urllib.request.Request(  # noqa: S310 (la dirección es fija, o una local de las pruebas)
@@ -96,7 +126,7 @@ def consultar(token):
         },
     )
     try:
-        with urllib.request.urlopen(pedido, timeout=TOPE) as r:  # noqa: S310
+        with _ABRIR.open(pedido, timeout=TOPE) as r:
             datos = json.loads(r.read(1_000_000))
     except urllib.error.HTTPError as e:
         # Solo el código: el pedido lleva el token y no tiene que terminar en el registro

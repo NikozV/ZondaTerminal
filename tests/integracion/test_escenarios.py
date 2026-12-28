@@ -75,7 +75,8 @@ def correr(escenario, tmp_path, *args):
     salida_dir = REPO / "tests" / "salida"
     salida_dir.mkdir(exist_ok=True)
     entorno = dict(
-        os.environ,
+        {k: v for k, v in os.environ.items() if k != "GTK_USE_PORTAL"},  # con el portal, el diálogo saldría en tu pantalla
+        GSETTINGS_BACKEND="memory",  # lo que GTK guarda (el diálogo de archivos) queda en memoria, no en tu dconf
         ZONDA_DIR=str(tmp_path / "cfg"),
         ZONDA_TAREAS=str(tmp_path / "tareas"),
         XDG_CACHE_HOME=str(tmp_path / "cache"),
@@ -228,6 +229,18 @@ def test_comandos(tmp_path):
     correr("comandos.py", tmp_path)
 
 
+@pytest.mark.skipif(not EN_MAC, reason="en Linux lo hace GTK, por D-Bus")
+def test_una_sola_mac(tmp_path):
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("una_sola_mac.py", tmp_path)
+
+
+def test_avisos_mac(tmp_path):
+    otra = {"nombre": "dos", "ruta": str(tmp_path), "paneles": [""], "sesion": "Otra"}
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}, otra])
+    correr("avisos_mac.py", tmp_path)
+
+
 def test_actualizaciones(tmp_path, monkeypatch):
     remoto = RepoDePrueba(tmp_path / "zonda-remoto")  # el «GitHub» de la prueba
     remoto.escribir("instalar.sh", 'echo "instalada $(cat src/zonda/__init__.py)" > "$MARCA"\n')
@@ -294,6 +307,14 @@ def test_sesiones(tmp_path):
     correr("sesiones.py", tmp_path, carpetas[3])
 
 
+@pytest.mark.skipif(EN_MAC or not shutil.which("dbus-daemon"), reason="los avisos por D-Bus son de Linux")
+def test_avisos_linux(tmp_path):
+    for nombre in ("web", "docs"):
+        (tmp_path / nombre).mkdir()
+    configurar(tmp_path, [{"nombre": n, "ruta": str(tmp_path / n), "paneles": [""]} for n in ("web", "docs")])
+    correr("avisos_linux.py", tmp_path)
+
+
 def test_proyectos_arriba(tmp_path):
     r = RepoDePrueba(tmp_path / "web")
     r.commit("inicio", **{"a.txt": "hola\n"})
@@ -352,8 +373,23 @@ def test_uso_del_plan(tmp_path, monkeypatch):
     trabajo = login(tmp_path / "claude", "token-trabajo", "max")
     personal = login(tmp_path / "claude-personal", "token-personal", "pro")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(trabajo))
+    # Codex: lo que anotó en su última respuesta, en una carpeta de mentira (nunca tu ~/.codex)
+    codex = tmp_path / "codex"
+    dia = codex / "sessions" / datetime.now().strftime("%Y/%m/%d")
+    dia.mkdir(parents=True)
+    ahora = time.time()
+    limites = {
+        "limit_id": "codex",
+        "primary": {"used_percent": 9.0, "window_minutes": 300, "resets_at": int(ahora + 2 * 3600)},
+        "secondary": {"used_percent": 31.0, "window_minutes": 10080, "resets_at": int(ahora + 3 * 86400)},
+        "plan_type": "plus",
+    }
+    cuando = datetime.fromtimestamp(ahora - 180, UTC).isoformat().replace("+00:00", "Z")
+    linea = {"timestamp": cuando, "type": "event_msg", "payload": {"type": "token_count", "info": None, "rate_limits": limites}}
+    (dia / "rollout-2026-12-23T10-00-00-abc.jsonl").write_text(json.dumps(linea) + "\n")
+    monkeypatch.setenv("CODEX_HOME", str(codex))
     carpetas = []
-    for nombre in ("trabajo", "personal"):
+    for nombre in ("trabajo", "personal", "con-codex"):
         (tmp_path / nombre).mkdir()
         carpetas.append(str(tmp_path / nombre))
     configurar(
@@ -361,6 +397,7 @@ def test_uso_del_plan(tmp_path, monkeypatch):
         [
             {"nombre": "trabajo", "ruta": carpetas[0], "paneles": [""]},
             {"nombre": "personal", "ruta": carpetas[1], "paneles": [""], "agente": "claude", "cuenta": "personal"},
+            {"nombre": "con-codex", "ruta": carpetas[2], "paneles": [""], "agente": "codex"},
         ],
     )
     cuenta = {"id": "personal", "nombre": "Claude - Personal", "dir": str(personal)}
@@ -422,12 +459,44 @@ def test_notas(tmp_path):
     correr("notas.py", tmp_path, vault)
 
 
+def test_enlaces_editor(tmp_path):
+    vault = tmp_path / "vault"
+    shutil.copytree(DATOS / "vault", vault)
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}], notas={"vault": str(vault)})
+    correr("enlaces_editor.py", tmp_path, vault)
+
+
 @pytest.mark.skipif(not EN_MAC, reason="es el teclado de Mac")
 def test_cmd_mac(tmp_path):
     carpeta = tmp_path / "proyecto"
     carpeta.mkdir()
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
     correr("cmd_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
+@pytest.mark.skipif(not EN_MAC, reason="son los botones de Mac")
+def test_ventana_mac(tmp_path):
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("ventana_mac.py", tmp_path)
+
+
+@pytest.mark.skipif(not EN_MAC, reason="es el trackpad de Mac")
+def test_scroll_mac(tmp_path):
+    proyectos = []
+    for i in range(12):
+        (carpeta := tmp_path / f"proyecto-largo-{i}").mkdir()
+        proyectos.append({"nombre": carpeta.name, "ruta": str(carpeta), "paneles": [""]})
+    configurar(tmp_path, proyectos, opciones={"proyectos_arriba": True})
+    correr("scroll_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
+@pytest.mark.skipif(not EN_MAC, reason="es el diálogo del Finder")
+def test_dialogos_mac(tmp_path):
+    vault, otra = tmp_path / "vault", tmp_path / "otra"
+    shutil.copytree(DATOS / "vault", vault)
+    shutil.copytree(DATOS / "vault", otra)
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}], notas={"vault": str(vault)})
+    correr("dialogos_mac.py", tmp_path, vault, otra)
 
 
 @pytest.mark.skipif(not EN_MAC, reason="son los atajos de Mac")
@@ -449,6 +518,47 @@ def test_acentos_mac(tmp_path):
     carpeta.mkdir()
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
     correr("acentos_mac.py", tmp_path, tmp_path / "llego.bin")
+
+
+# Un programa que anota al lado suyo lo que recibe, byte por byte, sin que la terminal lo interprete
+LECTOR = """#!{python}
+import atexit, os, sys, termios, tty
+atexit.register(termios.tcsetattr, 0, termios.TCSANOW, termios.tcgetattr(0))
+tty.setraw(0)
+with open(os.path.abspath(__file__) + ".recibe", "ab", 0) as f:
+    f.write(b"listo")
+    while (b := os.read(0, 64)) != b"q":
+        f.write(b)
+"""
+
+
+def test_shift_enter(tmp_path):
+    carpeta = tmp_path / "programas"
+    carpeta.mkdir()
+    for nombre in ("claude", "otro"):
+        (carpeta / nombre).write_text(LECTOR.format(python=sys.executable))
+        (carpeta / nombre).chmod(0o755)
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [str(carpeta / "claude"), ""]}])
+    correr("shift_enter.py", tmp_path, carpeta)
+
+
+def test_agente_a_mano(tmp_path, monkeypatch):
+    """`claude` escrito en una terminal: al reabrir, ese panel retoma la conversación en vez de quedar vacío."""
+    claude = tmp_path / "claude"
+    (claude / "sessions").mkdir(parents=True)
+    proyecto = claude / "projects" / "-uno"
+    proyecto.mkdir(parents=True)
+    (proyecto / "11111111-2222-3333-4444-555555555555.jsonl").write_text("{}\n")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("agente_a_mano.py", tmp_path)
+
+
+def test_reabrir(tmp_path):
+    (tmp_path / "uno" / "sub").mkdir(parents=True)
+    (tmp_path / "dos").mkdir()
+    configurar(tmp_path, [{"nombre": n, "ruta": str(tmp_path / n), "paneles": [""]} for n in ("uno", "dos")])
+    correr("reabrir.py", tmp_path)
 
 
 def test_novedades(tmp_path):
@@ -479,3 +589,19 @@ def test_adhesivas(tmp_path):
     ]
     (tmp_path / "cfg" / "adhesivas.json").write_text(json.dumps({"version": 1, "notas": notas}))
     correr("adhesivas.py", tmp_path)
+
+
+def test_descanso(tmp_path):
+    carpeta = tmp_path / "tienda"
+    carpeta.mkdir()
+    funciones = {
+        "total_carrito": "Suma los precios de todo lo que hay en el carrito.",
+        "aplicar_cupon": "Descuenta un porcentaje si el código sigue vigente.",
+        "enviar_recibo": "Manda el comprobante por correo cuando se paga.",
+        "stock_bajo": "Avisa qué productos quedan con menos de cinco unidades.",
+        "cerrar_caja": "Cuenta lo cobrado del día y lo guarda en el libro.",
+        "marcado_raro": "Devuelve <b>negrita</b> & <span>cosas</span> que parecen marcado de Pango.",
+    }
+    (carpeta / "tienda.py").write_text("".join(f'def {n}():\n    """{d}"""\n\n\n' for n, d in funciones.items()))
+    configurar(tmp_path, [{"nombre": "tienda", "ruta": str(carpeta), "paneles": [""]}])
+    correr("descanso.py", tmp_path, ",".join(funciones))

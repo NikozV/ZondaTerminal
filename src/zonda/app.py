@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 import gi
 
-from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones
+from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones, unica
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -43,8 +43,14 @@ from zonda.config import (
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
-from zonda.plataforma import ES_MAC, teclas
-from zonda.sistema import entorno_interactivo, entorno_sin_preguntas, escribir_autoarranque, limpiar_entorno
+from zonda.plataforma import ES_MAC, poner_icono_dock, teclas, traer_al_frente
+from zonda.sistema import (
+    entorno_interactivo,
+    entorno_sin_preguntas,
+    escribir_autoarranque,
+    escuchar_avisos,
+    limpiar_entorno,
+)
 from zonda.textos import bonita, plural
 from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
@@ -52,11 +58,12 @@ from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
-from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte, primario
+from zonda.ui.gtk import Gdk, GdkPixbuf, Gio, GLib, Gtk, Vte, primario
 from zonda.ui.iconos import precargar_iconos, registrar_iconos
 from zonda.ui.notas import Notas
 from zonda.ui.orden import OrdenConMouse
 from zonda.ui.panel import rematar_al_salir
+from zonda.ui.permiso_avisos import PermisoAvisos
 from zonda.ui.proyecto import Proyecto
 from zonda.ui.retro import css_retro
 from zonda.ui.sesiones import BarraSesiones, ElegirApariencia, borrar_imagen, cargar_imagen, guardar_imagen
@@ -64,6 +71,7 @@ from zonda.ui.tema import (
     BOTONES_TEMA,
     CSS,
     CSS_BRISA,
+    acomodar_botones,
     fuente_monoespaciada,
     poner_variante_gtk,
     recolorear_etiquetas,
@@ -107,6 +115,7 @@ class Zonda(Gtk.Application):
         self.escala = 1.0
         self.cola = []
         self.cola_activa = False
+        self.cerrados = []  # los últimos paneles que cerraste, para reabrirlos (Proyecto._para_reabrir)
         self.segundos = 0
         limpiar_entorno()
 
@@ -124,6 +133,10 @@ class Zonda(Gtk.Application):
             GLib.idle_add(self._arrancar_siguiente)
 
     def _arrancar_siguiente(self):
+        # Primero los del proyecto que estás mirando, aunque lo hayas elegido recién: en el orden de la lista, con diez
+        # proyectos abiertos el tuyo podía esperar más de 8 segundos
+        elegido = self.seleccionado()
+        self.cola.sort(key=lambda panel: panel.proyecto is not elegido)  # los demás quedan en su orden
         while self.cola:
             panel = self.cola.pop(0)
             if panel in panel.proyecto.paneles and not self.saliendo:
@@ -134,6 +147,22 @@ class Zonda(Gtk.Application):
         else:
             self.cola_activa = False
         return False
+
+    def recordar_cerrado(self, cerrado):
+        self.cerrados = [*self.cerrados, cerrado][-10:]
+
+    def se_puede_reabrir(self):
+        """¿Hay algún panel cerrado de un proyecto que siga en la lista?"""
+        return any(c["proyecto"] in self.todos() for c in self.cerrados)
+
+    def reabrir_panel(self):
+        """Ctrl+Shift+R: vuelve el último panel que cerraste, en su proyecto. De nuevo, el anterior."""
+        while self.cerrados:
+            cerrado = self.cerrados.pop()
+            if cerrado["proyecto"] in self.todos():
+                self.ir_a(cerrado["proyecto"])
+                cerrado["proyecto"].reabrir_panel(cerrado)
+                return
 
     def color(self, hexa):
         c = Gdk.RGBA()
@@ -166,6 +195,7 @@ class Zonda(Gtk.Application):
         TEMA["actual"] = ventana.get("tema") if ventana.get("tema") in TEMAS else "rustico"
         OPCIONES.update({k: bool(v) for k, v in (ventana.get("opciones") or {}).items() if k in OPCIONES})
         AGENTE["defecto"] = ventana.get("agente") if ventana.get("agente") in AGENTES else "claude"
+        acomodar_botones()
         self._crear_ventana(ventana)
         self.aplicar_tema(TEMA["actual"])
 
@@ -214,6 +244,7 @@ class Zonda(Gtk.Application):
         GLib.timeout_add(1000, self._cada_segundo)
         GLib.timeout_add_seconds(3, self._autoguardar)
         self.actualizaciones.empezar()
+        self.permiso_avisos.empezar()
         self.uso_plan.empezar()  # antes que la cifra de hoy: si hay un plan, la tapa
         self.costo.empezar()
         # Si se actualizó, qué cambió: un momento después, con la ventana ya armada
@@ -228,6 +259,13 @@ class Zonda(Gtk.Application):
             agregar_senal = GLib.unix_signal_add
         for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             agregar_senal(GLib.PRIORITY_HIGH, sig, self._senal)
+        ir = Gio.SimpleAction.new("ir-a-proyecto", GLib.VariantType("s"))
+        ir.connect("activate", lambda _a, clave: self._abrir_en(clave.unpack()))
+        self.add_action(ir)
+        escuchar_avisos(self._tocaron_aviso)
+        if ES_MAC:
+            agregar_senal(GLib.PRIORITY_HIGH, unica.LLAMADA, self._abierta_de_nuevo)
+            self._ir_al_pedido()  # la abriste tocando el aviso de un proyecto
         if os.environ.get("ZONDA_CAPTURA"):
             GLib.timeout_add_seconds(int(os.environ.get("ZONDA_CAPTURA_SEG", "8")), self._capturar)
 
@@ -253,8 +291,14 @@ class Zonda(Gtk.Application):
         log.info("la Beta empieza con %d proyectos de la estable", len(proyectos))
 
     def _icono_de_hoy(self):
-        """El ícono de la ventana y sus diálogos, y el del menú: en las fiestas, con gorrito (fiestas.py)."""
-        Gtk.Window.set_default_icon_from_file(str(fiestas.icono()))
+        """El ícono de la ventana y sus diálogos, y el del menú o el Dock: en las fiestas, con gorrito (fiestas.py)."""
+        icono = fiestas.icono()
+        Gtk.Window.set_default_icon_from_file(str(icono))
+        if ES_MAC:  # el Dock no usa el de la ventana. Fuera de las fiestas, el de la app
+            png = None
+            if icono == fiestas.CON_GORRO:
+                png = GdkPixbuf.Pixbuf.new_from_file_at_size(str(icono), 512, 512).save_to_bufferv("png", [], [])[1]
+            poner_icono_dock(png)
         threading.Thread(target=fiestas.poner_en_el_menu, daemon=True).start()
         return True
 
@@ -367,8 +411,10 @@ class Zonda(Gtk.Application):
         self.division.set_position(max(190, ventana.get("barra", 240)))
         # Arriba de todo, el aviso de versión nueva (oculto hasta que haya una)
         self.actualizaciones = Actualizaciones(self)
+        self.permiso_avisos = PermisoAvisos(self)  # en Mac, para que los avisos salgan como de Zonda
         todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         todo.pack_start(self.actualizaciones.barra, False, False, 0)
+        todo.pack_start(self.permiso_avisos.barra, False, False, 0)
         # ☰ → Ajustes: los proyectos en una tira arriba y una barra de íconos a la izquierda (ocultas si no)
         self.arriba = ProyectosArriba(self)
         todo.pack_start(self.arriba.tira, False, False, 0)
@@ -436,6 +482,8 @@ class Zonda(Gtk.Application):
         for p in self.proyectos:
             if not p.agente_propio:
                 p.nombrar_agente()
+        if p := self.seleccionado():  # el uso del plan de arriba es el de su agente
+            self.uso_plan.mostrar_cuenta(p.cuenta, p.agente)
         self.sesion_cambiada()
 
     def ofrecer_instalar(self, agente, proyecto=None):
@@ -651,7 +699,7 @@ class Zonda(Gtk.Application):
             return
         p = fila.proyecto
         GLib.idle_add(self._fila_a_la_vista, fila)  # con Ctrl+AvPág o Alt+N quedaba elegido uno que no se veía
-        self.uso_plan.mostrar_cuenta(p.cuenta if p.agente == "claude" else None)
+        self.uso_plan.mostrar_cuenta(p.cuenta, p.agente)
         if self.notas.modo == "completo":
             self.notas.poner_modo("oculto")
         self.paginas.set_visible_child(p.pagina)
@@ -1380,6 +1428,9 @@ class Zonda(Gtk.Application):
             if k == Gdk.KEY_w and panel:
                 proyecto.cerrar_panel(panel)
                 return True
+            if k == Gdk.KEY_r:
+                self.reabrir_panel()
+                return True
             if k == Gdk.KEY_n:
                 self.dialogo_agregar()
                 return True
@@ -1686,7 +1737,7 @@ class Zonda(Gtk.Application):
             AUTOSTART.unlink(missing_ok=True)
 
     # --- sesión ---
-    def estado_sesion(self):
+    def estado_sesion(self, recordar=False):
         ventana = {
             "escala": round(self.escala, 3),
             "barra": self.division.get_position(),
@@ -1709,14 +1760,15 @@ class Zonda(Gtk.Application):
             "ventana": ventana,
             "seleccionado": sel.clave if sel else None,
             "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos, self.estilos),
-            "proyectos": {**self.sesion_sin_cargar, **{p.clave: p.a_sesion() for p in self.todos()}},
+            "proyectos": {**self.sesion_sin_cargar, **{p.clave: p.a_sesion(recordar) for p in self.todos()}},
         }
 
     def sesion_cambiada(self):
         self.ultimo_guardado = None
 
-    def guardar(self, pantallas=False):
-        estado = self.estado_sesion()
+    def guardar(self, pantallas=False, recordar=False):
+        """recordar: ver Panel.a_dict. Al guardar solo y al apagar; si cierras tú, vale lo que hay en ese momento."""
+        estado = self.estado_sesion(recordar)
         if estado != self.ultimo_guardado:
             escribir_json(SESION, estado)
             self.ultimo_guardado = estado
@@ -1729,7 +1781,7 @@ class Zonda(Gtk.Application):
     def _autoguardar(self):
         if not self.saliendo:
             try:
-                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30, recordar=True)
             except Exception:  # un error (disco lleno, un panel raro) apagaba este reloj: no se guardaba más hasta reiniciar
                 log.exception("error al guardar la sesión")
         return True
@@ -1782,12 +1834,17 @@ class Zonda(Gtk.Application):
         self._sincronizar_proyectos()
         self.adhesivas.tic(self.segundos)
 
-    def salir(self):
+    def salir(self, apagando=False):
+        """apagando: lo pide el sistema (se apaga la PC o se cierra la sesión), no tú."""
         if self.saliendo:
             return
+        unica.cerrando()
         self.notas.guardar_nota(preguntar=False)
         self.adhesivas.al_salir()
-        self.guardar(pantallas=True)
+        try:
+            self.guardar(pantallas=True, recordar=apagando)
+        except Exception:  # sin esto, Zonda no se cerraba y sus terminales quedaban corriendo
+            log.exception("no pude guardar la sesión al salir")
         self.saliendo = True
         cerrados = []
         for p in self.todos():
@@ -1814,8 +1871,60 @@ class Zonda(Gtk.Application):
         self.salir()
         return False
 
+    def _abierta_de_nuevo(self, *_):
+        """En Mac, abriste Zonda otra vez: la segunda avisa y termina (unica.py), y esta viene al frente."""
+        self.win.deiconify()
+        self.win.present()
+        traer_al_frente()
+        self._ir_al_pedido()
+        return True
+
+    def _ir_al_pedido(self):
+        """Si se abrió tocando el aviso de un proyecto, va a ese. Si ya no está, se queda donde estabas."""
+        self._ir_a_la_clave(unica.pedido())
+
+    def _ir_a_la_clave(self, clave):
+        p = next((p for p in self.todos() if p.clave == clave), None)
+        if p:
+            self.ir_a(p)
+
+    def _tocaron_aviso(self, clave, ficha):
+        """Tocaste el aviso de un proyecto (Linux). Con la ficha, Zonda se llama a sí misma por D-Bus como la llamaría el
+        escritorio: es como GTK 3 la recibe y la usa para poner la ventana adelante (no hay otra forma pública)."""
+        bus, ruta = self.get_dbus_connection(), self.get_dbus_object_path()
+        if not (ficha and bus and ruta):
+            self._abrir_en(clave)
+            return
+        datos = ("ir-a-proyecto", [GLib.Variant("s", clave)], {"desktop-startup-id": GLib.Variant("s", ficha)})
+
+        def respondio(bus, resultado):
+            try:
+                bus.call_finish(resultado)
+            except GLib.Error:
+                log.warning("no pude pasarle el aviso a GTK", exc_info=True)
+                self._abrir_en(clave)
+
+        bus.call(
+            bus.get_unique_name(),
+            ruta,
+            "org.freedesktop.Application",
+            "ActivateAction",
+            GLib.Variant("(sava{sv})", datos),
+            None,
+            Gio.DBusCallFlags.NONE,
+            5_000,
+            None,
+            respondio,
+        )
+
+    def _abrir_en(self, clave):
+        """Trae la ventana al frente, en ese proyecto (si todavía está)."""
+        self._ir_a_la_clave(clave)
+        self.win.deiconify()
+        self.win.present()
+
     def _senal(self, *_):
-        self.salir()
+        self.salir(apagando=True)
         return False
 
     def _capturar(self):

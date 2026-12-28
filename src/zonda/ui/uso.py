@@ -1,20 +1,45 @@
-"""Arriba a la derecha: cuánto llevas de tu plan de Claude (la sesión de 5 horas), con una barrita como la de /usage.
-Un clic muestra cada período (la sesión, la semana, la de Opus…) con cuándo se reinicia. Con varias cuentas, arriba
-se ve la del proyecto elegido y en el globo, todas. Se consulta cada 5 minutos, en un hilo (uso.py).
+"""Arriba a la derecha: cuánto llevas de tu plan (la sesión de 5 horas), con una barrita como la de /usage. Un clic
+muestra cada período (la sesión, la semana, la de Opus…) con cuándo se reinicia. Con varias cuentas, arriba se ve la
+del proyecto elegido y en el globo, todas.
 
-Si ninguna cuenta tiene un plan (usas una clave de API), en su lugar queda la cifra de «Hoy US$» (costo.py)."""
+El de Claude se le pregunta a Anthropic cada 5 minutos, en un hilo (uso.py). El de Codex se lee cada minuto de lo que
+Codex anota con cada respuesta (uso_codex.py): es el de tu último uso de Codex.
+
+Si ninguna cuenta de Claude tiene un plan (usas una clave de API), «Hoy US$» (costo.py) queda a la vista."""
 
 import math
 import threading
 import time
 
-from zonda import cuentas, uso
+from zonda import avisos_plan, cuentas, uso, uso_codex
+from zonda.agentes import AGENTES
 from zonda.colores import tono
 from zonda.config import OPCIONES
 from zonda.costo import habilitado
+from zonda.plataforma import ES_MAC
+from zonda.sistema import avisar
 from zonda.ui.gtk import GLib, Gtk
 
 ESPERA_MAXIMA = 1800  # si Anthropic pide calma (demasiados pedidos), se espera cada vez más, hasta media hora
+CORTOS = {"five_hour": "Sesión", "daily": "Hoy", "seven_day": "Semana", "monthly": "Mes", "annual": "Año"}
+
+
+def corto(clave):
+    """Lo que dice arriba, al lado de la barrita."""
+    return CORTOS.get(clave) or ("Semana" if clave.startswith("seven_day") else "Uso")
+
+
+def hace(momento):
+    """«hace un momento», «hace 12 min», «hace 3 h», «hace 2 días»."""
+    segundos = max(0.0, time.time() - momento.timestamp())
+    if segundos < 90:
+        return "hace un momento"
+    if segundos < 3600:
+        return f"hace {round(segundos / 60)} min"
+    if segundos < 86400:
+        return f"hace {round(segundos / 3600)} h"
+    dias = round(segundos / 86400)
+    return "hace 1 día" if dias == 1 else f"hace {dias} días"
 
 
 def color_de(usado):
@@ -73,8 +98,15 @@ class UsoDelPlan:
     def __init__(self, app):
         self.app = app
         self.datos = {}  # id de cuenta (None: la de siempre) → {"nombre", "plan", "ventanas", "error", "cuando"}
-        self.con_plan = []  # [(id, nombre, carpeta)] de las cuentas que tienen un plan
+        self.con_plan = []  # [(id, nombre, carpeta)] de las cuentas de Claude que tienen un plan
+        self.de_codex = []  # [(("codex", id), nombre, carpeta)] de las cuentas de Codex con conversaciones
+        self.con_codex = []  # las de esas que anotaron un plan
         self.cuenta = None  # la que se ve arriba: la del proyecto elegido
+        self.agente = "claude"  # el de ese proyecto
+        self.buscando = False  # mirando qué cuentas tienen un plan
+        self.otra_vez = False  # cambiaron las cuentas mientras se miraba
+        self.buscado = 0.0
+        self.reloj = 0
         self.leyendo = False
         self.ultima = 0.0
         self.espera = uso.CADA
@@ -103,34 +135,111 @@ class UsoDelPlan:
                 lista.append((c["id"], c["nombre"], c["dir"]))
         return lista
 
+    @staticmethod
+    def _cuentas_codex():
+        """La cuenta de siempre de Codex y las de cuentas.json, las que ya tienen conversaciones. La clave lleva
+        «codex» adelante: así no se confunde con una cuenta de Claude que se llame igual."""
+        lista = []
+        defecto = uso_codex.carpeta_por_defecto()
+        if defecto:
+            lista.append((("codex", None), "Codex", defecto))
+        for c in cuentas.de("codex"):
+            if all(str(carpeta) != c["dir"] for _i, _n, carpeta in lista):
+                lista.append((("codex", c["id"]), c["nombre"], c["dir"]))
+        return [(i, n, c) for i, n, c in lista if uso_codex.tiene_conversaciones(c)]
+
+    @property
+    def vistas(self):
+        """Las cuentas que se muestran: las de Claude con un plan y las de Codex que anotaron uno."""
+        return self.con_plan + self.con_codex
+
     def empezar(self):
-        """Ve qué cuentas tienen un plan (solo mira si hay login: es leer un archivo) y empieza a consultar."""
-        if habilitado():
-            self.con_plan = [(i, n, c) for i, n, c in self._cuentas() if uso.credenciales(c)]
-        self.app.costo.tapar(bool(self.con_plan))  # con un plan, «Hoy US$» sobra
-        if not self.con_plan:
+        """Ve qué cuentas tienen un plan y empieza. Hasta saberlo, «Hoy US$» no se muestra: así no aparece y se va."""
+        self.app.costo.tapar(True)
+        self._buscar_planes()
+
+    def _buscar_planes(self):
+        """En un hilo: en Mac el login está en el Llavero, y macOS puede preguntarte si lo dejas leer."""
+        if self.buscando:
+            self.otra_vez = True
             return
+        self.buscando = True
+        self.buscado = time.monotonic()
+
+        def trabajo():
+            con_plan = []
+            try:
+                if habilitado():
+                    con_plan = [(i, n, c) for i, n, c in self._cuentas() if uso.credenciales(c)]
+            finally:
+                GLib.idle_add(self._empezar_con, con_plan)
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _empezar_con(self, con_plan):
+        self.buscando = False
+        if self.otra_vez:  # lo que se encontró es de antes del cambio
+            self.otra_vez = False
+            self._buscar_planes()
+            return False
+        nuevas = [c for c in con_plan if c not in self.con_plan]
+        # Una que ya estaba y se quedó sin login sigue, con lo último que se supo: así ve el aviso de que venció
+        existen = self._cuentas()
+        self.con_plan = [c for c in existen if c in con_plan or c in self.con_plan]
+        self.de_codex = self._cuentas_codex()
+        self.app.costo.tapar(bool(self.con_plan))  # con un plan de Claude, «Hoy US$» (que es de Claude) sobra
         self._poner_arriba()
-        self.consultar()
-        GLib.timeout_add_seconds(60, self._cada_minuto)
+        self.consultar(solo_codex=not nuevas)
+        if not self.reloj:  # también sin ningún plan: puedes entrar a tu cuenta con Zonda abierta
+            self.reloj = GLib.timeout_add_seconds(60, self._cada_minuto)
+        return False
+
+    def cuentas_cambiadas(self):
+        """Agregaste, quitaste o cambiaste una cuenta en Ajustes. La que ya no está se deja de consultar en el momento."""
+        self.con_plan = [c for c in self.con_plan if c in self._cuentas()]
+        self.de_codex = self._cuentas_codex()
+        self._olvidar_quitadas()
+        self.app.costo.tapar(bool(self.con_plan))
+        if p := self.app.seleccionado():
+            self.mostrar_cuenta(p.cuenta, p.agente)
+        self._buscar_planes()
+
+    def _olvidar_quitadas(self):
+        estan = {i for i, _n, _c in self.con_plan + self.de_codex}
+        self.datos = {i: d for i, d in self.datos.items() if i in estan}
+        self.con_codex = [c for c in self.de_codex if c[0] in self.datos]
 
     def _cada_minuto(self):
+        self.de_codex = self._cuentas_codex()  # quizá usaste Codex por primera vez
+        # En Mac no se vuelve a mirar solo: si le dijiste que no al Llavero, preguntaría cada 5 minutos
+        if not ES_MAC and time.monotonic() - self.buscado >= uso.CADA:
+            self._buscar_planes()
         if time.monotonic() - self.ultima >= self.espera:
             self.consultar()
+        elif self.de_codex:
+            self.consultar(solo_codex=True)  # es leer archivos: cada minuto
         else:
             self._poner_arriba()  # el «faltan…» y la rayita avanzan solos
         return True
 
-    def consultar(self):
-        if self.leyendo or not self.con_plan or not OPCIONES["costo_hoy"]:
+    def consultar(self, solo_codex=False):
+        claude = [] if solo_codex else list(self.con_plan)
+        codex = list(self.de_codex)
+        if self.leyendo or not (claude or codex) or not OPCIONES["costo_hoy"]:
             return
         self.leyendo = True
-        self.ultima = time.monotonic()
-        cuentas_ahora = list(self.con_plan)
+        if claude:
+            self.ultima = time.monotonic()
 
         def trabajo():
-            resultados = {}
-            for ident, nombre, carpeta in cuentas_ahora:
+            resultados, de_codex = {}, {}
+            for clave, nombre, carpeta in codex:
+                try:
+                    de_codex[clave] = (nombre, uso_codex.leer(carpeta))
+                except Exception:  # un archivo raro no tiene que dejar la barrita trabada en «leyendo»
+                    uso.log.exception("no se pudo leer el uso del plan de Codex")
+                    de_codex[clave] = (nombre, None)
+            for ident, nombre, carpeta in claude:
                 try:
                     resultados[ident] = (nombre, uso.leer(carpeta), None)
                 except uso.SinDato as e:
@@ -138,12 +247,17 @@ class UsoDelPlan:
                 except Exception:  # un error raro no tiene que dejar la barrita trabada en «leyendo»
                     uso.log.exception("no se pudo leer el uso del plan")
                     resultados[ident] = (nombre, None, "red")
-            GLib.idle_add(self._recibir, resultados)
+            GLib.idle_add(self._recibir, resultados, de_codex)
 
         threading.Thread(target=trabajo, daemon=True).start()
 
-    def _recibir(self, resultados):
+    def _recibir(self, resultados, de_codex=None):
         self.leyendo = False
+        for clave, (nombre, leido) in (de_codex or {}).items():
+            if leido:
+                self.datos[clave] = {"nombre": nombre, **leido, "agente": "codex", "error": None, "cuando": time.time()}
+            else:  # no hay plan (o ya no): no se muestra
+                self.datos.pop(clave, None)
         limite = False
         for ident, (nombre, leido, error) in resultados.items():
             anterior = self.datos.get(ident, {})
@@ -153,11 +267,44 @@ class UsoDelPlan:
                 # Sin dato nuevo queda el de antes (si había), con el motivo para contarlo en el globo
                 self.datos[ident] = {**anterior, "nombre": nombre, "error": error}
                 limite = limite or error == "limite"
-        self.espera = min(ESPERA_MAXIMA, self.espera * 2) if limite else uso.CADA
+        self._olvidar_quitadas()  # una que quitaste mientras se consultaba
+        if resultados:
+            self.espera = min(ESPERA_MAXIMA, self.espera * 2) if limite else uso.CADA
         self._poner_arriba()
+        self._avisar_si_queda_poco()
         if self.boton.get_active():
             self._armar_detalle()
+        if any(i not in self.datos for i, _n, _c in self.con_plan):  # una que agregaste mientras se consultaba
+            self.consultar()
         return False
+
+    def _avisar_si_queda_poco(self):
+        """Un aviso del escritorio al pasar el 80 % y el 95 % de cada período (avisos_plan.py), de cualquier cuenta."""
+        if not OPCIONES["avisar_plan"]:
+            return
+        ahora = time.time()
+        avisado = avisos_plan.cargar(ahora)
+        algo = False
+        for ident, nombre, _carpeta in self.vistas:
+            datos = self.datos.get(ident, {})
+            nuevas = avisos_plan.por_avisar(ident, self._ventanas(datos), avisado, ahora)
+            if not nuevas:
+                continue
+            algo = True
+            lineas = [
+                f"{v['titulo']}: {uso.porcentaje(v['usado'])} usado."
+                + (f" {uso.reinicio(v['reinicio'])}." if v["reinicio"] else "")
+                for v in nuevas
+            ]
+            avisar(self._nombre_del_plan(nombre, datos), "\n".join(lineas), grupo=f"plan:{ident}")
+        if algo:
+            avisos_plan.guardar(avisado)
+
+    def _nombre_del_plan(self, nombre, datos):
+        """Con una sola cuenta, «Tu plan de Claude»; con varias, el nombre de la cuenta."""
+        if len(self.vistas) > 1:
+            return nombre
+        return "Tu plan en Codex" if datos.get("agente") == "codex" else "Tu plan de Claude"
 
     def _al_abrir(self):
         self._armar_detalle()
@@ -171,26 +318,32 @@ class UsoDelPlan:
             self.consultar()
 
     # --- lo que se ve ---
-    def mostrar_cuenta(self, cuenta):
-        """La del proyecto elegido (None: la de siempre). Si esa no tiene plan, se ve la primera que tenga."""
-        self.cuenta = cuenta
+    def mostrar_cuenta(self, cuenta, agente="claude"):
+        """La del proyecto elegido: su agente y su cuenta (None: la de siempre). Si esa no tiene plan, se ve la primera
+        que tenga."""
+        self.agente = agente
+        self.cuenta = ("codex", cuenta) if agente == "codex" else cuenta if agente == "claude" else None
         self._poner_arriba()
 
     def _de_arriba(self):
         if self.cuenta in self.datos:
             return self.datos[self.cuenta]
-        return next((self.datos[i] for i, _n, _c in self.con_plan if i in self.datos), None)
+        return next((self.datos[i] for i, _n, _c in self.vistas if i in self.datos), None)
 
     def _poner_arriba(self):
-        if not self.con_plan or not OPCIONES["costo_hoy"]:
+        if not self.vistas or not OPCIONES["costo_hoy"]:
             self.boton.hide()
             return
         datos = self._de_arriba() or {}
         ventana = next(iter(self._ventanas(datos)), None)
+        ajeno = datos.get("agente", "claude") != self.agente  # el proyecto elegido usa otro agente, que no tiene plan
         if ventana:
             self.medidor.poner(ventana["usado"], ventana["pasado"])
             self.etiqueta.set_text(uso.porcentaje(ventana["usado"]))
-            self.titulo.set_text("Sesión" if ventana["clave"] == "five_hour" else "Semana")
+            titulo = corto(ventana["clave"])
+            if (self.con_plan and self.con_codex) or ajeno:  # con los dos agentes, de cuál es
+                titulo = f"{AGENTES[datos.get('agente', 'claude')]['glifo']} {titulo}"
+            self.titulo.set_text(titulo)
             partes = [f"{ventana['titulo']}: {uso.porcentaje(ventana['usado'])} usado."]
             if ventana["reinicio"]:
                 partes.append(uso.reinicio(ventana["reinicio"]) + ".")
@@ -199,7 +352,7 @@ class UsoDelPlan:
             self.etiqueta.set_text("—")
             partes = ["Todavía no se sabe cuánto llevas de tu plan."]
         nombre = datos.get("nombre")
-        if len(self.con_plan) > 1 and nombre:
+        if (len(self.vistas) > 1 or ajeno) and nombre:
             partes.insert(0, f"{nombre}:")
         partes.append("Clic: el detalle.")
         self.boton.set_tooltip_text(" ".join(partes))
@@ -213,9 +366,10 @@ class UsoDelPlan:
         for v in datos.get("ventanas") or []:
             v = dict(v)
             if v["reinicio"]:
-                duracion = next(d for c, _t, d in uso.VENTANAS if c == v["clave"])
+                duracion = v.get("duracion") or next((d for c, _t, d in uso.VENTANAS if c == v["clave"]), None)
                 faltan = v["reinicio"].timestamp() - time.time()
-                v["pasado"] = min(1.0, max(0.0, 1 - faltan / duracion))
+                if duracion:
+                    v["pasado"] = min(1.0, max(0.0, 1 - faltan / duracion))
                 if faltan <= 0:  # ya se reinició: lo usado vuelve a cero hasta la próxima consulta
                     v.update(usado=0.0, reinicio=None, pasado=None)
             salida.append(v)
@@ -224,14 +378,17 @@ class UsoDelPlan:
     def _armar_detalle(self):
         for hijo in self.detalle.get_children():
             hijo.destroy()
-        varias = len(self.con_plan) > 1
-        for ident, nombre, _carpeta in self.con_plan:
+        for ident, nombre, _carpeta in self.vistas:
             datos = self.datos.get(ident, {"nombre": nombre})
+            codex = datos.get("agente") == "codex"
             titulo = Gtk.Label(xalign=0)
             plan = f" · {datos['plan']}" if datos.get("plan") else ""
-            cabeza = nombre if varias else "Tu plan de Claude"
+            cabeza = self._nombre_del_plan(nombre, datos)
             titulo.set_markup(f"<big><b>{GLib.markup_escape_text(cabeza)}</b></big>{GLib.markup_escape_text(plan)}")
             self.detalle.pack_start(titulo, False, False, 4)
+            if codex and datos.get("del"):
+                cuando = _tenue(Gtk.Label(label=f"De tu último uso de Codex, {hace(datos['del'])}", xalign=0))
+                self.detalle.pack_start(cuando, False, False, 0)
             for v in self._ventanas(datos):
                 self.detalle.pack_start(self._fila(v), False, False, 4)
             aviso = self._aviso(datos)
@@ -239,10 +396,18 @@ class UsoDelPlan:
                 linea = Gtk.Label(label=aviso, xalign=0, wrap=True, max_width_chars=48)
                 linea.get_style_context().add_class("estado-atencion")
                 self.detalle.pack_start(linea, False, False, 0)
+        partes = ["La rayita marca cuánto pasó de cada período: si la barra va detrás, te sobra."]
+        los_dos = bool(self.con_plan and self.con_codex)  # con uno solo, no hace falta decir de cuál
+        if self.con_plan:
+            de = "El de Claude es" if los_dos else "Es"
+            partes.append(f"{de} lo mismo que muestra /usage en Claude Code; se consulta cada 5 minutos.")
+        if self.con_codex:
+            de = "El de Codex es" if los_dos else "Es"
+            partes.append(f"{de} lo que muestra /status en Codex: Codex lo anota con cada respuesta.")
+        partes.append("Se oculta en ☰ → Ajustes → Agentes.")
         nota = _tenue(
             Gtk.Label(
-                label="La rayita marca cuánto pasó de cada período: si la barra va detrás, te sobra. Es lo mismo que "
-                "muestra /usage en Claude Code; se consulta cada 5 minutos. Se oculta en ☰ → Ajustes → Agentes.",
+                label=" ".join(partes),
                 xalign=0,
                 wrap=True,
                 max_width_chars=48,

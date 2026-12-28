@@ -1,19 +1,21 @@
 """Lo que cambia entre Linux y Mac: ver los procesos de una terminal, los avisos del escritorio, abrir al iniciar
-sesión, la fuente de la terminal y cómo se escriben los atajos.
+sesión, la fuente de la terminal, los botones de las ventanas y cómo se escriben los atajos.
 
 En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
 - la carpeta de un proceso sale de libproc (lo mismo que usa psutil) y, si falla, de lsof;
-- su comando y los procesos de una terminal, de ps;
+- su comando y sus variables, de sysctl (lo que lee ps, sin abrir otro programa); los procesos de una terminal, de ps;
 - los avisos, de osascript; el ícono que se mueve en el Dock, de AppKit; y abrir al iniciar sesión, de un LaunchAgent;
 - los atajos van con Cmd y casi siempre sin Shift, como en iTerm (las terminales siguen recibiendo Ctrl+C y compañía).
 """
 
 import contextlib
 import ctypes
+import getpass
 import logging
 import os
 import plistlib
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +27,9 @@ ES_MAC = sys.platform == "darwin"
 # ~/.zprofile, que solo se lee así; sin eso no estarían ni git de Homebrew ni los agentes instalados con npm.
 BANDERA_SHELL = "-ilc" if ES_MAC else "-ic"  # para correr un comando con tu entorno
 SHELL_ABIERTA = ["-l"] if ES_MAC else []  # para dejar una terminal abierta
+# De qué lado van los botones de las ventanas (antes de los dos puntos, a la izquierda) y en qué orden. En Linux, None:
+# lo decide el escritorio de cada uno.
+BOTONES_VENTANA = "close,minimize,maximize:" if ES_MAC else None
 
 
 # --- procesos ---
@@ -73,19 +78,70 @@ def _carpeta_lsof(pid):
 
 
 def comando_de(pid):
-    """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac salen de ps, partidos por
-    espacios: alcanza para reconocer un programa por su nombre."""
+    """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac, los de otro usuario salen de ps,
+    partidos por espacios: alcanza para reconocer un programa por su nombre."""
     if not ES_MAC:
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as f:
                 return [a.decode("utf-8", "replace") for a in f.read().split(b"\0") if a]
         except OSError:
             return []
+    if datos := _procargs(pid):
+        return datos[0]
     try:
         r = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(int(pid))], capture_output=True, text=True, timeout=3)
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return []
     return r.stdout.split()
+
+
+def entorno_de(pid):
+    """Las variables con las que arrancó un proceso, o None si no se pueden ver."""
+    if ES_MAC:
+        datos = _procargs(pid)
+        variables = datos[1] if datos else []  # de los programas del sistema, macOS da los argumentos sin las variables
+    else:
+        try:
+            with open(f"/proc/{pid}/environ", "rb") as f:
+                variables = [v.decode("utf-8", "replace") for v in f.read().split(b"\0") if v]
+        except OSError:
+            return None
+    pares = [v.partition("=") for v in variables]
+    return {nombre: valor for nombre, _, valor in pares} or None
+
+
+_KERN_PROCARGS2 = (1, 49)  # CTL_KERN, KERN_PROCARGS2
+
+
+def _procargs(pid):
+    """(argumentos, variables) de un proceso en Mac, o None si ya terminó o es de otro usuario. Se mira cada pocos segundos
+    en cada terminal: con un ps por cada una, la ventana se trababa.
+
+    El sistema da la cantidad de argumentos, la ruta del programa, ceros de relleno y después los argumentos y las variables,
+    cada uno terminado en cero."""
+    try:
+        sysctl = ctypes.CDLL(None).sysctl
+        nombre = (ctypes.c_int * 3)(*_KERN_PROCARGS2, int(pid))
+        tam = ctypes.c_size_t(0)
+        if sysctl(nombre, 3, None, ctypes.byref(tam), None, ctypes.c_size_t(0)) != 0:
+            return None
+        tam.value += 4096
+        buf = ctypes.create_string_buffer(tam.value)
+        if sysctl(nombre, 3, buf, ctypes.byref(tam), None, ctypes.c_size_t(0)) != 0:
+            return None
+    except (OSError, AttributeError, ValueError):
+        return None
+    return leer_procargs(buf.raw[: tam.value])
+
+
+def leer_procargs(crudo):
+    """(argumentos, variables) de lo que da KERN_PROCARGS2, o None si no tiene esa forma."""
+    if len(crudo) < 4:
+        return None
+    cuantos = struct.unpack("i", crudo[:4])[0]
+    partes = crudo[4:].partition(b"\0")[2].lstrip(b"\0").split(b"\0")
+    textos = [[x.decode("utf-8", "replace") for x in grupo if x] for grupo in (partes[:cuantos], partes[cuantos:])]
+    return tuple(textos) if textos[0] else None
 
 
 def procesos_de_sesion(sid):
@@ -126,6 +182,25 @@ def todos_los_procesos():
     return lista
 
 
+# --- el Llavero ---
+def clave_del_llavero(servicio):
+    """Lo guardado con ese nombre y tu usuario en el Llavero de Mac, o None (en Linux, siempre). macOS puede preguntarte si
+    la dejas leer, y espera a que contestes: llamarla fuera del hilo de GTK."""
+    if not ES_MAC:
+        return None
+    try:
+        r = subprocess.run(
+            ["/usr/bin/security", "find-generic-password", "-a", getpass.getuser(), "-s", servicio, "-w"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
 # --- avisos del escritorio ---
 def comando_aviso(titulo, texto):
     """El comando que muestra un aviso en Mac (en Linux los manda Zonda por D-Bus: zonda/sistema.py). Los textos van
@@ -148,23 +223,37 @@ _NS_CRITICO = 0  # NSCriticalRequest: el ícono salta hasta que vuelves a la app
 _pedido_dock = None
 
 
+def _appkit():
+    """(mandar, clase, app): cómo hablarle a AppKit por el runtime de Objective-C, que ya está cargado, cómo encontrar una
+    de sus clases, y la app de este proceso."""
+    objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+    clase, selector = objc.objc_getClass, objc.sel_registerName
+    clase.restype = selector.restype = ctypes.c_void_p
+    clase.argtypes = selector.argtypes = [ctypes.c_char_p]
+
+    def mandar(a, mensaje, devuelve, *argumentos):
+        enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
+        enviar.restype = devuelve
+        enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
+        return enviar(a, selector(mensaje), *argumentos)
+
+    return mandar, clase, mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+
+
+def traer_al_frente():
+    """En Mac, Zonda delante de las demás apps. GTK solo ordena sus propias ventanas."""
+    try:
+        mandar, _clase, app = _appkit()
+        mandar(app, b"activateIgnoringOtherApps:", None, 1)
+    except (OSError, AttributeError):
+        log.warning("no pude traer Zonda al frente", exc_info=True)
+
+
 def mover_icono_dock(pide):
-    """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar). Se le pide a AppKit por
-    el runtime de Objective-C, que ya está cargado: GTK no tiene cómo."""
+    """En Mac, que el ícono de Zonda salte en el Dock hasta que vuelvas (o que deje de saltar): GTK no tiene cómo."""
     global _pedido_dock
     try:
-        objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
-        clase, selector = objc.objc_getClass, objc.sel_registerName
-        clase.restype = selector.restype = ctypes.c_void_p
-        clase.argtypes = selector.argtypes = [ctypes.c_char_p]
-
-        def mandar(a, mensaje, devuelve, *argumentos):
-            enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
-            enviar.restype = devuelve
-            enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
-            return enviar(a, selector(mensaje), *argumentos)
-
-        app = mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
+        mandar, _clase, app = _appkit()
         if _pedido_dock is not None:
             mandar(app, b"cancelUserAttentionRequest:", None, _pedido_dock)
             _pedido_dock = None
@@ -172,6 +261,29 @@ def mover_icono_dock(pide):
             _pedido_dock = mandar(app, b"requestUserAttention:", ctypes.c_long, _NS_CRITICO)
     except (OSError, AttributeError):
         log.warning("no pude mover el ícono en el Dock", exc_info=True)
+
+
+def poner_icono_dock(png):
+    """En Mac, el ícono de Zonda en el Dock mientras está abierta: el de esos bytes PNG, o el de la app (None). GTK no lo
+    cambia con el de la ventana. La app instalada no se toca: al cerrar Zonda, el Dock vuelve solo al de siempre."""
+    try:
+        mandar, clase, app = _appkit()
+        if png is None:
+            mandar(app, b"setApplicationIconImage:", None, 0)
+            return
+        memoria = ctypes.create_string_buffer(png, len(png))
+        datos = mandar(clase(b"NSData"), b"alloc", ctypes.c_void_p)
+        datos = mandar(datos, b"initWithBytes:length:", ctypes.c_void_p, ctypes.addressof(memoria), len(png))  # los copia
+        imagen = mandar(clase(b"NSImage"), b"alloc", ctypes.c_void_p)
+        imagen = mandar(imagen, b"initWithData:", ctypes.c_void_p, datos)  # None si no es una imagen
+        mandar(datos, b"release", None)
+        if imagen is None:
+            log.warning("macOS no pudo leer el ícono para el Dock")
+            return
+        mandar(app, b"setApplicationIconImage:", None, imagen)
+        mandar(imagen, b"release", None)
+    except (OSError, AttributeError):
+        log.warning("no pude cambiar el ícono en el Dock", exc_info=True)
 
 
 # --- abrir al iniciar sesión ---
@@ -203,6 +315,7 @@ ATAJOS_MAC = {
     "Ctrl+Shift+O": "⇧⌘D",
     "Ctrl+Shift+X": "⇧⌘Enter",
     "Ctrl+Shift+W": "⌘W",
+    "Ctrl+Shift+R": "⇧⌘T",  # como en los navegadores
     "Ctrl+Shift+F": "⌘F",
     "Ctrl+Shift+C": "⌘C",
     "Ctrl+Shift+V": "⌘V",
@@ -232,6 +345,7 @@ _TEXTOS_MAC = ATAJOS_MAC | {
     "Alt+←": "⌘[",
     "Alt+→": "⌘]",
     "Ctrl+clic": "⌘ + clic",
+    "Alt+Enter": "⌥Enter",
 }
 _RE_TEXTOS = re.compile("|".join(re.escape(t) + r"(?!\w)" for t in sorted(_TEXTOS_MAC, key=len, reverse=True)))
 

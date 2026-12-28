@@ -18,6 +18,13 @@ class _Escritorio:
     def __init__(self):
         self.avisos = []
         self.proximo = 41
+        self.escuchan = {}
+
+    def signal_subscribe(self, _servicio, _interfaz, senal, _ruta, _arg, _flags, llego):
+        self.escuchan[senal] = llego
+
+    def emitir(self, senal, id_aviso, dato):
+        self.escuchan[senal](self, ":1.9", "/", "org.freedesktop.Notifications", senal, GLib.Variant("(us)", (id_aviso, dato)))
 
     def call(self, servicio, ruta, interfaz, metodo, parametros, tipo, flags, tiempo, cancelar, al_terminar, dato):
         assert (servicio, metodo) == ("org.freedesktop.Notifications", "Notify")
@@ -45,9 +52,41 @@ def conexion_nueva(monkeypatch):
 def escritorio(monkeypatch):
     monkeypatch.delenv("ZONDA_DIR", raising=False)
     monkeypatch.setattr(sistema, "_ULTIMO_AVISO", {})
+    monkeypatch.setattr(sistema, "_PROYECTO_DEL_AVISO", {})
+    monkeypatch.setattr(sistema, "_AL_TOCAR", {"ir": None})
     falso = _Escritorio()
     monkeypatch.setattr(Gio, "bus_get_sync", lambda *_: falso)
     return falso.avisos
+
+
+def test_tocar_un_aviso_lleva_a_su_proyecto(escritorio):
+    ido = []
+    sistema.escuchar_avisos(lambda proyecto, ficha: ido.append((proyecto, ficha)))
+    bus = sistema._bus_de_sesion()
+    sistema.avisar("tienda", "Claude terminó", grupo="tienda", proyecto="tienda")
+    sistema.avisar("blog", "Codex terminó", grupo="blog", proyecto="blog")
+    sistema.avisar("Recordatorio", "Llamar a Marta")
+    assert [a[5] for a in escritorio] == [["default", "Abrir"], ["default", "Abrir"], []]
+    bus.emitir("ActivationToken", 42, "ficha-1")
+    bus.emitir("ActionInvoked", 42, "default")
+    bus.emitir("ActionInvoked", 41, "default")  # un escritorio que no da fichas
+    assert ido == [("blog", "ficha-1"), ("tienda", None)]
+
+
+def test_los_avisos_de_otras_apps_no_cuentan(escritorio):
+    ido = []
+    sistema.escuchar_avisos(lambda *a: ido.append(a))
+    sistema.avisar("Recordatorio", "Llamar a Marta")  # el 41, que no es de un proyecto
+    bus = sistema._bus_de_sesion()
+    for id_aviso in (41, 7):
+        bus.emitir("ActivationToken", id_aviso, "ficha")
+        bus.emitir("ActionInvoked", id_aviso, "default")
+    assert ido == []
+
+
+def test_si_nadie_escucha_el_aviso_sale_como_siempre(escritorio):
+    sistema.avisar("tienda", "Claude terminó", grupo="tienda", proyecto="tienda")
+    assert escritorio[0][5] == []
 
 
 def test_la_conexion_queda_abierta(escritorio, monkeypatch):

@@ -9,8 +9,8 @@ import time
 
 import pytest
 
+from zonda import avisos_mac, sistema
 from zonda import plataforma as p
-from zonda import sistema
 from zonda.sistema import valor_exec
 
 
@@ -61,10 +61,14 @@ def test_el_recordatorio_en_mac_suena_y_avisa(monkeypatch):
     monkeypatch.delenv("ZONDA_DIR", raising=False)
     monkeypatch.setattr(sistema, "ES_MAC", True)
     monkeypatch.setattr(sistema, "tocar", lambda sonido: hecho.append(sonido))
-    monkeypatch.setattr(sistema.subprocess, "Popen", lambda argv, **_: hecho.append(argv[-2:]))
+    monkeypatch.setattr(avisos_mac, "mandar", lambda titulo, texto, grupo, proyecto: hecho.append([titulo, texto, proyecto]))
     sistema.avisar("Recordatorio", "Llamar a Marta", sonido=sistema.SONIDO_RECORDATORIO)
-    sistema.avisar("tienda", "Claude terminó")
-    assert hecho == [sistema.SONIDO_RECORDATORIO, ["Recordatorio", "Llamar a Marta"], ["tienda", "Claude terminó"]]
+    sistema.avisar("tienda", "Claude terminó", grupo="tienda", proyecto="tienda")
+    assert hecho == [
+        sistema.SONIDO_RECORDATORIO,
+        ["Recordatorio", "Llamar a Marta", None],
+        ["tienda", "Claude terminó", "tienda"],
+    ]
 
 
 def test_en_mac_el_icono_salta_en_el_dock(monkeypatch):
@@ -122,3 +126,52 @@ def test_procesos_de_verdad(tmp_path):
     finally:
         hijo.kill()
         hijo.wait()
+
+
+def test_los_argumentos_y_las_variables_de_un_proceso_de_verdad():
+    codigo = "import time; time.sleep(5)"
+    hijo = subprocess.Popen([sys.executable, "-c", codigo], env=os.environ | {"CLAUDE_CONFIG_DIR": "/casa/mi cuenta"})
+    try:
+        time.sleep(0.5)
+        assert p.comando_de(hijo.pid)[1:] == ["-c", codigo]  # enteros, aunque tengan espacios
+        assert p.entorno_de(hijo.pid)["CLAUDE_CONFIG_DIR"] == "/casa/mi cuenta"
+    finally:
+        hijo.kill()
+        hijo.wait()
+    assert p.comando_de(hijo.pid) == [] and p.entorno_de(hijo.pid) is None
+
+
+@pytest.mark.skipif(not p.ES_MAC, reason="solo en Mac")
+def test_en_mac_no_se_abre_un_ps_por_cada_terminal(monkeypatch):
+    monkeypatch.setattr(p.subprocess, "run", lambda *_, **__: pytest.fail("abrió otro programa"))
+    assert p.comando_de(os.getpid()) and p.entorno_de(os.getpid())
+
+
+def test_leer_lo_que_da_mac_de_un_proceso():
+    def crudo(cuantos, *partes):
+        return cuantos.to_bytes(4, sys.byteorder) + b"/bin/claude\0\0\0\0" + b"".join(x + b"\0" for x in partes)
+
+    assert p.leer_procargs(crudo(2, b"claude", b"arregla el test", b"A=1", b"B=x=y")) == (
+        ["claude", "arregla el test"],
+        ["A=1", "B=x=y"],
+    )
+    # Un programa que se cambia el nombre deja en cero lo que sobra de sus argumentos
+    assert p.leer_procargs(crudo(3, b"gemini", b"", b"", b"", b"A=1")) == (["gemini"], ["A=1"])
+    assert p.leer_procargs(b"") is None and p.leer_procargs(crudo(0)) is None
+
+
+def test_el_llavero_solo_en_mac(monkeypatch):
+    pedidos = []
+
+    def security(argv, **_):
+        pedidos.append(argv)
+        esta = argv[argv.index("-a") + 1] == "ana" and argv[argv.index("-s") + 1] == "esta"  # por usuario y por nombre
+        return subprocess.CompletedProcess(argv, 0 if esta else 44, "secreto\n" if esta else "", "")
+
+    monkeypatch.setattr(p.subprocess, "run", security)
+    monkeypatch.setattr(p.getpass, "getuser", lambda: "ana")
+    monkeypatch.setattr(p, "ES_MAC", False)
+    assert p.clave_del_llavero("esta") is None and pedidos == []
+    monkeypatch.setattr(p, "ES_MAC", True)
+    assert p.clave_del_llavero("esta") == "secreto"
+    assert p.clave_del_llavero("no esta") is None

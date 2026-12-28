@@ -56,11 +56,13 @@ Si prefieres los proyectos en una tira arriba, como pestañas, mira [Los proyect
 
 **La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
-**Cuánto llevas de tu plan de Claude.** Si usas Claude Code con un plan (Pro, Max…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Con varias cuentas de Claude, arriba se ve la del proyecto elegido y en el detalle, todas.
+**Cuánto llevas de tu plan.** Si usas Claude Code con un plan (Pro, Max…) o Codex con uno de ChatGPT (Plus, Pro…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code o `/status` en Codex. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Arriba se ve la del agente y la cuenta del proyecto elegido; en el detalle, todas. Al llegar al 80 % y al 95 % de un período te llega un aviso del escritorio, una vez por período.
 
 ![El uso del plan de Claude, con cada período](img/uso-plan.png)
 
-Zonda se lo pregunta a Anthropic cada 5 minutos con el login que Claude Code guarda para cada cuenta, como hace `/usage`. Ese login solo viaja a Anthropic: Zonda no lo guarda ni lo anota en ningún lado. Si venció, Zonda no lo renueva: espera a que lo haga Claude Code la próxima vez que lo uses.
+El de Claude, Zonda se lo pregunta a Anthropic cada 5 minutos con el login que Claude Code guarda para cada cuenta, como hace `/usage`. Ese login solo viaja a Anthropic: Zonda no lo guarda ni lo anota en ningún lado. Si venció, Zonda no lo renueva: espera a que lo haga Claude Code la próxima vez que lo uses.
+
+El de Codex no se le pregunta a nadie: Codex lo anota en tu carpeta con cada respuesta, y Zonda lee lo último. Por eso es el de tu último uso de Codex (el detalle dice de hace cuánto); lo que sí se sabe es cuándo se reinicia cada período, y al pasar esa hora vuelve a cero.
 
 **Si usas una clave de API** (sin plan), en su lugar aparece **Hoy US$ …**: lo que sumarían hoy tus conversaciones (las de Zonda y las de afuera) a precio de la API, con el detalle por modelo. Sale de lo que Claude Code guarda en tu PC, sin consultar nada en internet. Las dos cosas se ocultan en ☰ → **Ajustes** → Agentes.
 
@@ -104,6 +106,7 @@ Cada proyecto tiene sus paneles: terminales, agentes o comandos. Los divides al 
 - <kbd>Ctrl+Shift+X</kbd> maximiza el panel (los demás siguen corriendo) y lo vuelve a su lugar.
 - <kbd>Ctrl+Shift+F</kbd> (o la lupa del panel) busca en lo que mostró la terminal. <kbd>Enter</kbd> va al anterior y <kbd>Shift+Enter</kbd> al siguiente.
 - <kbd>Ctrl+Shift+W</kbd> cierra el panel. Si hay un agente trabajando, te pregunta antes.
+- <kbd>Ctrl+Shift+R</kbd> reabre el último panel que cerraste, en su lugar: una terminal, en su carpeta y con lo que mostraba; un agente, con su conversación; un comando vuelve a correr. De nuevo, el anterior. Se acuerda de los últimos 10 hasta que cierras Zonda.
 - El menú ⋮ de cada panel tiene todo esto, más **Agente al lado** y **Agente abajo**.
 - **Clic derecho** en la terminal: copiar, pegar, tus [comandos personalizados](#comandos-personalizados), buscar, dividir y cerrar.
 
@@ -142,8 +145,9 @@ Zonda trabaja con tres agentes de código:
 - **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Ajustes** → Agentes.
 - **Varias cuentas:** si tienes más de una de un agente, cada proyecto puede usar la suya (ver abajo).
 - **Si no está instalado,** Zonda te dice cómo instalarlo.
-- **Al reabrir,** cada panel de agente retoma su conversación donde quedó.
+- **Al reabrir,** cada panel de agente retoma su conversación donde quedó. También si lo abriste a mano, escribiendo `claude` en una terminal: vuelve con el modelo y los límites con que lo abriste (como `--permission-mode plan`), y cuando sales de él es una terminal otra vez.
 - **Lo que hace cada agente:** Zonda lo sabe (trabajando, terminó, te pide permiso) y te lo muestra en la lista y en el panel.
+- <kbd>Shift+Enter</kbd> baja de línea sin enviar el mensaje.
 - **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; Gemini no informa su contexto.
 
 ### Varias cuentas
@@ -191,7 +195,9 @@ Dice el nombre del agente que usa el proyecto: «Codex te espera», «Gemini tra
 
 ![Un agente que pide permiso](img/aviso-panel.png)
 
-**En el escritorio.** Si el proyecto no está a la vista, Zonda además te manda una notificación del sistema: «Claude terminó y te espera» o «Claude necesita tu permiso». Así te enteras aunque estés en otra ventana.
+**En el escritorio.** Si el proyecto no está a la vista, Zonda además te manda una notificación del sistema: «Claude terminó y te espera» o «Claude necesita tu permiso». Así te enteras aunque estés en otra ventana. Al tocarla, Zonda viene al frente en ese proyecto, aunque esté en otra sesión.
+
+**En Mac**, los avisos del escritorio salen con el ícono de Zonda y, al tocar uno, vas al proyecto que te avisó. La primera vez, una barra arriba de la ventana te ofrece darles permiso; después se cambia en ☰ → **Ajustes** → General. Mientras no contestes llegan igual, pero con el ícono del Editor de Scripts y sin llevarte al proyecto. Si eliges «No permitir», no llega ninguno.
 
 > [!info] Varios agentes a la vez
 > Pide algo en un proyecto, pasa a otro y sigue trabajando. Los avisos te dicen a cuál volver.
@@ -331,6 +337,7 @@ Abajo de cada nota están las que la enlazan.
 - <kbd>Ctrl+N</kbd> crea una nota.
 - <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd> van atrás y adelante.
 - Al editar, escribe `[[` para enlazar otra nota.
+- Al editar, <kbd>Ctrl+clic</kbd> en un enlace lo abre, o <kbd>Alt+Enter</kbd> con el cursor encima.
 
 **Renombrar o mover una nota** (menú ⋮) arregla los enlaces que apuntan a ella.
 
@@ -414,7 +421,7 @@ Todo lo que se configura está en ☰ → **Ajustes** (o <kbd>Ctrl+,</kbd>). Los
 ![Ajustes](img/ajustes.png)
 
 - **Apariencia.** El tema, con una foto de cada uno, y si lo quieres oscuro o claro. La forma de la lista de proyectos: a la izquierda, o arriba con la barra de íconos (ver [Los proyectos arriba](#los-proyectos-arriba)). **Ordenar de la A a la Z** los ordena una vez; después los sigues moviendo a mano.
-- **Agentes.** El agente por defecto, con cuáles tienes instalados (y cómo instalar los que no). Tus [cuentas](#varias-cuentas). Y **Mostrar arriba el uso de tu plan de Claude**: la barrita de la sesión, o «Hoy US$ …» si usas una clave de API (ver [La ventana](#la-ventana)).
+- **Agentes.** El agente por defecto, con cuáles tienes instalados (y cómo instalar los que no). Tus [cuentas](#varias-cuentas). Y **Mostrar arriba el uso de tu plan**: la barrita de la sesión de Claude o de Codex, o «Hoy US$ …» si usas Claude con una clave de API (ver [La ventana](#la-ventana)). Debajo, **Avisar cuando queda poco de tu plan**.
 - **Terminales.**
     - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágalo: también se borra lo que ya estaba guardado.
     - **Volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si lo apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
@@ -437,6 +444,7 @@ También están en ☰ → **Atajos de teclado** (<kbd>Ctrl+?</kbd>), que abre A
 | <kbd>Ctrl+Shift+O</kbd> | Terminal abajo |
 | <kbd>Ctrl+Shift+T</kbd> | Nueva terminal |
 | <kbd>Ctrl+Shift+W</kbd> | Cerrar el panel |
+| <kbd>Ctrl+Shift+R</kbd> | Reabrir el último panel cerrado |
 | <kbd>Ctrl+Shift+X</kbd> | Maximizar / restaurar el panel |
 | <kbd>Alt+flechas</kbd> | Pasar al panel de al lado |
 | <kbd>Ctrl+Shift+F</kbd> | Buscar en la terminal |
@@ -514,7 +522,7 @@ En ☰ → **Acerca de** se ve de qué commit salió la Beta que tienes.
 
 ## Acerca de y problemas
 
-☰ → **Acerca de Zonda** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema.
+☰ → **Acerca de Zonda** muestra la versión. **Copiar información** copia además la de lo que usa (Python, GTK, la terminal, WebKitGTK, git y los agentes que tienes instalados) y dónde están tus datos: es lo que sirve pegar si reportas un problema. Zonda es gratis; si te sirve, ahí mismo puedes invitarle un cafecito a quien la hace.
 
 ![Acerca de Zonda](img/acerca.png)
 

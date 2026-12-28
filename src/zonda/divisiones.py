@@ -44,6 +44,37 @@ def quitar_hoja(nodo, hoja):
     return nodo
 
 
+def lugar_de(nodo, hoja):
+    """Dónde está un panel, para poder volver a ponerlo ahí: la orientación y el tamaño de su división, si es el primero
+    de los dos y los ids de lo que tiene al lado. None si es el único."""
+    if not isinstance(nodo, Division):
+        return None
+    if hoja in (nodo.a, nodo.b):
+        vecino = nodo.b if hoja is nodo.a else nodo.a
+        return {
+            "orientacion": nodo.orientacion,
+            "ratio": nodo.ratio,
+            "primero": hoja is nodo.a,
+            "vecinos": {p.id for p in hojas(vecino)},
+        }
+    return lugar_de(nodo.a, hoja) or lugar_de(nodo.b, hoja)
+
+
+def poner_en(raiz, hoja, lugar):
+    """Agrega un panel en el lugar que tenía (lugar_de). Si lo que estaba al lado ya no está así, a la derecha de todo."""
+
+    def buscar(nodo):
+        if {p.id for p in hojas(nodo)} == lugar["vecinos"]:
+            return nodo
+        return (buscar(nodo.a) or buscar(nodo.b)) if isinstance(nodo, Division) else None
+
+    vecino = buscar(raiz) if lugar else None
+    if vecino is None:
+        return Division("h", raiz, hoja, 0.66)
+    par = (hoja, vecino) if lugar["primero"] else (vecino, hoja)
+    return reemplazar(raiz, vecino, Division(lugar["orientacion"], *par, lugar["ratio"]))
+
+
 def en_fila(paneles):
     """Paneles lado a lado, todos del mismo ancho (la disposición de antes)."""
     if not paneles:

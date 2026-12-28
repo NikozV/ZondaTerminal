@@ -5,6 +5,7 @@ import json
 import os
 import stat
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import Escenario  # noqa: E402
@@ -13,8 +14,9 @@ from zonda import comandos, cuentas  # noqa: E402
 from zonda.agentes import AGENTE  # noqa: E402
 from zonda.colores import MODO, TEMA  # noqa: E402
 from zonda.config import OPCIONES, SCROLL, SESION, leer_json  # noqa: E402
+from zonda.plataforma import ES_MAC, teclas  # noqa: E402
 from zonda.ui import adhesivas  # noqa: E402
-from zonda.ui.gtk import Gdk, GLib, Gtk, Vte  # noqa: E402
+from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Vte, primario  # noqa: E402
 from zonda.ui.panel import PENDIENTE  # noqa: E402
 from zonda.ui.zumbido import zumbando  # noqa: E402
 
@@ -68,15 +70,16 @@ def pasos(e):
     a = app.ajustes
     e.verificar(a.seccion() == "atajos", "en sus atajos", a.seccion())
     filas = [w.get_text() for w in e.widgets(a.pila.get_child_by_name("atajos"), Gtk.Label)]
-    e.verificar("Ctrl+Shift+N" in filas and "Ctrl+," in filas, "con las teclas de siempre y la de Ajustes", filas[:12])
+    de_siempre = teclas("Ctrl+Shift+N"), teclas("Ctrl+,")  # en Mac, ⌘N y ⌘,
+    e.verificar(all(t in filas for t in de_siempre), "con las teclas de siempre y la de Ajustes", filas[:12])
     tecla = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
     tecla.keyval, tecla.state, tecla.window = Gdk.KEY_Escape, 0, a.win.get_window()
     a.win.emit("key-press-event", tecla)
     e.esperar(lambda: app.ajustes is None, "Esc la cierra")
     tecla = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
-    tecla.keyval, tecla.state, tecla.window = Gdk.KEY_comma, Gdk.ModifierType.CONTROL_MASK, app.win.get_window()
+    tecla.keyval, tecla.state, tecla.window = Gdk.KEY_comma, primario(), app.win.get_window()
     app.win.emit("key-press-event", tecla)
-    e.esperar(lambda: app.ajustes and app.ajustes.win.get_mapped(), "Ctrl+, la abre")
+    e.esperar(lambda: app.ajustes and app.ajustes.win.get_mapped(), f"{de_siempre[1]} la abre")
     a = app.ajustes
     e.verificar(a.seccion() == "apariencia", "en Apariencia", a.seccion())
     e.verificar(a.win.get_transient_for() is app.win and a.win.get_modal(), "sobre la ventana, y modal")
@@ -124,6 +127,23 @@ def pasos(e):
     e.verificar(d.carpeta.get_text() == "~/.claude-otra", "propone una carpeta", d.carpeta.get_text())
     d.nombre.set_text("Claude - Personal")
     e.verificar(d.carpeta.get_text() == "~/.claude-personal", "que sigue al nombre", d.carpeta.get_text())
+    if not ES_MAC:  # en Mac se abre el del Finder, y se quedaría esperando: lo prueba dialogos_mac.py
+        visto = {}
+        fondo = Gio.SettingsBackend.get_default().__gtype__.name
+        e.verificar(fondo == "GMemorySettingsBackend", "lo que guarda el diálogo queda en memoria, no en tu dconf", fondo)
+        guardado = Gio.Settings.new("org.gtk.Settings.FileChooser")
+        ocultas = guardado.get_boolean("show-hidden")
+
+        def en_el_dialogo(w):
+            e.esperar(w.get_current_folder, "abre el diálogo")
+            visto.update(ocultas=w.get_show_hidden(), donde=w.get_current_folder())
+            w.response(Gtk.ResponseType.CANCEL)
+
+        e.manejadores.append(("Elegir la carpeta de la cuenta", en_el_dialogo))
+        d._elegir_carpeta()
+        e.verificar(visto == {"ocultas": True, "donde": str(Path.home())}, "«Elegir…» muestra las ocultas de tu casa", visto)
+        e.verificar(guardado.get_boolean("show-hidden") == ocultas, "sin cambiarlo para las demás apps")
+        e.verificar(d.carpeta.get_text() == "~/.claude-personal", "si cancelas, queda la que estaba", d.carpeta.get_text())
     d.carpeta.set_text("relativa/sin-casa")
     d.d.response(Gtk.ResponseType.OK)
     error = d.error.get_text()
@@ -241,9 +261,11 @@ def pasos(e):
             "correr_comandos": False,
             "imagenes_remotas": True,
             "costo_hoy": True,
+            "avisar_plan": True,
             "sonido_recordatorios": True,
             "zumbido_recordatorios": False,
             "proyectos_arriba": False,
+            **({"option_meta": False} if ES_MAC else {}),
         },
         "las opciones quedan en la sesión",
         guardadas,

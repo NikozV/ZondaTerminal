@@ -232,3 +232,12 @@ def test_sin_develop_no_instala_nada(develop, tmp_path):
     ok, mensaje, commit = actualizar.instalar_beta(entorno={"MARCA": str(tmp_path / "m"), "PATH": "/usr/bin:/bin"})
     assert (ok, commit) == (False, None) and "No se pudo bajar develop" in mensaje
     assert not (tmp_path / "m").exists()
+
+
+def test_al_instalar_la_beta_el_menu_vuelve_al_icono_del_dia(develop, tmp_path, monkeypatch):
+    """Cada push a develop actualiza la Beta: sin esto, en las fiestas el gorrito se iba del menú hasta reabrirla."""
+    puestos = []
+    monkeypatch.setattr(actualizar.fiestas, "poner_en_el_menu", lambda: puestos.append(True))
+    ok, mensaje, _commit = actualizar.instalar_beta(entorno={"MARCA": str(tmp_path / "m"), "PATH": "/usr/bin:/bin"})
+    assert ok, mensaje
+    assert puestos == [True]

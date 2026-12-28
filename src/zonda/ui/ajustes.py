@@ -11,13 +11,14 @@ import unicodedata
 from pathlib import Path
 
 import zonda
-from zonda import BETA, NOMBRE, comandos, cuentas
+from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.colores import MODO, TEMA, TEMAS, tono
-from zonda.config import AUTOSTART, DIR, OPCIONES
+from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
 from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
+from zonda.ui.elegir import elegir_carpeta
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, primario
 
 log = logging.getLogger(__name__)
@@ -65,9 +66,11 @@ ATAJOS = (
             ("Ctrl+Shift+O", "Dividir: terminal abajo"),
             ("Ctrl+Shift+X", "Maximizar / restaurar el panel"),
             ("Ctrl+Shift+W", "Cerrar el panel"),
+            ("Ctrl+Shift+R", "Reabrir el último panel cerrado"),
             ("Alt+flechas", "Pasar al panel de al lado"),
             ("Ctrl+Shift+F", "Buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)"),
             ("Ctrl+Shift+C / V", "Copiar / pegar"),
+            ("Shift+Enter", "En un agente: otra línea, sin enviar"),
             ("Clic derecho", "En la terminal: copiar, pegar y tus comandos personalizados"),
             ("Ctrl+clic", "Abrir un enlace"),
             ("Ctrl + / − / 0", "Tamaño de letra"),
@@ -91,6 +94,7 @@ ATAJOS = (
             ("Ctrl+N", "Nota nueva"),
             ("Alt+← / Alt+→", "Atrás / adelante"),
             ("[[", "Enlazar otra nota"),
+            ("Ctrl+clic / Alt+Enter", "Al editar: seguir un enlace"),
         ),
     ),
     (
@@ -555,10 +559,15 @@ class VentanaAjustes:
             "Uso",
             [
                 self._fila(
-                    "Mostrar arriba el uso de tu plan de Claude",
-                    "La barrita de la sesión, o lo que llevas hoy si usas una clave de API.",
+                    "Mostrar arriba el uso de tu plan",
+                    "La barrita de la sesión de Claude o de Codex, o lo que llevas hoy en Claude si usas una clave de API.",
                     self._interruptor("costo_hoy"),
-                )
+                ),
+                self._fila(
+                    "Avisar cuando queda poco de tu plan",
+                    "Un aviso del escritorio al llegar al 80 % y al 95 % de la sesión o la semana, mientras se muestre arriba.",
+                    self._interruptor("avisar_plan"),
+                ),
             ],
         )
         self.llenar_agentes()
@@ -617,6 +626,7 @@ class VentanaAjustes:
             return False
         for p in self.app.todos():
             p.nombrar_agente()
+        self.app.uso_plan.cuentas_cambiadas()
         self.llenar_cuentas()
         return True
 
@@ -750,6 +760,9 @@ class VentanaAjustes:
                 )
             ],
         )
+        if avisos_mac.programa():
+            self.grupo_avisos = self._grupo(p, "Avisos del escritorio", [self._fila_avisos(None)])
+            self.app.permiso_avisos.mirar(self._llenar_avisos)
         canal = (
             "Beta: te llega cada cambio nuevo de develop, para probarlo antes que nadie."
             if BETA
@@ -766,6 +779,29 @@ class VentanaAjustes:
                 )
             ],
         )
+
+    def _fila_avisos(self, estado):
+        """En Mac: si macOS deja pasar los avisos de Zonda (None: todavía no se sabe), y adónde ir para cambiarlo."""
+        sin_permiso = "llegan con el ícono del Editor de Scripts y, al tocarlos, no te traen a Zonda."
+        dice = {
+            avisos_mac.SIN_PEDIR: f"macOS todavía no te preguntó. Mientras tanto, {sin_permiso}",
+            avisos_mac.SIN_PERMISO: f"Falta permitirlos en los Ajustes de macOS. Mientras tanto, {sin_permiso}",
+            avisos_mac.PERMITIDO: "Permitidos: al tocar uno, vas al proyecto que te avisó.",
+            avisos_mac.APAGADO: "Los apagaste: no llega ninguno. Se permiten en los Ajustes de macOS.",
+        }.get(estado, "Se permiten y se apagan en los Ajustes de macOS.")
+        if estado == avisos_mac.SIN_PEDIR:
+            boton = self._boton("Pedir permiso", self._pedir_avisos)
+        else:
+            boton = self._boton("Abrir los Ajustes de macOS", avisos_mac.abrir_ajustes)
+        return self._fila(f"Avisos de {NOMBRE}", dice, boton)
+
+    def _llenar_avisos(self, estado):
+        if estado and self.win.get_mapped():
+            self._llenar(self.grupo_avisos, [self._fila_avisos(estado)])
+
+    def _pedir_avisos(self):
+        self.cerrar()  # la explicación queda en una barra de la ventana de atrás
+        self.app.permiso_avisos.pedir()
 
     # --- Atajos ---
     def _atajos(self, p):
@@ -879,13 +915,9 @@ class DialogoCuenta:
             self._a_mano = True
 
     def _elegir_carpeta(self):
-        dialogo = Gtk.FileChooserNative.new(
-            "Elegir la carpeta de la cuenta", self.d, Gtk.FileChooserAction.SELECT_FOLDER, None, None
-        )
-        dialogo.set_create_folders(True)
-        if dialogo.run() == Gtk.ResponseType.ACCEPT:
-            self.carpeta.set_text(bonita(dialogo.get_filename()))
-        dialogo.destroy()
+        # Las de los agentes son ocultas y están en tu carpeta personal (~/.claude-personal)
+        if ruta := elegir_carpeta("Elegir la carpeta de la cuenta", self.d, HOME, ocultas=True):
+            self.carpeta.set_text(bonita(ruta))
 
     def guardar(self):
         """Valida y escribe. True si quedó guardada; si no, muestra qué falta y no cierra."""

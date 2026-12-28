@@ -1,10 +1,13 @@
 """Comandos de git y lectura de su estado (sin interfaz: se puede usar desde hilos)."""
 
+import functools
 import os
 import re
 import stat
 import subprocess
 from pathlib import Path
+
+from zonda.archivos import leer_texto
 
 NOMBRES_ESTADO = {"M": "modificado", "A": "nuevo", "?": "nuevo (sin agregar a git)", "D": "borrado", "R": "renombrado"}
 
@@ -40,6 +43,45 @@ def git_ok(ruta, *args):
         return git(ruta, *args)
     except ErrorGit:
         return None
+
+
+_RAMA = re.compile(r"ref: refs/heads/([^\x00-\x20\x7f~^:?*\[\\\ufffd]+)\n?")
+_COMMIT = re.compile(r"([0-9a-f]{40}|[0-9a-f]{64})\n?")
+
+
+def rama_actual(raiz):
+    """La rama en la que está una carpeta, o «(1a2b3c4)», el commit, si no está en ninguna. Se lee del archivo HEAD: lo
+    pide la ventana cada pocos segundos, y lanzar git cada vez la frena. Si HEAD no tiene lo de siempre, se le pregunta a
+    git."""
+    head = _leer_head(raiz)
+    if m := _RAMA.fullmatch(head):
+        if m[1] != ".invalid":  # con el formato reftable, HEAD dice siempre eso y la rama está en otro lado
+            return m[1]
+    elif m := _COMMIT.fullmatch(head):
+        return f"({_abreviado(str(raiz), m[1])})"
+    rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
+    return rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or 'sin commits'})"
+
+
+def _leer_head(raiz):
+    carpeta = os.path.join(raiz, ".git")
+    try:
+        if os.path.isfile(carpeta):  # una tarea (worktree) o un submódulo: dice dónde está la carpeta de verdad
+            destino = leer_texto(carpeta, tope=4096)
+            if not destino.startswith("gitdir: "):
+                return ""
+            carpeta = os.path.join(raiz, destino.removeprefix("gitdir: ").rstrip("\n"))
+        head = os.path.join(carpeta, "HEAD")
+        return "" if os.path.islink(head) else leer_texto(head, tope=4096)
+    except (OSError, ValueError):
+        return ""
+
+
+@functools.lru_cache(maxsize=256)
+def _abreviado(raiz, commit):
+    """El commit en corto, como lo escribe git (en un repo grande usa más letras). Un commit no cambia: se pregunta una
+    vez."""
+    return git_ok(raiz, "rev-parse", "--short", commit) or commit[:7]
 
 
 def salida_de(cmd):

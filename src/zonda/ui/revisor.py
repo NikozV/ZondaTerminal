@@ -73,6 +73,7 @@ class Revisor:
         refrescar = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
         refrescar.set_tooltip_text("Actualizar")
         refrescar.connect("clicked", lambda *_: self.actualizar())
+        self._lectura = 0  # si se vuelve a leer mientras un hilo leía, lo del hilo ya es viejo
         self.chk_todos = Gtk.CheckButton(tooltip_text="Incluir o quitar todos los archivos del próximo commit")
         self.id_todos = self.chk_todos.connect("toggled", self._marcar_todos)
         cabecera.pack_start(self.chk_todos, False, False, 0)
@@ -460,6 +461,7 @@ class Revisor:
 
     def refrescar_marcas(self):
         """Actualiza las casillas sin rearmar la lista (no se pierde lo que estabas mirando)."""
+        self._lectura += 1
         self.indice = estado_index(self.raiz())
         cuantos = marcados = 0
         for fila in self.lista.get_children():
@@ -642,7 +644,7 @@ class Revisor:
         if not raiz or not os.path.isdir(raiz) or getattr(self, "_suave_en_curso", False):
             return
         self._suave_en_curso = True
-        p = self.p
+        p, lectura = self.p, self._lectura
 
         def leer():  # en un hilo: todo git (en un repo grande tarda), así la ventana no se traba
             try:
@@ -659,7 +661,7 @@ class Revisor:
 
         def aplicar(leido, remoto, refs):
             self._suave_en_curso = False
-            if leido is None:
+            if leido is None or lectura != self._lectura:  # mientras tanto se leyó de nuevo (marcaste un archivo): es viejo
                 return False
             refs_cambiaron = self.firma_refs is not None and refs != self.firma_refs
             self.firma_refs = refs

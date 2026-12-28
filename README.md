@@ -129,11 +129,13 @@ src/zonda/
   mudanza.py          la mudanza desde Orquesta, el nombre anterior
   config.py           rutas y JSON
   sistema.py          el entorno de tus terminales, procesos de cada panel, avisos del escritorio
+  avisos_mac.py       los avisos en Mac: los manda una app aparte (mac/avisos.m), que compila instalar.sh
   dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
   sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
   agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
   cuentas.py          las cuentas de cada agente (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
+  avisos_plan.py      cuándo avisar que te queda poco del plan (al 80 % y al 95 %)
   adhesivas.py        las notas adhesivas y sus recordatorios (adhesivas.json)
   novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
   fiestas.py          el ícono con gorrito, del 8 de diciembre al 6 de enero
@@ -241,6 +243,10 @@ Ramas:
 
 El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`, y los de las fiestas (con gorrito),
 desde esos dos con `herramientas/icono_navidad.py`.
+
+## Apoyar el proyecto
+
+Zonda es gratis y de código abierto. Si te sirve, puedes [invitarme un cafecito](https://cafecito.app/elaltillo) ☕.
 
 ## Licencia
 

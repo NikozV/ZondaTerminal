@@ -4,13 +4,25 @@ import logging
 import os
 import re
 import shlex
+import time
 from pathlib import Path
 
 from zonda import BETA, cuentas, sesiones
 from zonda.agentes import AGENTE, AGENTES, agente_de, nombre_agente, opciones_agente, ruta_agente, tipo_de
+from zonda.archivos import escribir_texto
 from zonda.colores import COLORES_PROYECTO, TEMA, tono
-from zonda.config import EVENTOS, SCROLL
-from zonda.divisiones import Division, deserializar, en_fila, hojas, quitar_hoja, reemplazar, serializar
+from zonda.config import EVENTOS, OPCIONES, SCROLL, carpeta_privada
+from zonda.divisiones import (
+    Division,
+    deserializar,
+    en_fila,
+    hojas,
+    lugar_de,
+    poner_en,
+    quitar_hoja,
+    reemplazar,
+    serializar,
+)
 from zonda.git import ErrorGit, en_conflicto, git, git_ok
 from zonda.plataforma import teclas
 from zonda.sistema import avisar
@@ -142,6 +154,8 @@ class Proyecto:
         self.cuenta_propia = cuenta
         self.nombrar_agente()
         self.app._guardar_proyectos()
+        if self.app.seleccionado() is self:  # el uso del plan de arriba es el de su agente y su cuenta
+            self.app.uso_plan.mostrar_cuenta(self.cuenta, self.agente)
 
     def nombrar_agente(self):
         """Pone el nombre del agente en los botones y menús (al cambiarlo)."""
@@ -930,7 +944,10 @@ class Proyecto:
         if self.guardados:
             self.msg_cerrado.set_text("Cerrado.\nAl abrirlo vuelve todo como lo dejaste.")
         else:
-            self.msg_cerrado.set_text("Cerrado, sin terminales.\nAl abrirlo arranca como la primera vez.")
+            texto = "Cerrado, sin terminales.\nAl abrirlo arranca como la primera vez."
+            if any(c["proyecto"] is self for c in self.app.cerrados):
+                texto += teclas("\nCtrl+Shift+R reabre el último panel que cerraste.")
+            self.msg_cerrado.set_text(texto)
         self.contenido.set_visible_child_name("cerrado")
 
     def cerrar_panel(self, panel):
@@ -942,6 +959,7 @@ class Proyecto:
             "Cerrar igual",
         ):
             return
+        self.app.recordar_cerrado(self._para_reabrir(panel))
         self.raiz = quitar_hoja(self.raiz, panel)
         self.paneles = hojas(self.raiz)
         if self.zoom is panel:
@@ -959,6 +977,52 @@ class Proyecto:
             if self.ultimo_foco is panel:
                 self.ultimo_foco = self.paneles[-1]
             GLib.idle_add(self.enfocar)
+        self.refrescar_fila()
+        self.app.sesion_cambiada()
+
+    def _para_reabrir(self, panel):
+        """Lo que hace falta para que un panel que vas a cerrar pueda volver: qué era, qué mostraba y en qué lugar. Queda
+        en la memoria: al cerrar Zonda se olvida."""
+        panel.guardar_pantalla(forzar=True)
+        datos = panel.a_dict()
+        try:
+            pantalla = (SCROLL / f"{panel.id}.txt").read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            pantalla = None
+        return {
+            "proyecto": self,
+            "datos": datos,
+            "pantalla": pantalla,
+            "cuando": time.time(),
+            "lugar": lugar_de(self.raiz, panel),
+        }
+
+    def reabrir_panel(self, cerrado):
+        """Vuelve a abrir un panel cerrado, en su lugar: una terminal con lo que mostraba, un agente con su conversación."""
+        datos = cerrado["datos"]
+        if not self.abierto and self.guardados:
+            self.abrir()
+        self.mostrar_vista("terminales")
+        abierta = next(
+            (p for p in self.paneles if datos["sesion"] and p.tipo == "agente" and p.sesion_agente == datos["sesion"]), None
+        )
+        if abierta:  # la retomaste en otro panel: dos agentes en la misma conversación la mezclarían
+            abierta.enfocar()
+            return
+        if cerrado["pantalla"] and OPCIONES["guardar_pantallas"]:
+            archivo = carpeta_privada(SCROLL) / f"{datos['id']}.txt"
+            escribir_texto(archivo, cerrado["pantalla"], privado=True)
+            os.utime(archivo, (cerrado["cuando"], cerrado["cuando"]))  # «restaurado de la sesión del…»: de cuando lo cerraste
+        if not self.abierto:
+            self.abrir([datos])
+            return
+        panel = Panel(self, datos)
+        self.raiz = poner_en(self.raiz, panel, cerrado["lugar"])
+        self.paneles = hojas(self.raiz)
+        self.zoom = None
+        self.reconstruir()
+        panel.arrancar()
+        GLib.idle_add(panel.enfocar)
         self.refrescar_fila()
         self.app.sesion_cambiada()
 
@@ -1459,9 +1523,9 @@ class Proyecto:
         titulo = f"{self.clave} · {self.app.sesion_de(self)}" if len(self.app.sesiones) > 1 else self.clave
         if panel.estado == "listo" and anterior == "trabajando":
             self.no_visto = True
-            avisar(titulo, f"{nombre} terminó y te espera", grupo=self.clave)
+            avisar(titulo, f"{nombre} terminó y te espera", grupo=self.clave, proyecto=self.clave)
         elif panel.estado == "atencion":
-            avisar(titulo, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave)
+            avisar(titulo, mensaje or f"{nombre} necesita tu permiso", grupo=self.clave, proyecto=self.clave)
         self.refrescar_fila()
         self.app.barra_sesiones.actualizar()
 
@@ -1528,8 +1592,8 @@ class Proyecto:
         self.marca_notas.set_tooltip_text(plural(cuantas, "nota adhesiva", "notas adhesivas"))
         self.marca_notas.set_visible(cuantas > 0)
 
-    def a_sesion(self):
-        paneles = [p.a_dict() for p in self.paneles] if self.abierto else self.guardados
+    def a_sesion(self, recordar=False):
+        paneles = [p.a_dict(recordar) for p in self.paneles] if self.abierto else self.guardados
         disposicion = serializar(self.raiz) if self.abierto else self.disposicion_guardada
         return {
             "abierto": self.abierto,

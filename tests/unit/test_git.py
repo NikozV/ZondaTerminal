@@ -1,3 +1,4 @@
+import os
 import subprocess
 
 import pytest
@@ -87,3 +88,48 @@ def test_git_ok_devuelve_none_si_falla(repo):
 
 def test_las_lecturas_no_toman_el_candado_del_indice():
     assert g.entorno_git()["GIT_OPTIONAL_LOCKS"] == "0"
+
+
+@pytest.fixture
+def sin_lanzar_git(monkeypatch):
+    """Cuenta los git que se lanzan (y los deja correr)."""
+    lanzados, de_verdad = [], g.git
+    monkeypatch.setattr(g, "git", lambda ruta, *a: lanzados.append(a) or de_verdad(ruta, *a))
+    return lanzados
+
+
+def test_la_rama_se_sabe_sin_lanzar_git(con_ramas, sin_lanzar_git):
+    assert g.rama_actual(con_ramas.ruta) == "main"
+    con_ramas.git("switch", "-q", "-c", "fix/año-nuevo")
+    assert g.rama_actual(con_ramas.ruta) == "fix/año-nuevo"
+    assert sin_lanzar_git == []
+
+
+def test_la_rama_de_una_tarea(con_ramas, tmp_path, sin_lanzar_git):
+    con_ramas.git("worktree", "add", "-q", str(tmp_path / "tarea"), "otra")
+    assert g.rama_actual(tmp_path / "tarea") == "otra"
+    assert sin_lanzar_git == []
+
+
+def test_sin_rama_se_ve_el_commit(con_ramas, sin_lanzar_git):
+    con_ramas.git("switch", "-q", "--detach")
+    corto = con_ramas.git("rev-parse", "--short", "HEAD").strip()
+    assert [g.rama_actual(con_ramas.ruta) for _ in range(3)] == [f"({corto})"] * 3
+    assert len(sin_lanzar_git) == 1  # se pregunta una sola vez por commit
+
+
+def test_la_rama_de_un_repo_sin_commits(repo):
+    assert g.rama_actual(repo.ruta) == "main"
+
+
+@pytest.mark.parametrize("head", ["ref: refs/heads/.invalid\n", "ref: refs/heads/con espacio\n", "cualquier cosa", ""])
+def test_un_head_raro_se_le_pregunta_a_git(con_ramas, sin_lanzar_git, head):
+    (con_ramas.ruta / ".git" / "HEAD").write_text(head)
+    g.rama_actual(con_ramas.ruta)
+    assert sin_lanzar_git
+
+
+def test_un_head_que_es_una_tuberia_no_cuelga(tmp_path):
+    (tmp_path / ".git").mkdir()
+    os.mkfifo(tmp_path / ".git" / "HEAD")
+    assert g._leer_head(tmp_path) == ""

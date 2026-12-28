@@ -18,6 +18,7 @@ def cmd(monkeypatch):
     ("estado", "tecla", "en_linux"),
     [
         (CMD, "t", (CMD | SHIFT, "t")),  # nueva terminal
+        (CMD | SHIFT, "t", (CMD | SHIFT, "r")),  # reabrir el panel cerrado, como en los navegadores
         (CMD, "d", (CMD | SHIFT, "e")),  # dividir al lado y abajo, como iTerm
         (CMD | SHIFT, "d", (CMD | SHIFT, "o")),
         (CMD | SHIFT, "Return", (CMD | SHIFT, "x")),
@@ -63,8 +64,7 @@ def test_cmd_va_por_lineas(estado, tecla, codigo):
         (OPCION, "Left"),  # salta una palabra
         (OPCION, "2"),  # escribe un signo
         (SHIFT, "a"),
-        (CMD | SHIFT, "t"),  # el de Linux, cambiando Ctrl por Cmd: en Mac va sin Shift
-        (CMD | SHIFT, "w"),
+        (CMD | SHIFT, "w"),  # el de Linux, cambiando Ctrl por Cmd: en Mac va sin Shift
     ],
 )
 def test_lo_demas_no_es_de_zonda(estado, tecla):
@@ -106,3 +106,20 @@ def test_que_escribe_option(estado, tecla, escribe):
 def test_option_va_por_palabras(estado, tecla, letra):
     esperada = Gdk.keyval_from_name(letra) if letra else None
     assert atajos.por_palabra(estado, Gdk.keyval_from_name(tecla)) == esperada
+
+
+@pytest.mark.parametrize(
+    ("estado", "tecla", "es"),
+    [
+        (SHIFT, "Return", True),
+        (SHIFT, "KP_Enter", True),
+        (SHIFT | Gdk.ModifierType.LOCK_MASK, "Return", True),  # con Bloq Mayús también
+        (0, "Return", False),
+        (OPCION, "Return", False),  # esa ya la distinguen: es Esc y Enter
+        (CONTROL | SHIFT, "Return", False),
+        (CMD | SHIFT, "Return", False),  # en Mac, maximizar el panel
+        (SHIFT, "a", False),
+    ],
+)
+def test_shift_enter_es_otra_linea(estado, tecla, es):
+    assert atajos.es_otra_linea(estado, Gdk.keyval_from_name(tecla)) is es

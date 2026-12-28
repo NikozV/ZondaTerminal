@@ -818,9 +818,10 @@ def main():
         pantalla = f":{40 + os.getpid() % 50}"
         broadway = subprocess.Popen(["broadwayd", pantalla], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1)
-        entorno = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        entorno = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "GTK_USE_PORTAL")}
         entorno.update(
             GDK_BACKEND="broadway",
+            GSETTINGS_BACKEND="memory",  # lo que GTK guarda queda en memoria, no en el dconf de quien saca las fotos
             BROADWAY_DISPLAY=pantalla,
             HOME=str(casa),
             NO_AT_BRIDGE="1",

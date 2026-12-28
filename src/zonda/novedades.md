@@ -10,6 +10,49 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## 0.21.0 · 2026-12-28
+
+### Nuevo
+
+- **El uso de tu plan de Codex**: si usas Codex con un plan de ChatGPT (Plus, Pro…), la barrita de arriba también muestra cuánto llevas de la sesión de 5 horas y de la semana, con cuándo se reinicia, como `/status`. Arriba se ve la del agente del proyecto elegido.
+- **Un descanso**: si llevas horas con el código, toca el ícono en «Acerca de Zonda». Hay algo para despejarte un rato.
+- **Seguir los enlaces al editar una nota**: en el Vault, `Ctrl+clic` en un `[[enlace]]` lo abre sin salir del editor (en Mac, `⌘ + clic`), o `Alt+Enter` con el cursor encima. Atrás vuelve a donde estabas.
+- **Un aviso cuando queda poco de tu plan**: al llegar al 80 % y al 95 % de la sesión o de la semana, en Claude o en Codex, con cuándo se reinicia. Se apaga en ☰ → Ajustes → Agentes.
+- **Reabrir el panel que cerraste**: `Ctrl+Shift+R` (en Mac, `⇧⌘T`) vuelve a abrir el último panel cerrado, en su lugar: una terminal con lo que mostraba, un agente con su conversación. También está en el menú ⋮ y en el clic derecho.
+- **Invítame un cafecito**: Zonda es gratis. Si te sirve y quieres apoyarla, en «Acerca de Zonda» está el enlace.
+
+### Mejoras
+
+- En Linux, al tocar el aviso de un proyecto (un agente terminó o pide permiso), Zonda viene al frente en ese proyecto, aunque esté en otra sesión.
+- En Mac, los avisos salen con el nombre y el ícono de Zonda, y al tocar uno vas al proyecto que te avisó. La primera vez, Zonda te explica cómo darle permiso; después se cambia en ☰ → Ajustes → General.
+- `Shift+Enter` en un agente baja de línea sin enviar, en su panel o si lo abriste a mano en una terminal. Antes enviaba, igual que `Enter`.
+- Al abrir Zonda arranca primero el proyecto que tenías elegido, y si pasas a otro, ese. Antes iban en el orden de la lista, y con muchos proyectos el tuyo podía tardar varios segundos.
+
+### Arreglos
+
+- En Mac, si abres Zonda y ya estaba abierta, viene al frente esa. Antes se abrían dos con los mismos proyectos, y una pisaba lo que guardaba la otra.
+- En Mac, los botones de cerrar, minimizar y maximizar están a la izquierda.
+- En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
+- En Mac, la carpeta de notas del Vault y la imagen de una sesión se eligen con el diálogo del Finder, igual que la carpeta de un proyecto.
+- Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
+- Si abres un agente escribiendo `claude` (o `codex`, `gemini`) en una terminal, al reabrir Zonda (también si apagaste la PC con ella abierta) ese panel retoma la conversación, con el modelo y los límites con que lo abriste, como `--permission-mode plan`. Cuando sales del agente, vuelve a ser una terminal. Antes quedaba una terminal vacía, con lo último que se veía.
+- Las cuentas que agregas o quitas en Ajustes se ven en la barrita del plan en el momento. Antes, una que quitabas se seguía mostrando y consultando hasta reiniciar Zonda.
+- Una terminal en una carpeta con caracteres raros en el nombre (de un disco viejo, por ejemplo) ya no impide guardar la sesión ni cerrar Zonda.
+- En el editor de notas, la lista que sale al escribir `[[` se cierra si haces clic en otra parte.
+- En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
+- 🎅 En Mac, el gorrito de las fiestas también se ve en el Dock mientras Zonda está abierta.
+- 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
+- En el editor de notas, `Alt+Enter` sobre un enlace que no se abre (un `javascript:`) avisa que no lo abre. Antes metía un Enter en medio del enlace y lo partía en dos.
+- En Mac, arriba se ve cuánto llevas de tu plan de Claude, como en Linux. Antes aparecía «Hoy US$», como si usaras una clave de API.
+- Al editar notas, volver a una nota larga te deja donde estabas. A veces, con la PC ocupada, quedaba en otra parte.
+- En Cambios, un archivo que recién marcabas o que recién aparecía ya no vuelve atrás por unos segundos.
+
+### Seguridad
+
+- Un enlace `orq:` escrito en una nota ya no hace nada. Esos los arma Zonda (las casillas de las tareas): uno escrito a mano en una nota de otro podía tildar tareas de otra nota con un clic.
+- Una nota con miles de espacios adentro de un enlace ya no congela la ventana al leerla.
+- Tu login de Claude, que Zonda usa para preguntar cuánto llevas del plan, no se le manda a otro sitio si la respuesta redirige.
+
 ## 0.20.0 · 2026-12-22
 
 ### Nuevo
