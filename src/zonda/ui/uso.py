@@ -16,6 +16,7 @@ from zonda.agentes import AGENTES
 from zonda.colores import tono
 from zonda.config import OPCIONES
 from zonda.costo import habilitado
+from zonda.plataforma import ES_MAC
 from zonda.ui.gtk import GLib, Gtk
 
 ESPERA_MAXIMA = 1800  # si Anthropic pide calma (demasiados pedidos), se espera cada vez más, hasta media hora
@@ -100,6 +101,11 @@ class UsoDelPlan:
         self.de_codex = []  # [(("codex", id), nombre, carpeta)] de las cuentas de Codex con conversaciones
         self.con_codex = []  # las de esas que anotaron un plan
         self.cuenta = None  # la que se ve arriba: la del proyecto elegido
+        self.agente = "claude"  # el de ese proyecto
+        self.buscando = False  # mirando qué cuentas tienen un plan
+        self.otra_vez = False  # cambiaron las cuentas mientras se miraba
+        self.buscado = 0.0
+        self.reloj = 0
         self.leyendo = False
         self.ultima = 0.0
         self.espera = uso.CADA
@@ -147,9 +153,17 @@ class UsoDelPlan:
         return self.con_plan + self.con_codex
 
     def empezar(self):
-        """Ve qué cuentas tienen un plan y empieza. En un hilo: en Mac el login está en el Llavero, y macOS puede
-        preguntarte si lo dejas leer. Hasta saberlo, «Hoy US$» no se muestra: así no aparece y se va."""
+        """Ve qué cuentas tienen un plan y empieza. Hasta saberlo, «Hoy US$» no se muestra: así no aparece y se va."""
         self.app.costo.tapar(True)
+        self._buscar_planes()
+
+    def _buscar_planes(self):
+        """En un hilo: en Mac el login está en el Llavero, y macOS puede preguntarte si lo dejas leer."""
+        if self.buscando:
+            self.otra_vez = True
+            return
+        self.buscando = True
+        self.buscado = time.monotonic()
 
         def trabajo():
             con_plan = []
@@ -162,17 +176,43 @@ class UsoDelPlan:
         threading.Thread(target=trabajo, daemon=True).start()
 
     def _empezar_con(self, con_plan):
-        self.con_plan = con_plan
+        self.buscando = False
+        if self.otra_vez:  # lo que se encontró es de antes del cambio
+            self.otra_vez = False
+            self._buscar_planes()
+            return False
+        nuevas = [c for c in con_plan if c not in self.con_plan]
+        # Una que ya estaba y se quedó sin login sigue, con lo último que se supo: así ve el aviso de que venció
+        existen = self._cuentas()
+        self.con_plan = [c for c in existen if c in con_plan or c in self.con_plan]
         self.de_codex = self._cuentas_codex()
         self.app.costo.tapar(bool(self.con_plan))  # con un plan de Claude, «Hoy US$» (que es de Claude) sobra
-        if not self.con_plan and not self.de_codex:
-            return False
         self._poner_arriba()
-        self.consultar()
-        GLib.timeout_add_seconds(60, self._cada_minuto)
+        self.consultar(solo_codex=not nuevas)
+        if not self.reloj:  # también sin ningún plan: puedes entrar a tu cuenta con Zonda abierta
+            self.reloj = GLib.timeout_add_seconds(60, self._cada_minuto)
         return False
 
+    def cuentas_cambiadas(self):
+        """Agregaste, quitaste o cambiaste una cuenta en Ajustes. La que ya no está se deja de consultar en el momento."""
+        self.con_plan = [c for c in self.con_plan if c in self._cuentas()]
+        self.de_codex = self._cuentas_codex()
+        self._olvidar_quitadas()
+        self.app.costo.tapar(bool(self.con_plan))
+        if p := self.app.seleccionado():
+            self.mostrar_cuenta(p.cuenta, p.agente)
+        self._buscar_planes()
+
+    def _olvidar_quitadas(self):
+        estan = {i for i, _n, _c in self.con_plan + self.de_codex}
+        self.datos = {i: d for i, d in self.datos.items() if i in estan}
+        self.con_codex = [c for c in self.de_codex if c[0] in self.datos]
+
     def _cada_minuto(self):
+        self.de_codex = self._cuentas_codex()  # quizá usaste Codex por primera vez
+        # En Mac no se vuelve a mirar solo: si le dijiste que no al Llavero, preguntaría cada 5 minutos
+        if not ES_MAC and time.monotonic() - self.buscado >= uso.CADA:
+            self._buscar_planes()
         if time.monotonic() - self.ultima >= self.espera:
             self.consultar()
         elif self.de_codex:
@@ -217,7 +257,6 @@ class UsoDelPlan:
                 self.datos[clave] = {"nombre": nombre, **leido, "agente": "codex", "error": None, "cuando": time.time()}
             else:  # no hay plan (o ya no): no se muestra
                 self.datos.pop(clave, None)
-        self.con_codex = [(c, n, d) for c, n, d in self.de_codex if c in self.datos]
         limite = False
         for ident, (nombre, leido, error) in resultados.items():
             anterior = self.datos.get(ident, {})
@@ -227,11 +266,14 @@ class UsoDelPlan:
                 # Sin dato nuevo queda el de antes (si había), con el motivo para contarlo en el globo
                 self.datos[ident] = {**anterior, "nombre": nombre, "error": error}
                 limite = limite or error == "limite"
+        self._olvidar_quitadas()  # una que quitaste mientras se consultaba
         if resultados:
             self.espera = min(ESPERA_MAXIMA, self.espera * 2) if limite else uso.CADA
         self._poner_arriba()
         if self.boton.get_active():
             self._armar_detalle()
+        if any(i not in self.datos for i, _n, _c in self.con_plan):  # una que agregaste mientras se consultaba
+            self.consultar()
         return False
 
     def _al_abrir(self):
@@ -249,6 +291,7 @@ class UsoDelPlan:
     def mostrar_cuenta(self, cuenta, agente="claude"):
         """La del proyecto elegido: su agente y su cuenta (None: la de siempre). Si esa no tiene plan, se ve la primera
         que tenga."""
+        self.agente = agente
         self.cuenta = ("codex", cuenta) if agente == "codex" else cuenta if agente == "claude" else None
         self._poner_arriba()
 
@@ -263,11 +306,12 @@ class UsoDelPlan:
             return
         datos = self._de_arriba() or {}
         ventana = next(iter(self._ventanas(datos)), None)
+        ajeno = datos.get("agente", "claude") != self.agente  # el proyecto elegido usa otro agente, que no tiene plan
         if ventana:
             self.medidor.poner(ventana["usado"], ventana["pasado"])
             self.etiqueta.set_text(uso.porcentaje(ventana["usado"]))
             titulo = corto(ventana["clave"])
-            if self.con_plan and self.con_codex:  # con los dos agentes, de cuál es
+            if (self.con_plan and self.con_codex) or ajeno:  # con los dos agentes, de cuál es
                 titulo = f"{AGENTES[datos.get('agente', 'claude')]['glifo']} {titulo}"
             self.titulo.set_text(titulo)
             partes = [f"{ventana['titulo']}: {uso.porcentaje(ventana['usado'])} usado."]
@@ -278,7 +322,7 @@ class UsoDelPlan:
             self.etiqueta.set_text("—")
             partes = ["Todavía no se sabe cuánto llevas de tu plan."]
         nombre = datos.get("nombre")
-        if len(self.vistas) > 1 and nombre:
+        if (len(self.vistas) > 1 or ajeno) and nombre:
             partes.insert(0, f"{nombre}:")
         partes.append("Clic: el detalle.")
         self.boton.set_tooltip_text(" ".join(partes))

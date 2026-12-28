@@ -16,6 +16,7 @@ Sin GTK: lo usan la app y las pruebas.
 import json
 import logging
 import os
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -133,7 +134,7 @@ def foto(linea):
         return None  # la mayoría de las líneas: sin decodificar el JSON
     try:
         datos = json.loads(linea)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     carga = datos.get("payload") if isinstance(datos, dict) else None
     if not isinstance(carga, dict) or carga.get("type") != "token_count":
@@ -187,11 +188,14 @@ def ventana(v, cuando, ahora):
                 clave, titulo = c, t
                 break
     reinicio = None
-    if isinstance(v.get("resets_at"), int) and not isinstance(v["resets_at"], bool):
-        reinicio = datetime.fromtimestamp(v["resets_at"], UTC)
-    elif isinstance(v.get("resets_in_seconds"), int) and not isinstance(v["resets_in_seconds"], bool):
-        reinicio = cuando + timedelta(seconds=v["resets_in_seconds"])  # Codex 0.41 a 0.47: desde esa respuesta
-    reinicio = al_minuto(reinicio)
+    try:
+        if isinstance(v.get("resets_at"), int) and not isinstance(v["resets_at"], bool):
+            reinicio = datetime.fromtimestamp(v["resets_at"], UTC)
+        elif isinstance(v.get("resets_in_seconds"), int) and not isinstance(v["resets_in_seconds"], bool):
+            reinicio = cuando + timedelta(seconds=v["resets_in_seconds"])  # Codex 0.41 a 0.47: desde esa respuesta
+        reinicio = al_minuto(reinicio)
+    except (OverflowError, ValueError, OSError):  # una fecha imposible: lo usado se muestra igual, sin el reinicio
+        reinicio = None
     usado = min(100.0, max(0.0, float(v["used_percent"])))
     duracion = minutos * 60 if minutos else None
     pasado = None
@@ -213,5 +217,6 @@ def leer(carpeta, ahora=None):
     ventanas = [ventana(limites[k], cuando, ahora) for k in ("primary", "secondary") if _valida(limites.get(k))]
     ventanas.sort(key=lambda v: v["duracion"] or 0)  # la más corta arriba: es la que se acaba primero
     plan = limites.get("plan_type")
-    plan = PLANES.get(plan, plan.capitalize()) if isinstance(plan, str) and plan and plan != "unknown" else None
+    vale = isinstance(plan, str) and plan != "unknown" and re.fullmatch(r"[a-zA-Z0-9_ -]{1,30}", plan)
+    plan = PLANES.get(plan, plan.capitalize()) if vale else None
     return {"plan": f"ChatGPT {plan}" if plan else None, "ventanas": ventanas, "del": cuando}

@@ -13,7 +13,9 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import REPO, Escenario  # noqa: E402
 
+from zonda import cuentas  # noqa: E402
 from zonda.config import DIR, OPCIONES  # noqa: E402
+from zonda.ui.ajustes import VentanaAjustes  # noqa: E402
 from zonda.ui.gtk import Gtk  # noqa: E402
 
 AHORA = datetime.now(UTC)
@@ -140,6 +142,37 @@ def pasos(e):
     e.verificar(any("venció" in x for x in textos()), "el globo lo cuenta", textos())
     e.verificar("12 % usado" in textos(), "y deja el último dato")
     plan.boton.set_active(False)
+
+    e.seccion("Al cambiar el agente por defecto")
+    app.poner_agente_defecto("codex")
+    e.verificar(plan.etiqueta.get_text() == "9 %", "pasa al de Codex", plan.etiqueta.get_text())
+    app.poner_agente_defecto("claude")
+    e.verificar(plan.etiqueta.get_text() == "57 %", "y vuelve al de Claude", plan.etiqueta.get_text())
+
+    e.seccion("Quitar y agregar una cuenta con Zonda abierta")
+    VENCIDOS.clear()
+    ajustes = VentanaAjustes(app)
+    lista = cuentas.cargar()
+    ajustes.guardar_cuentas([])
+    e.verificar([i for i, _n, _c in plan.con_plan] == [None], "la quitada deja de consultarse en el momento", plan.con_plan)
+    e.esperar(lambda: not plan.buscando and not plan.leyendo, "vuelve a mirar las cuentas")
+    PEDIDOS.clear()
+    plan.consultar()
+    e.esperar(lambda: PEDIDOS and not plan.leyendo, "consulta")
+    e.verificar({t for _r, t, _b in PEDIDOS} == {"token-trabajo"}, "y su login ya no se usa", PEDIDOS)
+    e.verificar("personal" not in plan.datos, "ni se muestra")
+    ajustes.guardar_cuentas(lista)
+    e.esperar(lambda: plan.datos.get("personal", {}).get("ventanas"), "al agregarla aparece sin reiniciar")
+    ajustes.cerrar()
+
+    e.seccion("Un solo plan, que no es el del agente del proyecto")
+    de_claude, datos, plan.con_plan = plan.con_plan, plan.datos, []
+    plan._olvidar_quitadas()
+    plan._poner_arriba()
+    e.verificar(plan.titulo.get_text() == "◎ Sesión", "dice que es de Codex", plan.titulo.get_text())
+    e.verificar((plan.boton.get_tooltip_text() or "").startswith("Codex:"), "también al pasar el mouse")
+    plan.con_plan, plan.datos = de_claude, datos
+    plan._poner_arriba()
 
     e.seccion("Se oculta desde ☰ → Ajustes")
     app.poner_opcion("costo_hoy", False)
