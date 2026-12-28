@@ -158,7 +158,9 @@ def abierto_a_mano(pid):
         return None
     variable = cuentas.VARIABLES[agente]
     entorno = entorno_de(pid)
-    carpeta = (os.environ if entorno is None else entorno).get(variable)
+    if entorno is None:
+        return None  # no se sabe con qué cuenta: lo abriría con la de siempre
+    carpeta = entorno.get(variable)
     cuenta = None
     if carpeta and carpeta != os.environ.get(variable):
         ruta = os.path.normpath(os.path.expanduser(carpeta))

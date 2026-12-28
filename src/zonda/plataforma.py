@@ -3,7 +3,7 @@ sesión, la fuente de la terminal, los botones de las ventanas y cómo se escrib
 
 En Linux todo sale de /proc y de las convenciones del escritorio (XDG). En Mac:
 - la carpeta de un proceso sale de libproc (lo mismo que usa psutil) y, si falla, de lsof;
-- su comando y los procesos de una terminal, de ps;
+- su comando y sus variables, de sysctl (lo que lee ps, sin abrir otro programa); los procesos de una terminal, de ps;
 - los avisos, de osascript; el ícono que se mueve en el Dock, de AppKit; y abrir al iniciar sesión, de un LaunchAgent;
 - los atajos van con Cmd y casi siempre sin Shift, como en iTerm (las terminales siguen recibiendo Ctrl+C y compañía).
 """
@@ -15,6 +15,7 @@ import logging
 import os
 import plistlib
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -77,14 +78,16 @@ def _carpeta_lsof(pid):
 
 
 def comando_de(pid):
-    """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac salen de ps, partidos por
-    espacios: alcanza para reconocer un programa por su nombre."""
+    """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac, los de otro usuario salen de ps,
+    partidos por espacios: alcanza para reconocer un programa por su nombre."""
     if not ES_MAC:
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as f:
                 return [a.decode("utf-8", "replace") for a in f.read().split(b"\0") if a]
         except OSError:
             return []
+    if datos := _procargs(pid):
+        return datos[0]
     try:
         r = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(int(pid))], capture_output=True, text=True, timeout=3)
     except (OSError, subprocess.TimeoutExpired, ValueError):
@@ -93,13 +96,52 @@ def comando_de(pid):
 
 
 def entorno_de(pid):
-    """Las variables con las que arrancó un proceso, o None si no se pueden ver (en Mac, nunca)."""
+    """Las variables con las que arrancó un proceso, o None si no se pueden ver."""
+    if ES_MAC:
+        datos = _procargs(pid)
+        variables = datos[1] if datos else []  # de los programas del sistema, macOS da los argumentos sin las variables
+    else:
+        try:
+            with open(f"/proc/{pid}/environ", "rb") as f:
+                variables = [v.decode("utf-8", "replace") for v in f.read().split(b"\0") if v]
+        except OSError:
+            return None
+    pares = [v.partition("=") for v in variables]
+    return {nombre: valor for nombre, _, valor in pares} or None
+
+
+_KERN_PROCARGS2 = (1, 49)  # CTL_KERN, KERN_PROCARGS2
+
+
+def _procargs(pid):
+    """(argumentos, variables) de un proceso en Mac, o None si ya terminó o es de otro usuario. Se mira cada pocos segundos
+    en cada terminal: con un ps por cada una, la ventana se trababa.
+
+    El sistema da la cantidad de argumentos, la ruta del programa, ceros de relleno y después los argumentos y las variables,
+    cada uno terminado en cero."""
     try:
-        with open(f"/proc/{pid}/environ", "rb") as f:
-            pares = [v.decode("utf-8", "replace").partition("=") for v in f.read().split(b"\0") if v]
-    except OSError:
+        sysctl = ctypes.CDLL(None).sysctl
+        nombre = (ctypes.c_int * 3)(*_KERN_PROCARGS2, int(pid))
+        tam = ctypes.c_size_t(0)
+        if sysctl(nombre, 3, None, ctypes.byref(tam), None, ctypes.c_size_t(0)) != 0:
+            return None
+        tam.value += 4096
+        buf = ctypes.create_string_buffer(tam.value)
+        if sysctl(nombre, 3, buf, ctypes.byref(tam), None, ctypes.c_size_t(0)) != 0:
+            return None
+    except (OSError, AttributeError, ValueError):
         return None
-    return {nombre: valor for nombre, _, valor in pares}
+    return leer_procargs(buf.raw[: tam.value])
+
+
+def leer_procargs(crudo):
+    """(argumentos, variables) de lo que da KERN_PROCARGS2, o None si no tiene esa forma."""
+    if len(crudo) < 4:
+        return None
+    cuantos = struct.unpack("i", crudo[:4])[0]
+    partes = crudo[4:].partition(b"\0")[2].lstrip(b"\0").split(b"\0")
+    textos = [[x.decode("utf-8", "replace") for x in grupo if x] for grupo in (partes[:cuantos], partes[cuantos:])]
+    return tuple(textos) if textos[0] else None
 
 
 def procesos_de_sesion(sid):

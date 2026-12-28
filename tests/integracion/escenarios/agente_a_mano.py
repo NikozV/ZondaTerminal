@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import Escenario  # noqa: E402
 
+from zonda import cuentas  # noqa: E402
 from zonda.sistema import proceso_al_frente  # noqa: E402
 
 CLAUDE = Path(os.environ["CLAUDE_CONFIG_DIR"])
@@ -61,6 +62,17 @@ def pasos(e):
     )
     terminal.term.feed_child(b"\x04")
     e.esperar(lambda: terminal.a_dict()["cmd"] == "", "sigue siendo una terminal")
+
+    e.seccion("Con otra cuenta, como un alias que elige su carpeta")
+    trabajo = CLAUDE.parent / "claude-trabajo"
+    (trabajo / "sessions").mkdir(parents=True)
+    cuentas.guardar([cuentas.armar("Trabajo", "claude", str(trabajo), "trabajo")])
+    terminal.term.feed_child(f"CLAUDE_CONFIG_DIR='{trabajo}' claude\n".encode())
+    e.esperar(lambda: len(llamadas()) == 4, "arranca claude")
+    pid = proceso_al_frente(terminal.term.get_pty().get_fd())
+    (trabajo / "sessions" / f"{pid}.json").write_text(json.dumps({"pid": pid, "sessionId": OTRA}))
+    datos = terminal.a_dict()
+    e.verificar((datos["cuenta"], datos["sesion"]) == ("trabajo", OTRA), "se guarda con esa cuenta y su conversación", datos)
 
 
 sys.exit(Escenario().correr(pasos))
