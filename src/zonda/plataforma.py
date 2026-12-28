@@ -329,6 +329,7 @@ ATAJOS_MAC = {
     "Ctrl+Shift+AvPág": "⌥⇧⌘↓",
     **{f"Alt+{n}": f"⌘{n}" for n in range(1, 10)},
     "Ctrl+Shift+N": "⌘N",
+    "Ctrl+Shift+P": "⌘P",  # como en los editores de código
     "Ctrl+Shift+B": "⌘B",
     "Ctrl+Shift+L": "⌘L",
     "Ctrl+Shift+D": "⇧⌘G",

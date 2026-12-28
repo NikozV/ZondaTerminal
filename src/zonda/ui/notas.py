@@ -408,6 +408,18 @@ class Notas:
         self.poner_modo(self.modo_previo)
         self.enfocar()
 
+    def ir_a(self, rel):
+        """Muestra esa nota, aunque el Vault esté oculto o todavía no se haya leído."""
+        if not self.preparado:
+            self.pendiente, self.editar_al_abrir = rel, False
+        if self.modo == "oculto":
+            self.poner_modo(self.modo_previo)
+        if self.boveda and self.filas:
+            self.abrir(rel)
+        else:
+            self.pendiente = rel  # se abre cuando termina de leer el vault
+        self.enfocar()
+
     def enfocar(self):
         if self.editando:
             self.texto.grab_focus()

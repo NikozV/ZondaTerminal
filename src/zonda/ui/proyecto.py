@@ -445,8 +445,8 @@ class Proyecto:
         self.pagina.pack_start(fila, False, False, 0)
         self.pagina.pack_start(self.contenido, True, True, 0)
 
-    def abrir_archivo(self, ruta, posicion=None):
-        """Muestra un archivo en el visor, al costado de las terminales (visor.py)."""
+    def abrir_archivo(self, ruta, posicion=None, linea=None):
+        """Muestra un archivo en el visor, al costado de las terminales (visor.py). linea: abre ahí, marcada."""
         if self.visor is None:
             from zonda.ui.visor import Visor  # recién cuando hace falta
 
@@ -454,7 +454,7 @@ class Proyecto:
             self.division_visor.pack2(self.visor.caja, True, False)
         self._posicion_visor = posicion
         self.mostrar_vista("terminales")
-        self.visor.abrir(ruta)
+        self.visor.abrir(ruta, linea)
 
     def mostrar_visor(self, visible):
         if not self.visor:

@@ -47,6 +47,7 @@ class Visor:
         self.codificacion = "UTF-8"
         self.mtime = None
         self.web = None
+        self.linea = None  # la que se busca y queda marcada (desde el buscador)
         self.generacion = 0  # para descartar un coloreado viejo si abriste otro archivo mientras tanto
 
         self.caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -108,6 +109,8 @@ class Visor:
                 buf, estilo, foreground=color, style=Pango.Style.ITALIC if estilo == "comentario" else Pango.Style.NORMAL
             )
         etiqueta_color(self.numeros.get_buffer(), "tenue", foreground="#7f849c")
+        etiqueta_color(self.numeros.get_buffer(), "buscada", foreground="#a78bfa", weight=Pango.Weight.BOLD)
+        etiqueta_color(buf, "buscada", paragraph_background="#3a3358")
         # Imagen
         self.imagen = Gtk.Image()
         desliza_img = Gtk.ScrolledWindow()
@@ -131,9 +134,9 @@ class Visor:
         self.aplicar_tema()
 
     # --- abrir y cerrar ---
-    def abrir(self, ruta):
-        """Muestra el archivo (lo deja visible al costado de las terminales)."""
-        self.ruta = str(ruta)
+    def abrir(self, ruta, linea=None):
+        """Muestra el archivo (lo deja visible al costado de las terminales). linea: la marca y va hasta ella."""
+        self.ruta, self.linea = str(ruta), linea
         self.tipo = codigo.tipo(self.ruta)
         self.mtime = self._mtime()
         rel = self.relativa()
@@ -150,7 +153,7 @@ class Visor:
             self.icono.set_from_icon_name("text-x-generic-symbolic", Gtk.IconSize.MENU)
         markdown = self.tipo == "markdown" and WebKit2 is not None
         self.b_codigo.set_visible(markdown)
-        self.b_codigo.set_active(False)  # un Markdown abre con formato
+        self.b_codigo.set_active(bool(linea))  # un Markdown abre con formato, salvo que busques una línea
         self.p.mostrar_visor(True)
         self._mostrar()
         if not getattr(self, "_vigilando", False):
@@ -216,6 +219,8 @@ class Visor:
 
     def _mostrar_codigo(self, conservar):
         self.pila.set_visible_child_name("codigo")
+        if conservar:
+            self.linea = None  # el archivo cambió: te quedas donde estabas, y esa línea ya puede ser otra
         posicion = self.desliza.get_vadjustment().get_value() if conservar else 0
         try:
             texto, self.codificacion = leer_para_mostrar(self.ruta)
@@ -230,7 +235,7 @@ class Visor:
         buf.insert_with_tags_by_name(buf.get_start_iter(), "\n".join(str(i) for i in range(1, lineas + 1)), "tenue")
         self.texto.get_buffer().set_text(texto)  # primero sin colores: se ve enseguida
         self.info.set_text(self._info(lineas))
-        GLib.idle_add(lambda: self.desliza.get_vadjustment().set_value(posicion) and False)
+        self._ubicar(posicion)
 
         def colorear():  # en un hilo: un archivo grande tarda
             lenguaje, partes = codigo.partes(texto, nombre)
@@ -257,8 +262,30 @@ class Visor:
             else:
                 buf.insert(fin, fragmento)
         self.info.set_text(self._info(lineas, lenguaje))
-        GLib.idle_add(lambda: self.desliza.get_vadjustment().set_value(posicion) and False)
+        self._ubicar(posicion)
         return False
+
+    def _ubicar(self, posicion):
+        """Después de poner el texto: va a la línea buscada, si hay una, o a donde estabas."""
+        if not self.linea:
+            GLib.idle_add(lambda: self.desliza.get_vadjustment().set_value(posicion) and False)
+            return
+        generacion, i = self.generacion, min(self.linea, self.texto.get_buffer().get_line_count()) - 1
+        for vista in (self.texto, self.numeros):
+            buf = vista.get_buffer()
+            ini, fin = buf.get_iter_at_line(i), buf.get_iter_at_line(i)
+            fin.forward_line()
+            buf.apply_tag_by_name("buscada", ini, fin)
+
+        def ir():
+            if generacion == self.generacion and self.linea:
+                y, alto = self.texto.get_line_yrange(self.texto.get_buffer().get_iter_at_line(i))
+                ajuste = self.desliza.get_vadjustment()
+                ajuste.set_value(y - (ajuste.get_page_size() - alto) / 3)
+            return False
+
+        GLib.idle_add(ir)
+        GLib.timeout_add(150, ir)  # GTK mide los renglones de a poco: en un archivo largo, el alto se sabe un rato después
 
     def _mostrar_imagen(self):
         ancho = max(200, self.pila.get_allocated_width() - 24)
