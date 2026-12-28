@@ -66,6 +66,7 @@ ATAJOS = (
             ("Ctrl+Shift+O", "Dividir: terminal abajo"),
             ("Ctrl+Shift+X", "Maximizar / restaurar el panel"),
             ("Ctrl+Shift+W", "Cerrar el panel"),
+            ("Ctrl+Shift+R", "Reabrir el último panel cerrado"),
             ("Alt+flechas", "Pasar al panel de al lado"),
             ("Ctrl+Shift+F", "Buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)"),
             ("Ctrl+Shift+C / V", "Copiar / pegar"),

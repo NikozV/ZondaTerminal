@@ -18,6 +18,7 @@ def cmd(monkeypatch):
     ("estado", "tecla", "en_linux"),
     [
         (CMD, "t", (CMD | SHIFT, "t")),  # nueva terminal
+        (CMD | SHIFT, "t", (CMD | SHIFT, "r")),  # reabrir el panel cerrado, como en los navegadores
         (CMD, "d", (CMD | SHIFT, "e")),  # dividir al lado y abajo, como iTerm
         (CMD | SHIFT, "d", (CMD | SHIFT, "o")),
         (CMD | SHIFT, "Return", (CMD | SHIFT, "x")),
@@ -63,8 +64,7 @@ def test_cmd_va_por_lineas(estado, tecla, codigo):
         (OPCION, "Left"),  # salta una palabra
         (OPCION, "2"),  # escribe un signo
         (SHIFT, "a"),
-        (CMD | SHIFT, "t"),  # el de Linux, cambiando Ctrl por Cmd: en Mac va sin Shift
-        (CMD | SHIFT, "w"),
+        (CMD | SHIFT, "w"),  # el de Linux, cambiando Ctrl por Cmd: en Mac va sin Shift
     ],
 )
 def test_lo_demas_no_es_de_zonda(estado, tecla):

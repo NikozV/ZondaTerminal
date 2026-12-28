@@ -106,6 +106,7 @@ Cada proyecto tiene sus paneles: terminales, agentes o comandos. Los divides al 
 - <kbd>Ctrl+Shift+X</kbd> maximiza el panel (los demás siguen corriendo) y lo vuelve a su lugar.
 - <kbd>Ctrl+Shift+F</kbd> (o la lupa del panel) busca en lo que mostró la terminal. <kbd>Enter</kbd> va al anterior y <kbd>Shift+Enter</kbd> al siguiente.
 - <kbd>Ctrl+Shift+W</kbd> cierra el panel. Si hay un agente trabajando, te pregunta antes.
+- <kbd>Ctrl+Shift+R</kbd> reabre el último panel que cerraste, en su lugar: una terminal, en su carpeta y con lo que mostraba; un agente, con su conversación; un comando vuelve a correr. De nuevo, el anterior. Se acuerda de los últimos 10 hasta que cierras Zonda.
 - El menú ⋮ de cada panel tiene todo esto, más **Agente al lado** y **Agente abajo**.
 - **Clic derecho** en la terminal: copiar, pegar, tus [comandos personalizados](#comandos-personalizados), buscar, dividir y cerrar.
 
@@ -443,6 +444,7 @@ También están en ☰ → **Atajos de teclado** (<kbd>Ctrl+?</kbd>), que abre A
 | <kbd>Ctrl+Shift+O</kbd> | Terminal abajo |
 | <kbd>Ctrl+Shift+T</kbd> | Nueva terminal |
 | <kbd>Ctrl+Shift+W</kbd> | Cerrar el panel |
+| <kbd>Ctrl+Shift+R</kbd> | Reabrir el último panel cerrado |
 | <kbd>Ctrl+Shift+X</kbd> | Maximizar / restaurar el panel |
 | <kbd>Alt+flechas</kbd> | Pasar al panel de al lado |
 | <kbd>Ctrl+Shift+F</kbd> | Buscar en la terminal |

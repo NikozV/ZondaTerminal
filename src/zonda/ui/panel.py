@@ -59,6 +59,7 @@ PCRE2_CASELESS = 0x00000008
 # ---------------------------------------------------------------------------
 
 
+REABRIR = "Reabrir el panel cerrado   (Ctrl+Shift+R)"
 PENDIENTE = "⏎ Enter para correr:"  # un comando restaurado que espera que lo corras
 RECUERDA = 10  # segundos que se recuerda un agente abierto a mano que ya no está: al apagar puede irse antes que Zonda
 ESPERA_KILL = 3  # segundos que tiene lo de un panel cerrado para irse solo, antes del SIGKILL
@@ -173,12 +174,14 @@ class Panel:
             (None, None),
             (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
             (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas(REABRIR), lambda *_: self.app.reabrir_panel()),
         ]:
             item = Gtk.SeparatorMenuItem() if texto is None else Gtk.MenuItem(label=texto)
             if fn:
                 item.connect("activate", fn)
             menu.append(item)
         menu.show_all()
+        self.item_reabrir = menu.get_children()[-1]
         self.items_agente = [i for i in menu.get_children() if (i.get_label() or "").startswith("Agente ")]
         self.nombrar_agente()
         mas = self.boton_mas = Gtk.MenuButton(
@@ -187,7 +190,7 @@ class Panel:
             tooltip_text="Tus comandos, dividir, maximizar, cerrar",
             image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.MENU),
         )
-        mas.connect("toggled", lambda b: b.get_active() and self.item_comandos.set_submenu(menu_comandos(self)))
+        mas.connect("toggled", self._al_abrir_menu)
         self.lupa = Gtk.Button.new_from_icon_name("edit-find-symbolic", Gtk.IconSize.MENU)
         self.lupa.set_relief(Gtk.ReliefStyle.NONE)
         self.lupa.set_tooltip_text(teclas("Buscar en esta terminal (Ctrl+Shift+F)"))
@@ -1005,6 +1008,12 @@ class Panel:
         self._eleccion_repetida = t.get_has_selection()
         return False
 
+    def _al_abrir_menu(self, boton):
+        """El menú ⋮: tus comandos y si hay algo para reabrir pueden haber cambiado."""
+        if boton.get_active():
+            self.item_comandos.set_submenu(menu_comandos(self))
+            self.item_reabrir.set_sensitive(self.app.se_puede_reabrir())
+
     def menu_contextual(self):
         """El menú del clic derecho en la terminal: copiar y pegar, tus comandos, y dividir o cerrar el panel."""
         menu = Gtk.Menu()
@@ -1023,9 +1032,11 @@ class Panel:
             (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
             (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
             (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas(REABRIR), lambda *_: self.app.reabrir_panel()),
         ]:
             item = Gtk.MenuItem(label=texto)
             item.connect("activate", fn)
             menu.append(item)
+        item.set_sensitive(self.app.se_puede_reabrir())  # el último: reabrir
         menu.show_all()
         return menu

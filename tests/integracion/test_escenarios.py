@@ -554,6 +554,13 @@ def test_agente_a_mano(tmp_path, monkeypatch):
     correr("agente_a_mano.py", tmp_path)
 
 
+def test_reabrir(tmp_path):
+    (tmp_path / "uno" / "sub").mkdir(parents=True)
+    (tmp_path / "dos").mkdir()
+    configurar(tmp_path, [{"nombre": n, "ruta": str(tmp_path / n), "paneles": [""]} for n in ("uno", "dos")])
+    correr("reabrir.py", tmp_path)
+
+
 def test_novedades(tmp_path):
     """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
     from zonda import __version__, novedades
