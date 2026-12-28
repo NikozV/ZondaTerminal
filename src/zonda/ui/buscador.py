@@ -120,6 +120,7 @@ class VentanaBuscador:
             (bool(p), "Ver las terminales", "Ctrl+Shift+D", lambda: self._vista("terminales"), ""),
             (bool(p), "Ver los cambios", "Ctrl+Shift+D", lambda: self._vista("cambios"), "git diff commit"),
             (bool(p), "Nueva tarea", "Ctrl+Shift+B", lambda: app.dialogo_nueva_tarea(p.padre or p), "rama worktree"),
+            (bool(p), "Buscar en el proyecto", "Ctrl+Shift+G", app.buscar_texto, "texto archivos grep"),
             (True, "Agregar proyecto", "Ctrl+Shift+N", app.dialogo_agregar, "nuevo carpeta"),
             (True, "Mostrar / ocultar el explorador", "Ctrl+Shift+L", self._explorador, "archivos arbol"),
             (True, "Vault", "Ctrl+Shift+M", app.notas.alternar, "notas obsidian"),
@@ -165,6 +166,10 @@ class VentanaBuscador:
         palabras = buscador.normal(consulta).split()
         if palabras:
             salen = buscador.buscar(self.fijos + self.leidos, consulta)
+            if self.p:  # al final: por si lo que buscas no es un nombre
+                texto = self.entrada.get_text().strip()
+                que = f"Buscar «{texto}» en los archivos de {self.p.nombre}"
+                salen.append(buscador.hallable("accion", que, "", lambda: self.app.buscar_texto(texto)))
         else:
             salen = [h for h in self.fijos if h.tipo != "accion"] + [h for h in self.fijos if h.tipo == "accion"]
         for fila in self.lista.get_children():

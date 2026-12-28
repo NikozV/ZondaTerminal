@@ -25,6 +25,7 @@ def cmd(monkeypatch):
         (CMD | SHIFT, "g", (CMD | SHIFT, "d")),  # Terminales / Cambios
         (CMD | OPCION, "Left", (OPCION, "Left")),
         (CMD, "3", (OPCION, "3")),
+        (CMD | SHIFT, "f", (CMD | SHIFT, "g")),  # buscar en el proyecto
         (CMD, "p", (CMD | SHIFT, "p")),  # el buscador, como en los editores
         (CMD | SHIFT, "braceleft", (CMD, "Page_Up")),  # con Shift, [ llega como {
         (CMD | SHIFT | OPCION, "Down", (CMD | SHIFT, "Page_Down")),
