@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 import sys
 from pathlib import Path
 
@@ -9,7 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from apoyo import Escenario  # noqa: E402
 
 from zonda import cuentas  # noqa: E402
+from zonda.config import SESION, leer_json  # noqa: E402
 from zonda.sistema import proceso_al_frente  # noqa: E402
+from zonda.ui import panel as panel_py  # noqa: E402
 
 CLAUDE = Path(os.environ["CLAUDE_CONFIG_DIR"])
 REGISTRO = Path(os.environ["FAKE_OUT"])
@@ -73,6 +76,39 @@ def pasos(e):
     (trabajo / "sessions" / f"{pid}.json").write_text(json.dumps({"pid": pid, "sessionId": OTRA}))
     datos = terminal.a_dict()
     e.verificar((datos["cuenta"], datos["sesion"]) == ("trabajo", OTRA), "se guarda con esa cuenta y su conversación", datos)
+
+    terminal.term.feed_child(b"\x04")
+    e.esperar(lambda: terminal.a_dict()["cmd"] == "", "sales de ese también")
+
+    e.seccion("Al apagar la PC, el agente puede irse antes que Zonda")
+    guardado = lambda: next(x for x in leer_json(SESION, {})["proyectos"]["uno"]["paneles"] if x["id"] == terminal.id)  # noqa: E731
+    e.app.guardar(recordar=True)
+    e.verificar(guardado()["sesion"] == OTRA, "recién ido, todavía se recuerda", guardado())
+    e.app.guardar()
+    e.verificar(guardado()["cmd"] == "", "si cierras tú, vale lo que hay: una terminal", guardado())
+    panel_py.RECUERDA = 0
+    e.app.guardar(recordar=True)
+    e.verificar(guardado()["cmd"] == "", "y pasados unos segundos también", guardado())
+    panel_py.RECUERDA = 10
+
+    e.seccion("Dos agentes iguales abiertos a mano")
+    p.agregar_panel("")
+    otra = next(x for x in p.paneles if x.tipo == "terminal" and x is not terminal)
+    e.esperar(lambda: otra.pid, "abre otra terminal")
+    e.bombear(1)
+    codex = lambda: [x for x in REGISTRO.read_text().splitlines() if x.startswith("CODEX")]  # noqa: E731
+    for n, x in enumerate((terminal, otra), 1):
+        x.term.feed_child(b"codex\n")
+        e.esperar(lambda n=n: len(codex()) == n, f"arranca codex ({n})")
+    datos = [x.a_dict() for x in p.paneles if x.tipo == "terminal"]
+    e.verificar([d["cmd"] for d in datos] == ["codex", "codex"], "se guardan los dos", datos)
+    e.verificar([d["continuar"] for d in datos] == [True, False], "solo uno retoma la última de la carpeta", datos)
+
+    e.seccion("Se apaga la PC")
+    os.kill(proceso_al_frente(terminal.term.get_pty().get_fd()), signal.SIGKILL)
+    e.bombear(0.5)
+    e.app._senal()
+    e.verificar(guardado()["cmd"] == "codex", "el codex que se fue antes igual queda para retomar", guardado())
 
 
 sys.exit(Escenario().correr(pasos))

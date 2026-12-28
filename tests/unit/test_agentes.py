@@ -46,12 +46,30 @@ def test_agente_abierto_a_mano_con_su_conversacion(tmp_path, monkeypatch):
 
 
 def test_agente_abierto_a_mano_solo_si_es_una_charla(monkeypatch):
-    for argumentos in (["claude", "-p", "hola"], ["claude", "mcp", "list"], ["codex", "exec", "x"], ["vim", "claude"], []):
-        proceso(monkeypatch, argumentos)
-        assert a.abierto_a_mano(7) is None, argumentos
-    for argumentos in (["codex"], ["codex", "resume"], ["node", "/usr/bin/codex.js", "--model", "x"]):
-        proceso(monkeypatch, argumentos)
-        assert a.abierto_a_mano(7)["cmd"] == "codex"
+    for linea in (
+        "claude -p hola",
+        "claude mcp list",
+        "claude --model opus mcp list",
+        "claude --version",
+        "codex exec x",
+        "codex -m modelo exec x",
+        "gemini -p hola",
+        "vim claude",
+        "",
+    ):
+        proceso(monkeypatch, linea.split(), HOME="/casa")
+        assert a.abierto_a_mano(7) is None, linea
+    for argumentos in (
+        ["codex"],
+        ["codex", "resume"],
+        ["codex", "-p", "perfil"],
+        ["codex", "arregla el test"],
+        ["node", "/usr/bin/codex.js", "--model", "x"],
+        ["claude", "arregla el test"],
+        ["claude", "--model", "opus", "sigue con el exec"],
+    ):
+        proceso(monkeypatch, argumentos, HOME="/casa")
+        assert a.abierto_a_mano(7)["cmd"] == a.agente_corriendo(argumentos), argumentos
     assert a.abierto_a_mano(None) is None
 
 

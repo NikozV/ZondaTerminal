@@ -59,6 +59,7 @@ PCRE2_CASELESS = 0x00000008
 
 
 PENDIENTE = "⏎ Enter para correr:"  # un comando restaurado que espera que lo corras
+RECUERDA = 10  # segundos que se recuerda un agente abierto a mano que ya no está: al apagar puede irse antes que Zonda
 ESPERA_KILL = 3  # segundos que tiene lo de un panel cerrado para irse solo, antes del SIGKILL
 
 
@@ -129,6 +130,7 @@ class Panel:
         self.contexto = None  # cuánto contexto usa el agente (contexto.py): el anillo junto a la lupa
         self._mtime_contexto = None
         self._codex = (None, None, 0.0)  # (conversación, su archivo, cuándo se buscó)
+        self._visto_a_mano = (None, 0.0)  # (el agente abierto a mano en esta terminal, cuándo se vio)
         self._apretado = None  # dónde empezó el arrastre del mouse (para elegir_como_terminal)
         self._con_rueda = False  # mientras se le da a la terminal un gesto del trackpad (solo en Mac)
         self._con_option = False  # mientras se le da a la terminal una tecla con Option (solo en Mac)
@@ -671,19 +673,45 @@ class Panel:
             self.poner_estado(nuevo)
         return False
 
-    def _agente_a_mano(self):
-        """Si en esta terminal abriste un agente a mano, con qué datos se guarda el panel para retomarlo al reabrir:
-        como uno de agente. {} si no hay ninguno (o si saliste de él): sigue siendo una terminal."""
+    def _ver_a_mano(self, recordar):
+        """El agente que abriste a mano en esta terminal, como datos de un panel, o None. recordar: si ya no está, vale el
+        que se vio hace unos segundos."""
         pty = self.term.get_pty() if self.tipo == "terminal" and self.pid else None
         pid = proceso_al_frente(pty.get_fd()) if pty else None
         datos = abierto_a_mano(pid)
+        if datos:
+            datos["cwd"] = carpeta_de(pid) or self.cwd
+            self._visto_a_mano = (datos, time.monotonic())
+        elif recordar and time.monotonic() - self._visto_a_mano[1] < RECUERDA:
+            datos = self._visto_a_mano[0]
+        return datos
+
+    def _agente_a_mano(self, recordar):
+        """Si en esta terminal abriste un agente a mano, con qué datos se guarda el panel para retomarlo al reabrir:
+        como uno de agente. {} si no hay ninguno (o si saliste de él): sigue siendo una terminal."""
+        datos = self._ver_a_mano(recordar)
         if not datos:
             return {}
-        if datos["continuar"] and any(p.agente == agente_de(datos["cmd"]) for p in self.proyecto.paneles):
-            datos["continuar"] = False  # «la última de la carpeta» puede ser la del otro panel: no se abre dos veces
-        return {**datos, "cwd": carpeta_de(pid) or self.cwd}
+        if datos["continuar"] and self._otro_la_retoma(agente_de(datos["cmd"]), recordar):
+            datos = {**datos, "continuar": False}
+        return datos
 
-    def a_dict(self):
+    def _otro_la_retoma(self, agente, recordar):
+        """¿Otro panel del proyecto puede retomar «la última conversación de la carpeta»? Uno del mismo agente, o una
+        terminal donde también lo abriste: de esas, le toca a la primera. Dos agentes en la misma la mezclarían."""
+        antes = True
+        for p in self.proyecto.paneles:
+            if p is self:
+                antes = False
+            elif p.agente == agente:
+                return True
+            elif (otro := p._ver_a_mano(recordar)) and agente_de(otro["cmd"]) == agente and (antes or not otro["continuar"]):
+                return True
+        return False
+
+    def a_dict(self, recordar=False):
+        """Lo que se guarda del panel. recordar: un agente abierto a mano que se acaba de ir todavía cuenta. Al apagar la
+        PC, el sistema cierra todo a la vez y el agente puede terminar antes de que Zonda guarde."""
         return {
             "id": self.id,
             "cmd": self.cmd,
@@ -693,7 +721,7 @@ class Panel:
             "continuar": self.continuar,
             "inicial": self.inicial,
             **({"cuenta": self.cuenta} if self.agente else {}),  # None también: la de siempre, a propósito
-            **self._agente_a_mano(),
+            **self._agente_a_mano(recordar),
         }
 
     def agente_vivo(self):

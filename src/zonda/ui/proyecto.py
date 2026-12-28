@@ -1530,8 +1530,8 @@ class Proyecto:
         self.marca_notas.set_tooltip_text(plural(cuantas, "nota adhesiva", "notas adhesivas"))
         self.marca_notas.set_visible(cuantas > 0)
 
-    def a_sesion(self):
-        paneles = [p.a_dict() for p in self.paneles] if self.abierto else self.guardados
+    def a_sesion(self, recordar=False):
+        paneles = [p.a_dict(recordar) for p in self.paneles] if self.abierto else self.guardados
         disposicion = serializar(self.raiz) if self.abierto else self.disposicion_guardada
         return {
             "abierto": self.abierto,

@@ -1701,7 +1701,7 @@ class Zonda(Gtk.Application):
             AUTOSTART.unlink(missing_ok=True)
 
     # --- sesión ---
-    def estado_sesion(self):
+    def estado_sesion(self, recordar=False):
         ventana = {
             "escala": round(self.escala, 3),
             "barra": self.division.get_position(),
@@ -1724,14 +1724,15 @@ class Zonda(Gtk.Application):
             "ventana": ventana,
             "seleccionado": sel.clave if sel else None,
             "sesiones": sesiones.a_guardar(self.sesiones, self.sesion_actual, elegidos, self.estilos),
-            "proyectos": {**self.sesion_sin_cargar, **{p.clave: p.a_sesion() for p in self.todos()}},
+            "proyectos": {**self.sesion_sin_cargar, **{p.clave: p.a_sesion(recordar) for p in self.todos()}},
         }
 
     def sesion_cambiada(self):
         self.ultimo_guardado = None
 
-    def guardar(self, pantallas=False):
-        estado = self.estado_sesion()
+    def guardar(self, pantallas=False, recordar=False):
+        """recordar: ver Panel.a_dict. Al guardar solo y al apagar; si cierras tú, vale lo que hay en ese momento."""
+        estado = self.estado_sesion(recordar)
         if estado != self.ultimo_guardado:
             escribir_json(SESION, estado)
             self.ultimo_guardado = estado
@@ -1744,7 +1745,7 @@ class Zonda(Gtk.Application):
     def _autoguardar(self):
         if not self.saliendo:
             try:
-                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30)
+                self.guardar(pantallas=time.time() - self.ultimo_scroll > 30, recordar=True)
             except Exception:  # un error (disco lleno, un panel raro) apagaba este reloj: no se guardaba más hasta reiniciar
                 log.exception("error al guardar la sesión")
         return True
@@ -1797,13 +1798,14 @@ class Zonda(Gtk.Application):
         self._sincronizar_proyectos()
         self.adhesivas.tic(self.segundos)
 
-    def salir(self):
+    def salir(self, apagando=False):
+        """apagando: lo pide el sistema (se apaga la PC o se cierra la sesión), no tú."""
         if self.saliendo:
             return
         unica.cerrando()
         self.notas.guardar_nota(preguntar=False)
         self.adhesivas.al_salir()
-        self.guardar(pantallas=True)
+        self.guardar(pantallas=True, recordar=apagando)
         self.saliendo = True
         cerrados = []
         for p in self.todos():
@@ -1846,7 +1848,7 @@ class Zonda(Gtk.Application):
             self.ir_a(p)
 
     def _senal(self, *_):
-        self.salir()
+        self.salir(apagando=True)
         return False
 
     def _capturar(self):
