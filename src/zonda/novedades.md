@@ -10,7 +10,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
-## Sin publicar
+## 0.21.0 · 2026-12-28
 
 ### Nuevo
 
@@ -19,6 +19,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Seguir los enlaces al editar una nota**: en el Vault, `Ctrl+clic` en un `[[enlace]]` lo abre sin salir del editor (en Mac, `⌘ + clic`), o `Alt+Enter` con el cursor encima. Atrás vuelve a donde estabas.
 - **Un aviso cuando queda poco de tu plan**: al llegar al 80 % y al 95 % de la sesión o de la semana, en Claude o en Codex, con cuándo se reinicia. Se apaga en ☰ → Ajustes → Agentes.
 - **Reabrir el panel que cerraste**: `Ctrl+Shift+R` (en Mac, `⇧⌘T`) vuelve a abrir el último panel cerrado, en su lugar: una terminal con lo que mostraba, un agente con su conversación. También está en el menú ⋮ y en el clic derecho.
+- **Invítame un cafecito**: Zonda es gratis. Si te sirve y quieres apoyarla, en «Acerca de Zonda» está el enlace.
 
 ### Mejoras
 
