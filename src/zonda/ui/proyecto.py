@@ -1038,6 +1038,14 @@ class Proyecto:
             p.actualizar_cabecera()
         GLib.idle_add(panel.enfocar)
 
+    def mostrar_panel(self, panel):
+        """Lo deja a la vista y con el teclado, aunque estés en Cambios o con otro panel maximizado."""
+        self.mostrar_vista("terminales")
+        if self.zoom and self.zoom is not panel:
+            self.alternar_zoom(panel)
+        else:
+            GLib.idle_add(panel.enfocar)
+
     def mover_foco(self, direccion):
         """Alt+flechas: pasa al panel que está a la izquierda, derecha, arriba o abajo."""
         actual = self.ultimo_foco if self.ultimo_foco in self.paneles else None
@@ -1521,6 +1529,8 @@ class Proyecto:
         self.app.barra_sesiones.actualizar()
 
     def visto(self):
+        for panel in self.paneles:
+            panel.por_ver = False
         if self.actividad or self.no_visto:
             self.actividad = self.no_visto = False
             self.refrescar_fila()

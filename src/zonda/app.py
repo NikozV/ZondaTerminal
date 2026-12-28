@@ -56,6 +56,7 @@ from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
 from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
+from zonda.ui.bandeja import BandejaAgentes
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
 from zonda.ui.gtk import Gdk, GdkPixbuf, Gio, GLib, Gtk, Vte, primario
@@ -339,6 +340,8 @@ class Zonda(Gtk.Application):
         datos = ventana.get("adhesivas") if isinstance(ventana.get("adhesivas"), dict) else {}
         self.adhesivas = ColumnaAdhesivas(self, visible=datos.get("visible") is True)
         self.cabecera.pack_start(self.adhesivas.boton)
+        self.bandeja = BandejaAgentes(self)  # qué hace cada agente, y cuántos te esperan
+        self.cabecera.pack_start(self.bandeja.boton)
         self.cabecera.pack_end(self._menu_principal())
         self.boton_modo = Gtk.Button()
         self.boton_modo.connect("clicked", lambda *_: self.alternar_modo())
@@ -1158,6 +1161,13 @@ class Zonda(Gtk.Application):
         self.cambiar_sesion(self.sesion_de(p))
         self.lista.select_row(p.fila)
 
+    def ir_al_panel(self, panel):
+        """Muestra ese panel, esté en la sesión y en la vista que esté."""
+        if self.notas.modo == "completo":
+            self.notas.poner_modo("oculto")
+        self.ir_a(panel.proyecto)
+        panel.proyecto.mostrar_panel(panel)
+
     def siguiente_sesion(self):
         """Ctrl+Shift+S: pasa a la sesión que sigue (después de la última, la primera)."""
         if len(self.sesiones) > 1:
@@ -1480,6 +1490,9 @@ class Zonda(Gtk.Application):
                 return True
             if k == Gdk.KEY_a:
                 self.adhesivas.alternar()
+                return True
+            if k == Gdk.KEY_j:
+                self.bandeja.alternar()
                 return True
             if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
                 destino = (
@@ -1849,6 +1862,7 @@ class Zonda(Gtk.Application):
             if p.padre and p.abierto and self.segundos % 5 == 0:
                 p.actualizar_git()
         self.barra_sesiones.actualizar()  # lo que te espera en las otras sesiones (solo se rehace si cambió)
+        self.bandeja.actualizar()
         self.arriba.actualizar()  # la rama y lo demás de la barra de íconos, si está a la vista (idem)
         if self.segundos % 5 == 0:
             self.explorador.refrescar_estados()

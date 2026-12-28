@@ -21,6 +21,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Reabrir el panel que cerraste**: `Ctrl+Shift+R` (en Mac, `⇧⌘T`) vuelve a abrir el último panel cerrado, en su lugar: una terminal con lo que mostraba, un agente con su conversación. También está en el menú ⋮ y en el clic derecho.
 - **Un buscador para ir a cualquier parte**: `Ctrl+Shift+P` (en Mac, `⌘P`) encuentra proyectos y tareas de todas las sesiones, archivos del proyecto, notas del Vault y acciones de Zonda. Con `app.py:120` abres el archivo en esa línea.
 - **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
+- **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
 
 ### Mejoras
 

@@ -154,6 +154,8 @@ class Panel:
         zona_titulo = Gtk.EventBox(tooltip_text="Doble clic: maximizar / restaurar")
         zona_titulo.add(self.titulo)
         zona_titulo.connect("button-press-event", self._click_cabecera)
+        # Para la bandeja (ui/bandeja.py): desde cuándo está así, si terminó y no lo viste, y qué permiso pide
+        self.desde, self.por_ver, self.mensaje = time.time(), False, None
         self.estado_lbl = Gtk.Label()
         self.estado_lbl.get_style_context().add_class("estado")
         cerrar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
@@ -667,6 +669,8 @@ class Panel:
         if nuevo == self.estado:
             return False
         anterior, self.estado = self.estado, nuevo
+        self.desde, self.mensaje = time.time(), mensaje if nuevo == "atencion" else None
+        self.por_ver = nuevo == "listo" and anterior in ("trabajando", "atencion") and not self.proyecto.visible()
         self.proyecto.cambio_estado_agente(self, anterior, mensaje)
         self.actualizar_cabecera()
         return True

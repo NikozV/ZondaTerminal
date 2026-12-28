@@ -121,6 +121,13 @@ class VentanaBuscador:
             (bool(p), "Ver los cambios", "Ctrl+Shift+D", lambda: self._vista("cambios"), "git diff commit"),
             (bool(p), "Nueva tarea", "Ctrl+Shift+B", lambda: app.dialogo_nueva_tarea(p.padre or p), "rama worktree"),
             (bool(p), "Buscar en el proyecto", "Ctrl+Shift+G", app.buscar_texto, "texto archivos grep"),
+            (
+                bool(app.bandeja.agentes()),
+                "Tus agentes",
+                "Ctrl+Shift+J",
+                app.bandeja.alternar,
+                "bandeja permiso claude codex",
+            ),
             (True, "Agregar proyecto", "Ctrl+Shift+N", app.dialogo_agregar, "nuevo carpeta"),
             (True, "Mostrar / ocultar el explorador", "Ctrl+Shift+L", self._explorador, "archivos arbol"),
             (True, "Vault", "Ctrl+Shift+M", app.notas.alternar, "notas obsidian"),

@@ -337,6 +337,7 @@ ATAJOS_MAC = {
     "Ctrl+Shift+S": "⇧⌘S",
     "Ctrl+Shift+M": "⇧⌘M",
     "Ctrl+Shift+A": "⇧⌘A",
+    "Ctrl+Shift+J": "⇧⌘J",
 }
 # Los que se escriben de otra manera: varios juntos, y los del Vault (ahí atrás y adelante son ⌘[ y ⌘], como en Safari)
 _TEXTOS_MAC = ATAJOS_MAC | {
