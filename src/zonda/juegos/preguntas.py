@@ -65,20 +65,19 @@ _SUFIJOS = {
     ".rs": "rust",
 }  # fmt: skip
 
-# /** descripción */ y después la función: function nombre(, const nombre = (…) =>, o un método nombre(…) {
-_JSDOC = re.compile(
-    r"/\*\*((?:(?!\*/).){1,2000}?)\*/\s*"
-    r"(?:export\s+)?(?:default\s+)?(?:public\s+|private\s+|protected\s+|static\s+|async\s+)*"
-    r"(?:function\s*\*?\s*([A-Za-z_$][\w$]*)"
-    r"|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]{1,80})?=>|[A-Za-z_$][\w$]*\s*=>)"
-    r"|([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::[^{;]{1,80})?\{)",
-    re.S,
+# Lo que viene después de la descripción: function nombre(, const nombre = (…) =>, o un método nombre(…) {
+# Todas con topes y sin repeticiones que se pisen: re no suelta el candado de Python, y una búsqueda lenta en un archivo
+# raro congela la ventana aunque corra en un hilo.
+_JS = re.compile(
+    r"\s*(?:export\s+)?(?:default\s+)?(?:public\s+|private\s+|protected\s+|static\s+|async\s+)*"
+    r"(?:function(?:\s*\*)?\s*([A-Za-z_$][\w$]*)"
+    r"|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?"
+    r"(?:function\b|\([^)]{0,500}\)\s*(?::[^=]{1,80})?=>|[A-Za-z_$][\w$]*\s*=>)"
+    r"|([A-Za-z_$][\w$]*)\s*\([^)]{0,500}\)\s*(?::[^{;]{1,80})?\{)",
 )
-_GO = re.compile(r"((?:^[ \t]*//[^\n]*\n)+)func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)\s*[\[(]", re.M)
+_GO = re.compile(r"func\s+(?:\([^)\n]{0,200}\)\s*)?([A-Za-z_]\w*)\s*[\[(]")
 _RUST = re.compile(
-    r"((?:^[ \t]*///[^\n]*\n)+)(?:[ \t]*#\[[^\n]*\n)*[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?"
-    r"fn\s+([A-Za-z_]\w*)",
-    re.M,
+    r"[ \t]*(?:pub(?:\([^)]{0,200}\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+([A-Za-z_]\w*)",
 )
 _PALABRAS_JS = {"if", "for", "while", "switch", "catch", "function", "return", "constructor", "super", "else"}
 
@@ -129,24 +128,52 @@ def _linea(texto, posicion):
     return texto.count("\n", 0, posicion) + 1
 
 
+def _jsdocs(texto):
+    """(descripción, dónde termina) de cada /** … */ de hasta 2000 letras."""
+    fin = 0
+    while (inicio := texto.find("/**", fin)) >= 0 and (cierre := texto.find("*/", inicio + 3)) >= 0:
+        fin = cierre + 2
+        if cierre - inicio - 3 > 2000:  # era un «/**» suelto (un patrón como 'src/**'): la descripción empieza más abajo
+            inicio = texto.find("/**", cierre - 2003, cierre)
+        if inicio >= 0 and cierre - inicio - 3 >= 1:
+            yield texto[inicio + 3 : cierre], fin
+
+
 def de_jsdoc(texto, donde):
     preguntas = []
-    for m in _JSDOC.finditer(texto):
-        nombre = next(g for g in m.groups()[1:] if g)
-        lineas = (linea.strip().lstrip("*").strip() for linea in m.group(1).splitlines())
+    for doc, fin in _jsdocs(texto):
+        if not (m := _JS.match(texto, fin)):
+            continue
+        nombre = next(g for g in m.groups() if g)
+        lineas = (linea.strip().lstrip("*").strip() for linea in doc.splitlines())
         descripcion = "\n".join(linea for linea in lineas if not linea.startswith("@"))
         if nombre_valido(nombre) and (pista := pista_de(descripcion, nombre)):
-            preguntas.append(Pregunta(nombre, pista, f"{donde}:{_linea(texto, m.start(2) if m.group(2) else m.end())}"))
+            preguntas.append(Pregunta(nombre, pista, f"{donde}:{_linea(texto, m.start(1) if m.group(1) else m.end())}"))
     return preguntas
 
 
-def _de_comentarios(texto, donde, patron, marca):
-    preguntas = []
-    for m in patron.finditer(texto):
-        nombre = m.group(2)
-        descripcion = "\n".join(linea.strip()[len(marca) :].strip() for linea in m.group(1).splitlines())
-        if nombre_valido(nombre) and (pista := pista_de(descripcion, nombre)):
-            preguntas.append(Pregunta(nombre, pista, f"{donde}:{_linea(texto, m.start(2))}"))
+def _de_comentarios(texto, donde, patron, marca, atributo=None):
+    """Las funciones con un bloque de comentarios justo arriba (en Rust puede haber atributos en el medio, `#[…]`). Línea
+    por línea: una sola expresión para el bloque y la función tardaba segundos con miles de comentarios seguidos."""
+    preguntas, comentarios, con_atributo, pos = [], [], False, 0
+    for linea in texto.split("\n"):
+        inicio, pos = pos, pos + len(linea) + 1
+        limpia = linea.lstrip(" \t")
+        if limpia.startswith(marca):
+            if con_atributo:
+                comentarios, con_atributo = [], False
+            comentarios.append(limpia[len(marca) :].strip())
+            continue
+        if not comentarios:
+            continue
+        if atributo and limpia.startswith(atributo):
+            con_atributo = True
+            continue
+        if m := patron.match(texto, inicio):
+            nombre = m.group(1)
+            if nombre_valido(nombre) and (pista := pista_de("\n".join(comentarios), nombre)):
+                preguntas.append(Pregunta(nombre, pista, f"{donde}:{_linea(texto, m.start(1))}"))
+        comentarios, con_atributo = [], False
     return preguntas
 
 
@@ -154,7 +181,7 @@ LECTORES = {
     "python": de_python,
     "jsdoc": de_jsdoc,
     "go": lambda texto, donde: _de_comentarios(texto, donde, _GO, "//"),
-    "rust": lambda texto, donde: _de_comentarios(texto, donde, _RUST, "///"),
+    "rust": lambda texto, donde: _de_comentarios(texto, donde, _RUST, "///", "#["),
 }
 
 
