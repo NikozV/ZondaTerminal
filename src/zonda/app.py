@@ -96,6 +96,7 @@ class Zonda(Gtk.Application):
         self.win = None
         self.ventana_novedades = None  # el cartel de novedades, si está abierto
         self.ajustes = None  # ☰ → Ajustes, si está abierta (ui/ajustes.py)
+        self.buscador = None  # el buscador rápido, si está abierto (ui/buscador.py)
         self.proyectos = []  # solo los de primer nivel; cada uno tiene sus .tareas
         self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
         self.sesion_actual = sesiones.PRIMERA
@@ -429,7 +430,10 @@ class Zonda(Gtk.Application):
     def _menu_principal(self):
         """☰: Ajustes, los atajos, la ayuda y la versión. Todo lo que se configura está en Ajustes (ui/ajustes.py)."""
         menu = Gtk.Menu()
+        con_shift = primario() if ES_MAC else primario() | Gdk.ModifierType.SHIFT_MASK
         for texto, accion, tecla in (
+            ("Buscar…", self.abrir_buscador, (Gdk.KEY_p, con_shift)),
+            (None, None, None),
             ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
             ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
             (None, None, None),
@@ -449,6 +453,14 @@ class Zonda(Gtk.Application):
             menu.append(item)
         menu.show_all()
         return Gtk.MenuButton(popup=menu, image=Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+
+    def abrir_buscador(self):
+        """Ctrl+Shift+P: ir a un proyecto, un archivo, una nota o una acción."""
+        from zonda.ui.buscador import VentanaBuscador
+
+        if self.buscador is None:
+            self.buscador = VentanaBuscador(self)
+        return self.buscador
 
     def abrir_ajustes(self, seccion=None):
         """☰ → Ajustes (Ctrl+,), en esa sección (apariencia, agentes, terminales, notas, general o atajos)."""
@@ -1409,6 +1421,9 @@ class Zonda(Gtk.Application):
             return True
         if mods & ctrl and k == Gdk.KEY_question:  # el ? lleva Shift en casi todos los teclados
             self.abrir_ajustes("atajos")
+            return True
+        if mods == ctrl | shift and k == Gdk.KEY_p:
+            self.abrir_buscador()
             return True
         if self.notas.tiene_foco() and self.notas.atajo(mods, k):
             return True

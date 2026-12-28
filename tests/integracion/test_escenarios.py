@@ -561,6 +561,21 @@ def test_reabrir(tmp_path):
     correr("reabrir.py", tmp_path)
 
 
+def test_buscador(tmp_path):
+    r = RepoDePrueba(tmp_path / "uno")
+    largo = "".join(f"def funcion_{i}():\n    return {i}\n" for i in range(1, 400))
+    r.commit("inicio", **{".gitignore": "ignorado*\n", "a.txt": "a\n", "sub/largo.py": largo})
+    r.escribir("ignorado_largo.txt", "x")
+    (tmp_path / "dos").mkdir()
+    shutil.copytree(DATOS / "vault", tmp_path / "vault")
+    proyectos = [
+        {"nombre": n, "ruta": str(tmp_path / ruta), "paneles": [""], "sesion": sesion}
+        for n, ruta, sesion in (("uno", "uno", "Casa"), ("dos", "dos", "Casa"), ("lejos", "dos", "Trabajo"))
+    ]
+    configurar(tmp_path, proyectos, notas={"vault": str(tmp_path / "vault")})
+    correr("buscador.py", tmp_path)
+
+
 def test_novedades(tmp_path):
     """La última vez se abrió la versión de antes de esta: al abrir, el cartel con lo que cambió."""
     from zonda import __version__, novedades
