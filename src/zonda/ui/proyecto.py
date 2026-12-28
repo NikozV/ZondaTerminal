@@ -23,7 +23,7 @@ from zonda.divisiones import (
     reemplazar,
     serializar,
 )
-from zonda.git import ErrorGit, en_conflicto, git, git_ok
+from zonda.git import ErrorGit, en_conflicto, git, git_ok, leer_estado
 from zonda.plataforma import teclas
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
@@ -497,7 +497,7 @@ class Proyecto:
             if not self.revisor:
                 self.revisor = Revisor(self)
                 self.caja_cambios.pack_start(self.revisor.caja, True, True, 0)
-            self.revisor.actualizar()
+            self.revisor.abrir()
             GLib.idle_add(self.revisor.vista.grab_focus)
         elif self.vistas.get_visible_child_name() == "commit":
             pass
@@ -1336,20 +1336,11 @@ class Proyecto:
         raiz = self.raiz_repo()
         if not raiz or not os.path.isdir(raiz):
             return None
-        rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
-        upstream = git_ok(raiz, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") if rama else None
-        atras = adelante = 0
-        if upstream:
-            cuentas = (git_ok(raiz, "rev-list", "--left-right", "--count", "@{upstream}...HEAD") or "").split()
-            if len(cuentas) == 2 and all(c.isdigit() for c in cuentas):
-                atras, adelante = int(cuentas[0]), int(cuentas[1])
-        return {
-            "rama": rama,
-            "upstream": upstream,
-            "atras": atras,
-            "adelante": adelante,
-            "remotos": (git_ok(raiz, "remote") or "").split(),
-        }
+        try:
+            e = leer_estado(raiz, archivos=False)
+        except ErrorGit:
+            e = dict.fromkeys(("rama", "upstream"), None) | {"atras": 0, "adelante": 0}
+        return {k: e[k] for k in ("rama", "upstream", "atras", "adelante")} | {"remotos": (git_ok(raiz, "remote") or "").split()}
 
     def git_fetch(self, al_terminar=None, silencioso=False):
         extra = {}
