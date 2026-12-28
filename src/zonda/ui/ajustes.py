@@ -82,6 +82,7 @@ ATAJOS = (
             ("Ctrl+Shift+D", "Ver Terminales / Cambios (diff)"),
             ("Enter o doble clic", "En el diff: comentar líneas"),
             ("Ctrl+Shift+P", "Buscar: ir a un proyecto, un archivo, una nota o una acción"),
+            ("Ctrl+Shift+G", "Buscar un texto en los archivos del proyecto"),
             ("Ctrl+Shift+L", "Mostrar / ocultar el explorador"),
             ("Ctrl+Shift+M", "Vault (tus notas de Obsidian)"),
             ("Ctrl+Shift+A", "Notas adhesivas y recordatorios (Esc: volver a la terminal)"),
