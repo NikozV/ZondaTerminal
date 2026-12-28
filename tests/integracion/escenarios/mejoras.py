@@ -61,6 +61,18 @@ def pasos(e):
     e.verificar(rv.archivo == "archivo40.txt", "sigue elegido el que mirabas", rv.archivo)
     e.verificar(abs(lista.get_value() - en_lista) < 2, "la lista sigue donde estabas", (en_lista, lista.get_value()))
     e.verificar(abs(diff.get_value() - en_diff) < 2, "y el diff también", (en_diff, diff.get_value()))
+    pedidos = []
+    revisor.git = lambda *a: pedidos.append(a) or git(*a)
+    lista_de_antes = rv.lista.get_children()
+    rv.refresco_suave()
+    e.esperar(lambda: not rv._leyendo, "si no cambió nada, el refresco termina")
+    e.verificar(not pedidos and rv.lista.get_children() == lista_de_antes, "sin pedir los diffs ni rearmar la lista", pedidos)
+    rv.refresco_suave()
+    sh("checkout", "--", "archivo05.txt")
+    rv.actualizar()  # algo la actualizó mientras el hilo leía
+    firma = rv.firma
+    e.esperar(lambda: not rv._leyendo, "un refresco que quedó viejo")
+    e.verificar(rv.firma == firma, "no pisa lo que ya se leyó después")
     revisor.git = git
     sh("checkout", "--", ".")
     p.mostrar_vista("terminales")

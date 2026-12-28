@@ -10,6 +10,18 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Nuevo
+
+- **Un buscador para ir a cualquier parte**: `Ctrl+Shift+P` (en Mac, `⌘P`) encuentra proyectos y tareas de todas las sesiones, archivos del proyecto, notas del Vault y acciones de Zonda. Con `app.py:120` abres el archivo en esa línea.
+- **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
+- **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
+
+### Mejoras
+
+- La vista Cambios abre al instante y gasta mucho menos mientras está a la vista, sobre todo en repos grandes.
+
 ## 0.21.0 · 2026-12-28
 
 ### Nuevo

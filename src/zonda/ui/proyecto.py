@@ -23,7 +23,7 @@ from zonda.divisiones import (
     reemplazar,
     serializar,
 )
-from zonda.git import ErrorGit, en_conflicto, git, git_ok
+from zonda.git import ErrorGit, en_conflicto, git, git_ok, leer_estado
 from zonda.plataforma import teclas
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
@@ -445,8 +445,8 @@ class Proyecto:
         self.pagina.pack_start(fila, False, False, 0)
         self.pagina.pack_start(self.contenido, True, True, 0)
 
-    def abrir_archivo(self, ruta, posicion=None):
-        """Muestra un archivo en el visor, al costado de las terminales (visor.py)."""
+    def abrir_archivo(self, ruta, posicion=None, linea=None):
+        """Muestra un archivo en el visor, al costado de las terminales (visor.py). linea: abre ahí, marcada."""
         if self.visor is None:
             from zonda.ui.visor import Visor  # recién cuando hace falta
 
@@ -454,7 +454,7 @@ class Proyecto:
             self.division_visor.pack2(self.visor.caja, True, False)
         self._posicion_visor = posicion
         self.mostrar_vista("terminales")
-        self.visor.abrir(ruta)
+        self.visor.abrir(ruta, linea)
 
     def mostrar_visor(self, visible):
         if not self.visor:
@@ -497,7 +497,7 @@ class Proyecto:
             if not self.revisor:
                 self.revisor = Revisor(self)
                 self.caja_cambios.pack_start(self.revisor.caja, True, True, 0)
-            self.revisor.actualizar()
+            self.revisor.abrir()
             GLib.idle_add(self.revisor.vista.grab_focus)
         elif self.vistas.get_visible_child_name() == "commit":
             pass
@@ -1038,6 +1038,14 @@ class Proyecto:
             p.actualizar_cabecera()
         GLib.idle_add(panel.enfocar)
 
+    def mostrar_panel(self, panel):
+        """Lo deja a la vista y con el teclado, aunque estés en Cambios o con otro panel maximizado."""
+        self.mostrar_vista("terminales")
+        if self.zoom and self.zoom is not panel:
+            self.alternar_zoom(panel)
+        else:
+            GLib.idle_add(panel.enfocar)
+
     def mover_foco(self, direccion):
         """Alt+flechas: pasa al panel que está a la izquierda, derecha, arriba o abajo."""
         actual = self.ultimo_foco if self.ultimo_foco in self.paneles else None
@@ -1336,20 +1344,11 @@ class Proyecto:
         raiz = self.raiz_repo()
         if not raiz or not os.path.isdir(raiz):
             return None
-        rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
-        upstream = git_ok(raiz, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") if rama else None
-        atras = adelante = 0
-        if upstream:
-            cuentas = (git_ok(raiz, "rev-list", "--left-right", "--count", "@{upstream}...HEAD") or "").split()
-            if len(cuentas) == 2 and all(c.isdigit() for c in cuentas):
-                atras, adelante = int(cuentas[0]), int(cuentas[1])
-        return {
-            "rama": rama,
-            "upstream": upstream,
-            "atras": atras,
-            "adelante": adelante,
-            "remotos": (git_ok(raiz, "remote") or "").split(),
-        }
+        try:
+            e = leer_estado(raiz, archivos=False)
+        except ErrorGit:
+            e = dict.fromkeys(("rama", "upstream"), None) | {"atras": 0, "adelante": 0}
+        return {k: e[k] for k in ("rama", "upstream", "atras", "adelante")} | {"remotos": (git_ok(raiz, "remote") or "").split()}
 
     def git_fetch(self, al_terminar=None, silencioso=False):
         extra = {}
@@ -1530,6 +1529,8 @@ class Proyecto:
         self.app.barra_sesiones.actualizar()
 
     def visto(self):
+        for panel in self.paneles:
+            panel.por_ver = False
         if self.actividad or self.no_visto:
             self.actividad = self.no_visto = False
             self.refrescar_fila()

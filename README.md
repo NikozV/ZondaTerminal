@@ -30,6 +30,9 @@ el viento de la cordillera.
   Detalle de cada commit, cherry-pick, revert, tags, reset, ramas (crear, fusionar, comparar, renombrar, borrar),
   guardar aparte (stash) y resolver conflictos parte por parte, o pedírselo al agente. «Explícame este commit / esta
   rama» con el agente.
+- **Un buscador para ir a cualquier parte** (`Ctrl+Shift+P`): proyectos, archivos, notas y acciones. Y otro para buscar
+  un texto en todo el proyecto (`Ctrl+Shift+G`), sin lo que ignora git.
+- **Una bandeja de agentes** (`Ctrl+Shift+J`): quién terminó, quién pide permiso y hace cuánto, de todas las sesiones.
 - **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (vienen con Zonda),
   y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
 - **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,

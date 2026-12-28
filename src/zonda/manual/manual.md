@@ -11,6 +11,7 @@ Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su 
 
 - [Primeros pasos](#primeros-pasos)
 - [La ventana](#la-ventana)
+- [Buscar](#buscar)
 - [Sesiones](#sesiones)
 - [Paneles](#paneles)
 - [Comandos personalizados](#comandos-personalizados)
@@ -54,7 +55,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 Si prefieres los proyectos en una tira arriba, como pestañas, mira [Los proyectos arriba](#los-proyectos-arriba).
 
-**La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
+**La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). Si algún agente está haciendo algo, al lado aparece la [campana](#los-avisos) con cuántos te esperan. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan.** Si usas Claude Code con un plan (Pro, Max…) o Codex con uno de ChatGPT (Plus, Pro…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code o `/status` en Codex. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Arriba se ve la del agente y la cuenta del proyecto elegido; en el detalle, todas. Al llegar al 80 % y al 95 % de un período te llega un aviso del escritorio, una vez por período.
 
@@ -81,6 +82,25 @@ El de Codex no se le pregunta a nadie: Codex lo anota en tu carpeta con cada res
 | Carpeta | Abre la carpeta del proyecto. |
 | Apagar | Cierra el proyecto: detiene sus procesos. Al abrirlo de nuevo vuelve todo como estaba. |
 | Papelera | Quita el proyecto de la lista. La carpeta no se toca. |
+
+## Buscar
+
+**Ir a cualquier parte** (<kbd>Ctrl+Shift+P</kbd>, o ☰ → **Buscar…**). Escribe parte del nombre y pulsa <kbd>Enter</kbd>. Encuentra:
+
+- los **proyectos y tareas** de todas las sesiones, y las sesiones;
+- los **archivos** del proyecto en el que estás (menos los que git ignora), que se abren en el visor;
+- las **notas** del Vault;
+- las **acciones** de Zonda: dividir, nueva tarea, ajustes, modo claro…
+
+![El buscador](img/buscador.png)
+
+Las palabras pueden ir en cualquier orden, sin fijarse en mayúsculas ni tildes: «carrito comp» encuentra `components/Carrito.tsx`. Con `Carrito.tsx:12` lo abres en la línea 12. <kbd>↑</kbd> y <kbd>↓</kbd> eligen y <kbd>Esc</kbd> cierra.
+
+**Un texto en los archivos** (<kbd>Ctrl+Shift+G</kbd>, o ☰ → **Buscar en el proyecto…**). Busca mientras escribes en todos los archivos del proyecto, menos los que git ignora y los binarios. <kbd>Enter</kbd> o un clic abre el archivo en esa línea. Al volver a abrirla está como la dejaste, para seguir con el resultado siguiente. **Aa** distingue mayúsculas y **.\*** acepta expresiones regulares.
+
+![Buscar un texto en el proyecto](img/busqueda.png)
+
+Para buscar en lo que mostró una terminal, <kbd>Ctrl+Shift+F</kbd>.
 
 ## Sesiones
 
@@ -194,6 +214,10 @@ Dice el nombre del agente que usa el proyecto: «Codex te espera», «Gemini tra
 **En el panel.** El panel del agente también muestra su estado arriba a la derecha (*trabajando…*, *listo* o *necesita permiso*). Cuando el agente te pide permiso, la cabecera del panel se pinta de naranja para que lo encuentres enseguida:
 
 ![Un agente que pide permiso](img/aviso-panel.png)
+
+**Todos juntos.** La campana de arriba (<kbd>Ctrl+Shift+J</kbd>) muestra qué hace cada agente de todas las sesiones y hace cuánto: primero los que piden permiso, después los que terminaron y no viste, y los que siguen trabajando. El número es cuántos te esperan. Un clic te lleva a su panel.
+
+![La campana, con todos los agentes](img/bandeja.png)
 
 **En el escritorio.** Si el proyecto no está a la vista, Zonda además te manda una notificación del sistema: «Claude terminó y te espera» o «Claude necesita tu permiso». Así te enteras aunque estés en otra ventana. Al tocarla, Zonda viene al frente en ese proyecto, aunque esté en otra sesión.
 
@@ -436,6 +460,9 @@ También están en ☰ → **Atajos de teclado** (<kbd>Ctrl+?</kbd>), que abre A
 
 | Atajo | Qué hace |
 |---|---|
+| <kbd>Ctrl+Shift+P</kbd> | Buscar: ir a un proyecto, un archivo, una nota o una acción |
+| <kbd>Ctrl+Shift+G</kbd> | Buscar un texto en los archivos del proyecto |
+| <kbd>Ctrl+Shift+J</kbd> | Tus agentes: quién terminó y quién pide permiso |
 | <kbd>Ctrl+Shift+N</kbd> | Agregar un proyecto |
 | <kbd>Ctrl+Shift+B</kbd> | Nueva tarea (rama + worktree) |
 | <kbd>Ctrl+Shift+D</kbd> | Terminales / Cambios |

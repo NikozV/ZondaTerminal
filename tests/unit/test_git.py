@@ -133,3 +133,101 @@ def test_un_head_que_es_una_tuberia_no_cuelga(tmp_path):
     (tmp_path / ".git").mkdir()
     os.mkfifo(tmp_path / ".git" / "HEAD")
     assert g._leer_head(tmp_path) == ""
+
+
+# --- leer_estado y huella: lo que mira Cambios cada pocos segundos ---
+
+
+def test_leer_estado_dice_lo_mismo_que_estado_index(repo):
+    repo.commit("inicio", **{"a.txt": "a\n", "viejo nombre.txt": "uno\ndos\ntres\n", "borrar.txt": "x\n", "b.txt": "b\n"})
+    repo.escribir("a.txt", "en la carpeta\n")
+    repo.escribir("b.txt", "en el índice\n")
+    repo.git("add", "b.txt")
+    repo.git("mv", "viejo nombre.txt", "año nuevo.txt")
+    repo.git("rm", "-q", "borrar.txt")
+    repo.escribir("carpeta/un nuevo.txt", "n\n")
+    e = g.leer_estado(repo.ruta)
+    assert e["indice"] == g.estado_index(repo.ruta)
+    assert e["indice"]["año nuevo.txt"] == "R " and e["indice"]["a.txt"] == " M"
+    assert e["nuevos"] == ["carpeta/un nuevo.txt"]
+    assert e["conflictos"] == set()
+    assert e["rama"] == "main" and e["commit"] == repo.git("rev-parse", "HEAD")
+
+
+def test_leer_estado_con_conflicto(con_ramas):
+    subprocess.run(["git", "merge", "otra"], cwd=con_ramas.ruta, capture_output=True)
+    e = g.leer_estado(con_ramas.ruta)
+    assert e["conflictos"] == {"a.txt"} and e["indice"] == {"a.txt": "UU"}
+
+
+def test_leer_estado_sin_commits_y_sin_rama(repo):
+    repo.escribir("a.txt", "a\n")
+    e = g.leer_estado(repo.ruta)
+    assert e["commit"] is None and e["rama"] == "main" and e["nuevos"] == ["a.txt"]
+    repo.commit("inicio")
+    repo.git("switch", "-q", "--detach")
+    assert g.leer_estado(repo.ruta)["rama"] is None
+
+
+def test_leer_estado_y_la_rama_remota(repo, tmp_path):
+    repo.commit("uno", **{"a.txt": "1\n"})
+    repo.git("clone", "-q", "--bare", ".", str(tmp_path / "remoto.git"))
+    assert g.leer_estado(repo.ruta)["upstream"] is None
+    repo.git("remote", "add", "origin", str(tmp_path / "remoto.git"))
+    repo.git("fetch", "-q")
+    repo.git("branch", "-q", "-u", "origin/main")
+    repo.commit("dos", **{"a.txt": "2\n"})
+    repo.commit("tres", **{"a.txt": "3\n"})
+    e = g.leer_estado(repo.ruta, archivos=False)
+    assert (e["upstream"], e["adelante"], e["atras"]) == ("origin/main", 2, 0)
+    repo.git("push", "-q")
+    repo.git("reset", "-q", "--hard", "HEAD~1")
+    e = g.leer_estado(repo.ruta)
+    assert (e["adelante"], e["atras"]) == (0, 1)
+    repo.git("update-ref", "-d", "refs/remotes/origin/main")
+    assert g.leer_estado(repo.ruta)["upstream"] is None  # la rama remota ya no existe: hay que publicarla
+
+
+def test_leer_estado_fuera_de_un_repo(tmp_path):
+    with pytest.raises(g.ErrorGit):
+        g.leer_estado(tmp_path)
+
+
+def test_la_huella_cambia_solo_si_cambia_algo(repo):
+    def huella():
+        return g.huella(repo.ruta, g.leer_estado(repo.ruta))
+
+    repo.commit("inicio", **{"a.txt": "a\n"})
+    repo.escribir("a.txt", "uno\n")
+    repo.escribir("nuevo.txt", "uno\n")
+    vistas = [huella()]
+    assert huella() == vistas[0]
+    cambios = [
+        lambda: repo.escribir("a.txt", "uno y dos\n"),  # git status dice lo mismo que antes: «M»
+        lambda: repo.escribir("nuevo.txt", "uno y dos\n"),
+        lambda: repo.git("add", "a.txt"),
+        lambda: repo.git("tag", "v1"),
+        lambda: repo.git("branch", "otra"),
+        lambda: repo.git("remote", "add", "origin", "/no/existe"),
+        lambda: repo.git("commit", "-q", "-m", "dos"),
+    ]
+    for cambiar in cambios:
+        cambiar()
+        vistas.append(huella())
+    assert len(set(vistas)) == len(vistas)
+
+
+def test_la_huella_en_una_tarea_ve_la_configuracion_del_repo(repo, tmp_path):
+    repo.commit("inicio", **{"a.txt": "a\n"})
+    tarea = tmp_path / "tarea"
+    repo.git("worktree", "add", "-q", "-b", "tarea", str(tarea))
+    antes = g.huella(tarea, g.leer_estado(tarea))
+    repo.git("remote", "add", "origin", "/no/existe")
+    assert g.huella(tarea, g.leer_estado(tarea)) != antes
+
+
+def test_operacion_a_medias_en_una_tarea(con_ramas, tmp_path):
+    tarea = tmp_path / "tarea"
+    con_ramas.git("worktree", "add", "-q", "-b", "tarea", str(tarea))
+    subprocess.run(["git", "merge", "otra"], cwd=tarea, capture_output=True)
+    assert g.operacion_git(tarea) == "merge" and g.operacion_git(con_ramas.ruta) is None

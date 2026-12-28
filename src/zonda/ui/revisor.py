@@ -16,10 +16,12 @@ from zonda.git import (
     NOMBRES_ESTADO,
     OPERACIONES,
     ErrorGit,
-    en_conflicto,
+    arbol_vacio,
     estado_index,
     git,
     git_ok,
+    huella,
+    leer_estado,
     operacion_git,
     parsear_cambios,
     ref_sin_commitear,
@@ -48,7 +50,10 @@ class Revisor:
         self.archivo = None  # ruta del archivo que se está viendo
         self.lineas = []  # por cada línea del diff: (archivo, nro_viejo, nro_nuevo, signo, texto) o None
         self.op, self.conflictos = None, set()  # merge/cherry-pick/… a medias y los archivos que chocan
-        self.firma_refs = None  # las ramas, tags y HEAD: si cambian, se rearma el historial
+        self.firma = None  # lo que se ve en la lista: si cambia, se rearma
+        self.huella = None  # ver git.huella: si no cambió, no se piden los diffs
+        self._lectura = 0  # si se vuelve a leer mientras un hilo leía, lo del hilo ya es viejo
+        self._leyendo = False
         self._ancho_puesto = None  # para qué ancho de la vista ya se puso el de la columna de git
         self._crear_widgets()
         self.nombrar_agente()
@@ -73,7 +78,6 @@ class Revisor:
         refrescar = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
         refrescar.set_tooltip_text("Actualizar")
         refrescar.connect("clicked", lambda *_: self.actualizar())
-        self._lectura = 0  # si se vuelve a leer mientras un hilo leía, lo del hilo ya es viejo
         self.chk_todos = Gtk.CheckButton(tooltip_text="Incluir o quitar todos los archivos del próximo commit")
         self.id_todos = self.chk_todos.connect("toggled", self._marcar_todos)
         cabecera.pack_start(self.chk_todos, False, False, 0)
@@ -459,10 +463,10 @@ class Revisor:
             git_ok(raiz, "rm", "-r", "--cached", "-q", ".")
         self.refrescar_marcas()
 
-    def refrescar_marcas(self):
+    def refrescar_marcas(self, indice=None):
         """Actualiza las casillas sin rearmar la lista (no se pierde lo que estabas mirando)."""
         self._lectura += 1
-        self.indice = estado_index(self.raiz())
+        self.indice = estado_index(self.raiz()) if indice is None else indice
         cuantos = marcados = 0
         for fila in self.lista.get_children():
             chk = getattr(fila, "marca", None)
@@ -576,30 +580,43 @@ class Revisor:
             return f"respecto de {self.p.base} (commits + sin commitear)"
         return "sin commitear"
 
-    def leer(self, raiz):
-        """Todo lo que muestra la lista, leído de git. Se puede llamar desde un hilo: no toca la ventana."""
+    def leer(self, raiz, conocida=None):
+        """Todo lo que muestra la vista, leído de git. Se puede llamar desde un hilo: no toca la ventana.
+        conocida: la huella de lo que ya se muestra; si sigue igual devuelve None, sin pedir los diffs."""
         p = self.p
-        ref = (git_ok(raiz, "merge-base", "--end-of-options", p.base, "HEAD") or p.base) if p.padre else ref_sin_commitear(raiz)
         try:
+            estado = leer_estado(raiz)
+            op = operacion_git(raiz)
+            marca = huella(raiz, estado, raiz, p.base, op)
+            if marca == conocida:
+                return None
+            if p.padre:
+                ref = git_ok(raiz, "merge-base", "--end-of-options", p.base, "HEAD") or p.base
+            else:
+                ref = "HEAD" if estado["commit"] else arbol_vacio(raiz)
             numstat = git(raiz, "diff", "--numstat", "-z", "-M", "--end-of-options", ref)
             estados = git(raiz, "diff", "--name-status", "-z", "-M", "--end-of-options", ref)
-            nuevos = git(raiz, "ls-files", "--others", "--exclude-standard", "-z")
         except ErrorGit as e:
             return {"raiz": raiz, "error": str(e)}
-        indice = estado_index(raiz)
+        indice, nuevos = estado["indice"], "\0".join(estado["nuevos"])
         return {
             "raiz": raiz,
             "ref": ref,
             "archivos": parsear_cambios(numstat, estados, nuevos, raiz),
             "indice": indice,
-            "op": operacion_git(raiz),
-            "conflictos": set(en_conflicto(raiz)),
-            "firma": (numstat, estados, nuevos, tuple(sorted(indice.items()))),
+            "op": op,
+            "conflictos": estado["conflictos"],
+            "firma": (numstat, estados, nuevos, tuple(sorted(indice.items())), op),
+            "huella": marca,
+            "remoto": {k: estado[k] for k in ("rama", "upstream", "atras", "adelante")}
+            | {"remotos": (git_ok(raiz, "remote") or "").split()},
         }
 
     def actualizar(self, leido=None):
         """Rearma la lista. leido: lo que ya leyó refresco_suave en su hilo (así no se corre git dos veces, y menos acá)."""
         raiz = self.raiz()
+        self._lectura += 1
+        self.huella = None
         if not raiz or not os.path.isdir(raiz):
             return self._mensaje("La carpeta no existe.")
         if leido is None or leido["raiz"] != raiz:
@@ -609,7 +626,7 @@ class Revisor:
         self.ref, archivos, self.indice = leido["ref"], leido["archivos"], leido["indice"]
         self.op, self.conflictos = leido["op"], leido["conflictos"]
         self._mostrar_aviso_conflicto()
-        self.firma = leido["firma"]
+        self.firma, self.huella = leido["firma"], leido["huella"]
         for fila in self.lista.get_children():
             fila.destroy()
         elegida = None
@@ -633,44 +650,49 @@ class Revisor:
             self._mensaje(f"No hay cambios {self.describir()}.")
         else:
             self.lista.select_row(elegida or self.lista.get_row_at_index(0))  # filas nuevas: siempre relee el diff
-        self.refrescar_marcas()
-        self.actualizar_sync()
+        self.refrescar_marcas(leido["indice"])
+        self.actualizar_sync(leido["remoto"])
         self.refrescar_comentarios()
         self._aplicar_git()
+
+    def abrir(self):
+        """Al entrar en Cambios: lee git en un hilo, así la ventana no espera. Mientras, queda lo que ya se veía."""
+        raiz = self.raiz()
+        if not raiz or not os.path.isdir(raiz):
+            return self.actualizar()
+        if self.firma is None:
+            self._mensaje("Leyendo los cambios…")
+        self.refresco_suave()
 
     def refresco_suave(self):
         """Cada pocos segundos: si algo cambió en git (Claude editó, hiciste un commit en la terminal), rearma la lista."""
         raiz = self.raiz()
-        if not raiz or not os.path.isdir(raiz) or getattr(self, "_suave_en_curso", False):
+        if not raiz or not os.path.isdir(raiz) or self._leyendo:
             return
-        self._suave_en_curso = True
-        p, lectura = self.p, self._lectura
+        self._leyendo = True
+        lectura, conocida = self._lectura, self.huella
 
         def leer():  # en un hilo: todo git (en un repo grande tarda), así la ventana no se traba
             try:
-                leido = self.leer(raiz)
-                # Un commit, una rama o un tag nuevos (desde la terminal, o el agente) también cambian el historial
-                refs = (salida_de(["git", "-C", raiz, "for-each-ref", "--format=%(objectname) %(refname)"]) or "") + (
-                    git_ok(raiz, "rev-parse", "HEAD") or ""
-                )
-                remoto = p.estado_remoto()
-            except Exception:  # si no, _suave_en_curso quedaría puesto y no se refrescaría nunca más
+                leido = self.leer(raiz, conocida)
+            except Exception:  # si no, _leyendo quedaría puesto y no se refrescaría nunca más
                 log.warning("no pude leer los cambios de %s", raiz, exc_info=True)
-                leido, refs, remoto = None, None, None
-            GLib.idle_add(aplicar, leido, remoto, refs)
+                leido = None
+            GLib.idle_add(aplicar, leido)
 
-        def aplicar(leido, remoto, refs):
-            self._suave_en_curso = False
-            if leido is None or lectura != self._lectura:  # mientras tanto se leyó de nuevo (marcaste un archivo): es viejo
+        def aplicar(leido):
+            self._leyendo = False
+            if leido is None:  # está todo igual
                 return False
-            refs_cambiaron = self.firma_refs is not None and refs != self.firma_refs
-            self.firma_refs = refs
-            if leido.get("firma") != getattr(self, "firma", None):
+            if lectura != self._lectura:  # mientras tanto se leyó de nuevo (hiciste un commit): esto ya es viejo
+                return False
+            if "error" in leido or leido["firma"] != self.firma:
                 self.actualizar(leido)
-            else:
-                self.actualizar_sync(remoto)
-                if refs_cambiaron and self.app.git_cambios["visible"]:
-                    self.panel_git.actualizar()
+                return False
+            self.huella = leido["huella"]
+            self.actualizar_sync(leido["remoto"])
+            if self.app.git_cambios["visible"]:  # un commit, una rama o un tag nuevos también cambian el historial
+                self.panel_git.actualizar()
             return False
 
         threading.Thread(target=leer, daemon=True).start()

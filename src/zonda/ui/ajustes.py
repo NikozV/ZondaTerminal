@@ -7,12 +7,12 @@ se vuelve a leer al momento.
 """
 
 import logging
-import unicodedata
 from pathlib import Path
 
 import zonda
 from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
+from zonda.buscador import normal
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
 from zonda.plataforma import ES_MAC, teclas
@@ -81,6 +81,9 @@ ATAJOS = (
         (
             ("Ctrl+Shift+D", "Ver Terminales / Cambios (diff)"),
             ("Enter o doble clic", "En el diff: comentar líneas"),
+            ("Ctrl+Shift+P", "Buscar: ir a un proyecto, un archivo, una nota o una acción"),
+            ("Ctrl+Shift+G", "Buscar un texto en los archivos del proyecto"),
+            ("Ctrl+Shift+J", "Tus agentes: quién terminó y quién pide permiso"),
             ("Ctrl+Shift+L", "Mostrar / ocultar el explorador"),
             ("Ctrl+Shift+M", "Vault (tus notas de Obsidian)"),
             ("Ctrl+Shift+A", "Notas adhesivas y recordatorios (Esc: volver a la terminal)"),
@@ -116,12 +119,6 @@ ATAJOS_SOLO_MAC = {
         ("⌘Borrar", "Borrar hasta el principio de la línea"),
     ),
 }
-
-
-def normal(texto):
-    """Para buscar: en minúsculas y sin tildes («Rústico» lo encuentra «rustico»)."""
-    descompuesto = unicodedata.normalize("NFKD", texto.lower())
-    return "".join(c for c in descompuesto if not unicodedata.combining(c))
 
 
 def miniatura(tema, claro, ancho=184, alto=100):
