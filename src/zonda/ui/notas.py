@@ -722,6 +722,7 @@ class Notas:
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
             if ancla:
+                self.llevando = None
                 GLib.timeout_add(60, self._ir_al_ancla, ancla)
             else:
                 self._llevar_editor(self.frac)
@@ -1079,9 +1080,9 @@ class Notas:
     def ir_a_titulo(self, ident, linea):
         if self.editando and linea is not None:
             buf = self.texto.get_buffer()
-            it = buf.get_iter_at_line(linea)
-            buf.place_cursor(it)
-            self.texto.scroll_to_iter(it, 0, True, 0, 0.05)
+            buf.place_cursor(buf.get_iter_at_line(linea))
+            # A una marca, y no a un iter: si GTK todavía no midió los renglones, espera a tenerlos
+            self.texto.scroll_to_mark(buf.get_insert(), 0, True, 0, 0.05)
             self.texto.grab_focus()
         elif ident and self.web:
             self.web.evaluate_javascript(
