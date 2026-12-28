@@ -24,18 +24,16 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - `Shift+Enter` en un agente baja de línea sin enviar, en su panel o si lo abriste a mano en una terminal. Antes enviaba, igual que `Enter`.
 
 ### Arreglos
-- En Mac, si abres Zonda y ya estaba abierta, viene al frente esa. Antes se abrían dos con los mismos proyectos, y una pisaba lo que guardaba la otra.
 
+- En Mac, si abres Zonda y ya estaba abierta, viene al frente esa. Antes se abrían dos con los mismos proyectos, y una pisaba lo que guardaba la otra.
 - En Mac, los botones de cerrar, minimizar y maximizar están a la izquierda.
 - En Mac, el scroll con el trackpad en la terminal, en los agentes y en la tira de proyectos sigue a los dedos. Antes un gesto corto corría cientos de líneas.
 - En Mac, la carpeta de notas del Vault y la imagen de una sesión se eligen con el diálogo del Finder, igual que la carpeta de un proyecto.
 - Al elegir la carpeta de una cuenta se empieza en tu carpeta personal y se ven las ocultas, como `~/.claude-personal`.
-
-- Si abres un agente escribiendo `claude` (o `codex`, `gemini`) en una terminal, al reabrir Zonda ese panel retoma la conversación. Antes quedaba una terminal vacía, con lo último que se veía.
-- El agente que abriste a mano también se retoma si apagas la PC con Zonda abierta, y si lo abriste con un primer pedido (`claude "arregla el test"`). Con dos `codex` o `gemini` a mano en el mismo proyecto, ya no vuelven los dos a la misma conversación.
-- «La función perdida», el juego de «Acerca de Zonda», ya no congela la ventana con archivos que tienen miles de comentarios seguidos.
-- Si usas Codex con una clave de API, Zonda ya no relee todas sus conversaciones cada minuto.
-- En Mac, si abres Zonda mientras todavía se está cerrando, espera a que termine y se abre. Antes no se abría nada.
+- Si abres un agente escribiendo `claude` (o `codex`, `gemini`) en una terminal, al reabrir Zonda (también si apagaste la PC con ella abierta) ese panel retoma la conversación, con el modelo y los límites con que lo abriste, como `--permission-mode plan`. Cuando sales del agente, vuelve a ser una terminal. Antes quedaba una terminal vacía, con lo último que se veía.
+- Las cuentas que agregas o quitas en Ajustes se ven en la barrita del plan en el momento. Antes, una que quitabas se seguía mostrando y consultando hasta reiniciar Zonda.
+- Una terminal en una carpeta con caracteres raros en el nombre (de un disco viejo, por ejemplo) ya no impide guardar la sesión ni cerrar Zonda.
+- En el editor de notas, la lista que sale al escribir `[[` se cierra si haces clic en otra parte.
 - En Mac, Zonda conserva su nombre y su ícono en el Dock después de actualizarse. Antes volvía como «Python» y la app se quedaba sin ícono.
 - 🎅 En Mac, el gorrito de las fiestas también se ve en el Dock mientras Zonda está abierta.
 - 🎅 Al instalar una actualización, el gorrito de las fiestas sigue en el menú y en el dock. Antes se iba hasta que reabrías Zonda.
@@ -45,6 +43,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 ### Seguridad
 
 - Un enlace `orq:` escrito en una nota ya no hace nada. Esos los arma Zonda (las casillas de las tareas): uno escrito a mano en una nota de otro podía tildar tareas de otra nota con un clic.
+- Una nota con miles de espacios adentro de un enlace ya no congela la ventana al leerla.
+- Tu login de Claude, que Zonda usa para preguntar cuánto llevas del plan, no se le manda a otro sitio si la respuesta redirige.
 
 ## 0.20.0 · 2026-12-22
 
