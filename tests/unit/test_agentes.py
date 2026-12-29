@@ -1,6 +1,13 @@
 import json
+import os
+import subprocess
+import sys
+import time
+
+import pytest
 
 from zonda import agentes as a
+from zonda.plataforma import ES_MAC
 
 
 def test_que_agente_corre_cada_comando():
@@ -45,6 +52,35 @@ def test_agente_abierto_a_mano_con_su_conversacion(tmp_path, monkeypatch):
     assert a.abierto_a_mano(8)["continuar"]  # si Claude no anotó cuál es, la última de la carpeta
     (tmp_path / "sessions" / "7.json").write_text(json.dumps({"sessionId": "../../algo"}))  # nada de rutas raras
     assert a.abierto_a_mano(7)["sesion"] is None
+
+
+@pytest.mark.skipif(ES_MAC, reason="en Mac no se miran los archivos abiertos")
+def test_codex_abierto_a_mano_con_la_conversacion_que_tiene_abierta(tmp_path, monkeypatch):
+    """Codex mantiene abierto el archivo de su conversación. Acá lo tiene un proceso de verdad, o uno que él lanzó."""
+    primera, segunda = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+    dia = tmp_path / "sessions" / "2026" / "12" / "29"
+    dia.mkdir(parents=True)
+    rutas = [dia / f"rollout-2026-12-29T10-00-00-{sid}.jsonl" for sid in (primera, segunda)]
+    proceso(monkeypatch, ["codex"], HOME="/casa")
+    assert a.abierto_a_mano(os.getpid())["continuar"]  # sin ninguna abierta (el servicio de la 0.180), como siempre
+    abrir = "import sys,time; f=[open(r,'a') for r in sys.argv[1:]]; print(flush=True); time.sleep(60)"
+    lanzar = "import subprocess,sys; subprocess.run([sys.executable, '-c', *sys.argv[1:]])"
+    for argumentos in ([abrir], [lanzar, abrir]):
+        p = subprocess.Popen(
+            [sys.executable, "-c", *argumentos, *map(str, rutas)], stdout=subprocess.PIPE, start_new_session=True
+        )
+        try:
+            p.stdout.readline()
+            for ultima, sid in ((0, primera), (1, segunda)):  # después de un /new o un /resume tiene las dos
+                os.utime(rutas[ultima], (time.time() + 10 * (ultima + 1),) * 2)
+                datos = a.abierto_a_mano(p.pid)
+                assert (datos["sesion"], datos["continuar"]) == (sid, False)
+            os.utime(rutas[1], (1, 1))
+        finally:
+            os.killpg(p.pid, 9)
+            p.wait()
+            p.stdout.close()
+    assert a.archivos_abiertos(p.pid) == []
 
 
 def test_agente_abierto_a_mano_solo_si_es_una_charla(monkeypatch):

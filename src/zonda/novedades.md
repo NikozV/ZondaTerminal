@@ -22,6 +22,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 ### Mejoras
 
 - La vista Cambios abre al instante y gasta mucho menos mientras está a la vista, sobre todo en repos grandes.
+- En Linux, si abriste Codex escribiendo `codex` en una terminal, al reabrir Zonda retoma justo esa conversación, cuando Codex deja saber cuál es. Si no (desde la 0.180 suele no decirlo), la última de la carpeta, como hasta ahora.
 
 ### Arreglos
 
