@@ -9,8 +9,8 @@ import sys
 import time
 
 from zonda.archivos import escribir_texto
-from zonda.config import EVENTOS, carpeta_privada
-from zonda.contexto import desde_estado, final_de, statusline_propia, ultimo_uso_claude
+from zonda.config import EVENTOS, carpeta_privada, leer_json
+from zonda.contexto import archivo_codex, desde_estado, final_de, statusline_propia, ultimo_uso_claude
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +51,19 @@ def modo_estado():
             pass
 
 
+def _interna_de_codex(datos, panel):
+    """¿El aviso es de una conversación que Codex abrió por su cuenta, como la que le pone título a la tuya? No la guarda:
+    si Zonda la anotara, al reabrir no encontraría nada que retomar. Se la reconoce por no tener archivo, y por su pedido o
+    porque la que ya estaba anotada sí lo tiene (solo por el archivo, un Codex que cambie dónde guarda no avisaría más)."""
+    if archivo_codex(datos.get("thread-id")):
+        return False
+    pedidos = datos.get("input-messages")
+    if isinstance(pedidos, list) and pedidos and "task title" in str(pedidos[0])[:200]:
+        return True
+    antes = evento_valido(leer_json(EVENTOS / f"{panel}.json", {})) or {}
+    return antes.get("agente") == "codex" and archivo_codex(antes.get("session_id")) is not None
+
+
 def modo_hook():
     agente = sys.argv[2] if len(sys.argv) > 2 else "claude"
     if agente == "estado":
@@ -74,6 +87,8 @@ def modo_hook():
                     )
                 except (OSError, ValueError, TypeError):
                     pass
+            if _interna_de_codex(datos, panel):
+                return
             info = {
                 "evento": datos.get("type"),
                 "session_id": datos.get("thread-id"),
