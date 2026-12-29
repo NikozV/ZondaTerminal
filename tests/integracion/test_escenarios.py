@@ -557,6 +557,11 @@ def test_agente_a_mano(tmp_path, monkeypatch):
     correr("agente_a_mano.py", tmp_path)
 
 
+def test_pedidos(tmp_path):
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("pedidos.py", tmp_path)
+
+
 def test_reabrir(tmp_path):
     (tmp_path / "uno" / "sub").mkdir(parents=True)
     (tmp_path / "dos").mkdir()

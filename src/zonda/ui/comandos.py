@@ -8,10 +8,11 @@ from zonda.ui.gtk import Gtk, Pango
 ACTIVO, NOMBRE, COMANDO, CARPETAS = range(4)
 
 
-def menu_comandos(panel):
-    """El submenú con tus comandos (con sus carpetas), y al final «Editar comandos…»."""
+def armar_menu(lista, clave, al_elegir, vacio, editar):
+    """Un submenú con lo que guardaste (con sus carpetas), y al final cómo editarlo. clave: el campo que se ve al pasar el
+    mouse; editar: (etiqueta, función)."""
     menu = Gtk.Menu()
-    arbol = comandos.arbol(comandos.cargar())
+    arbol = comandos.arbol(lista)
 
     def llenar(destino, nivel):
         for tipo, nombre, contenido in nivel:
@@ -21,21 +22,32 @@ def menu_comandos(panel):
                 llenar(sub, contenido)
                 item.set_submenu(sub)
             else:
-                item.set_tooltip_text(contenido["comando"])
-                item.connect("activate", lambda _i, c=contenido: ejecutar(panel, c))
+                item.set_tooltip_text(contenido[clave])
+                item.connect("activate", lambda _i, c=contenido: al_elegir(c))
             destino.append(item)
 
     llenar(menu, arbol)
     if not arbol:
-        vacio = Gtk.MenuItem(label="Todavía no tienes comandos")
-        vacio.set_sensitive(False)
-        menu.append(vacio)
+        ninguno = Gtk.MenuItem(label=vacio)
+        ninguno.set_sensitive(False)
+        menu.append(ninguno)
     menu.append(Gtk.SeparatorMenuItem())
-    editar = Gtk.MenuItem(label="Editar comandos…")
-    editar.connect("activate", lambda *_: VentanaComandos(panel.app))
-    menu.append(editar)
+    item = Gtk.MenuItem(label=editar[0])
+    item.connect("activate", lambda *_: editar[1]())
+    menu.append(item)
     menu.show_all()
     return menu
+
+
+def menu_comandos(panel):
+    """El submenú con tus comandos."""
+    return armar_menu(
+        comandos.cargar(),
+        "comando",
+        lambda c: ejecutar(panel, c),
+        "Todavía no tienes comandos",
+        ("Editar comandos…", panel.app.editar_comandos),
+    )
 
 
 def ejecutar(panel, comando):
@@ -50,27 +62,34 @@ def ejecutar(panel, comando):
 
 
 class VentanaComandos:
-    """Editar tus comandos. Como en Terminator, los cambios valen al pulsar «Aceptar»."""
+    """Editar tus comandos. Como en Terminator, los cambios valen al pulsar «Aceptar». La de los pedidos (ui/pedidos.py) es
+    esta con otros textos."""
+
+    TITULO = "Comandos personalizados"
+    AYUDA = (
+        "Atajos a lo que escribes seguido. Aparecen con clic derecho en una terminal y se escriben en ella, "
+        "con Enter. Usa «/» en el nombre para agruparlos en submenús: deploy/producción."
+    )
+    COLUMNA = "Comando"
+    NUEVO, EDITAR = "Nuevo comando", "Editar comando"
+    EJEMPLO = "deploy/producción"
+    OPCION = "La «/» del nombre arma submenús"
+    modulo = comandos
 
     def __init__(self, app):
         self.app = app
-        d = self.d = Gtk.Dialog(title="Comandos personalizados", transient_for=app.win, modal=True)
+        d = self.d = Gtk.Dialog(title=self.TITULO, transient_for=app.win, modal=True)
         d.set_default_size(760, 460)
         caja = d.get_content_area()
         caja.set_spacing(8)
         caja.set_border_width(12)
-        ayuda = Gtk.Label(
-            label="Atajos a lo que escribes seguido. Aparecen con clic derecho en una terminal y se escriben en ella, "
-            "con Enter. Usa «/» en el nombre para agruparlos en submenús: deploy/producción.",
-            wrap=True,
-            xalign=0,
-        )
+        ayuda = Gtk.Label(label=self.AYUDA, wrap=True, xalign=0)
         ayuda.get_style_context().add_class("info-git")
         caja.pack_start(ayuda, False, False, 0)
 
         self.modelo = Gtk.ListStore(bool, str, str, bool)
-        for c in comandos.cargar():
-            self.modelo.append([c["activo"], c["nombre"], c["comando"], c["carpetas"]])
+        for fila in self._cargar():
+            self.modelo.append(fila)
         self.vista = Gtk.TreeView(model=self.modelo, reorderable=True)
         activo = Gtk.CellRendererToggle()
         activo.connect("toggled", self._alternar)
@@ -79,8 +98,7 @@ class VentanaComandos:
         nombre.set_resizable(True)
         nombre.set_min_width(170)
         self.vista.append_column(nombre)
-        texto = Gtk.CellRendererText(family="monospace", ellipsize=Pango.EllipsizeMode.END)
-        self.vista.append_column(Gtk.TreeViewColumn("Comando", texto, text=COMANDO))
+        self.vista.append_column(Gtk.TreeViewColumn(self.COLUMNA, self._celda(), text=COMANDO))
         self.vista.connect("row-activated", lambda *_: self._editar())
         desliza = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         desliza.set_shadow_type(Gtk.ShadowType.IN)
@@ -103,7 +121,7 @@ class VentanaComandos:
             b = Gtk.Button(label=texto_boton)
             b.connect("clicked", fn)
             botones.pack_start(b, False, False, 0)
-        if comandos.TERMINATOR.is_file():
+        if self.modulo is comandos and comandos.TERMINATOR.is_file():
             traer = Gtk.Button(label="Traer de Terminator")
             traer.set_tooltip_text("Suma los comandos de Terminator que todavía no tengas")
             traer.connect("clicked", lambda *_: self._traer())
@@ -123,7 +141,19 @@ class VentanaComandos:
         d.show_all()
 
     def lista(self):
-        return [comandos.nuevo(f[NOMBRE], f[COMANDO], f[ACTIVO], f[CARPETAS]) for f in self.modelo]
+        return [self.modulo.nuevo(f[NOMBRE], f[COMANDO], f[ACTIVO], f[CARPETAS]) for f in self.modelo]
+
+    def _cargar(self):
+        return [[c["activo"], c["nombre"], c["comando"], c["carpetas"]] for c in comandos.cargar()]
+
+    def _celda(self):
+        return Gtk.CellRendererText(family="monospace", ellipsize=Pango.EllipsizeMode.END)
+
+    def _campo(self, texto):
+        """Dónde se escribe lo guardado: (el widget, quién avisa «changed», cómo leerlo)."""
+        entrada = Gtk.Entry(text=texto, activates_default=True, placeholder_text="ssh servidor 'cd app && git pull'")
+        entrada.get_style_context().add_class("monospace")
+        return entrada, entrada, entrada.get_text
 
     def _seleccion(self):
         return self.vista.get_selection().get_selected()[1]
@@ -166,14 +196,13 @@ class VentanaComandos:
         if not nuevo and not it:
             return
         fila = self.modelo[it] if it else [True, "", "", True]
-        d = Gtk.Dialog(title="Nuevo comando" if nuevo else "Editar comando", transient_for=self.d, modal=True)
+        d = Gtk.Dialog(title=self.NUEVO if nuevo else self.EDITAR, transient_for=self.d, modal=True)
         grilla = Gtk.Grid(row_spacing=8, column_spacing=10, margin=12)
-        nombre = Gtk.Entry(text=fila[NOMBRE], activates_default=True, placeholder_text="deploy/producción", width_chars=40)
-        comando = Gtk.Entry(text=fila[COMANDO], activates_default=True, placeholder_text="ssh servidor 'cd app && git pull'")
-        comando.get_style_context().add_class("monospace")
+        nombre = Gtk.Entry(text=fila[NOMBRE], activates_default=True, placeholder_text=self.EJEMPLO, width_chars=40)
+        campo, avisa, leer = self._campo(fila[COMANDO])
         activo = Gtk.CheckButton(label="Activo (aparece en el menú)", active=fila[ACTIVO])
-        carpetas = Gtk.CheckButton(label="La «/» del nombre arma submenús", active=fila[CARPETAS])
-        for i, (titulo, w) in enumerate((("Nombre", nombre), ("Comando", comando), ("", activo), ("", carpetas))):
+        carpetas = Gtk.CheckButton(label=self.OPCION, active=fila[CARPETAS])
+        for i, (titulo, w) in enumerate((("Nombre", nombre), (self.COLUMNA, campo), ("", activo), ("", carpetas))):
             grilla.attach(Gtk.Label(label=titulo, xalign=1), 0, i, 1, 1)
             grilla.attach(w, 1, i, 1, 1)
         d.get_content_area().add(grilla)
@@ -183,14 +212,14 @@ class VentanaComandos:
         d.set_default_response(Gtk.ResponseType.OK)
 
         def validar(*_):
-            ok.set_sensitive(bool(nombre.get_text().strip() and comando.get_text().strip()))
+            ok.set_sensitive(bool(nombre.get_text().strip() and leer().strip()))
 
         nombre.connect("changed", validar)
-        comando.connect("changed", validar)
+        avisa.connect("changed", validar)
         validar()
         d.show_all()
         if d.run() == Gtk.ResponseType.OK:
-            valores = [activo.get_active(), nombre.get_text().strip(), comando.get_text().strip(), carpetas.get_active()]
+            valores = [activo.get_active(), nombre.get_text().strip(), leer().strip(), carpetas.get_active()]
             if it:
                 self.modelo[it] = valores
             else:
@@ -201,5 +230,5 @@ class VentanaComandos:
 
     def _respuesta(self, d, respuesta):
         if respuesta == Gtk.ResponseType.OK:
-            comandos.guardar(self.lista())
+            self.modulo.guardar(self.lista())
         d.destroy()

@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 
 import zonda
-from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas
+from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas, pedidos
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.buscador import normal
 from zonda.colores import MODO, TEMA, TEMAS, tono
@@ -567,8 +567,36 @@ class VentanaAjustes:
                 ),
             ],
         )
+        self.grupo_pedidos = self._grupo(
+            p,
+            "Pedidos guardados",
+            nota="Lo que les pides seguido. Aparecen en «Pedidos al agente», con clic derecho en un panel o en su menú ⋮. El "
+            "interruptor los muestra u oculta.",
+        )
         self.llenar_agentes()
         self.llenar_cuentas()
+        self.llenar_pedidos()
+
+    def llenar_pedidos(self):
+        filas = []
+        for i, x in enumerate(pedidos.cargar()):
+            s = Gtk.Switch(active=x["activo"])
+            s.connect("notify::active", lambda sw, _p, i=i: self._activar_pedido(i, sw.get_active()))
+            filas.append(self._fila(x["nombre"], " ".join(x["texto"].split()), s))
+        filas.append(self._fila_agregar("Agregar o editar pedidos", self.editar_pedidos))
+        self._llenar(self.grupo_pedidos, filas)
+
+    @staticmethod
+    def _activar_pedido(i, activo):
+        lista = pedidos.cargar()
+        if i < len(lista) and lista[i]["activo"] != activo:
+            lista[i]["activo"] = activo
+            pedidos.guardar(lista)
+
+    def editar_pedidos(self):
+        v = self.app.editar_pedidos()
+        v.d.connect("destroy", lambda *_: self.win.get_mapped() and self.llenar_pedidos())
+        return v
 
     def llenar_agentes(self):
         filas, primero = [], None
