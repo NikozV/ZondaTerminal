@@ -225,6 +225,36 @@
             <p>La estable, para todos los días · {{VERSION}}</p>
           </div>
         </div>
+        <!-- si apt -->
+        <div class="elegir" role="group" aria-label="¿Qué Linux usas?">
+          <b>¿Qué Linux usas?</b>
+          <button type="button" data-opcion="apt" aria-pressed="true">Ubuntu, Debian, Mint</button>
+          <button type="button" data-opcion="otro" aria-pressed="false">Otro Linux</button>
+        </div>
+        <div class="opcion" data-para="apt">
+          <div class="comando">
+            <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+            <pre><code>wget -qO- {{URL}}<wbr>apt/agregar-repo.sh | sudo sh
+sudo apt install zonda</code></pre>
+          </div>
+          <ul class="puntos">
+            <li>Desde Ubuntu 24.04, Debian 12 o Mint 22. Agrega el repo de Zonda, firmado, y se instala con lo que necesita.</li>
+            <li>Se actualiza con apt, junto con el resto del sistema. Zonda te avisa cuando hay una versión nueva.</li>
+          </ul>
+          <details class="a-mano">
+            <summary>Ver los pasos a mano</summary>
+            <p>Lo mismo que hace el script: guardar la clave que comprueba los paquetes, agregar el repo e instalar.</p>
+            <div class="comando">
+              <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+              <pre><code>sudo install -d -m 755 /etc/apt/keyrings
+wget -qO- {{URL}}<wbr>apt/zonda.asc | sudo tee /etc/apt/keyrings/zonda.asc &gt; /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/zonda.asc] {{URL}}<wbr>apt estable main" | sudo tee /etc/apt/sources.list.d/zonda.list
+sudo apt update &amp;&amp; sudo apt install zonda</code></pre>
+            </div>
+          </details>
+        </div>
+        <!-- fin apt -->
+        <div class="opcion" data-para="otro">
         <div class="comando">
           <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
           <pre><code>git clone \
@@ -235,6 +265,7 @@ cd zonda &amp;&amp; ./instalar.sh</code></pre>
           <li>Recibe cada versión cuando se publica, ya probada en la Beta.</li>
           <li>Te avisa y se actualiza con un clic.</li>
         </ul>
+        </div>
       </div>
 
       <div class="version beta">

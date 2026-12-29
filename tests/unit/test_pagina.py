@@ -142,3 +142,20 @@ def test_sigue_el_archivo_de_google(tmp_path):
     nombre = "google05b5372959d60477.html"
     texto = (pagina.armar(tmp_path / "sitio") / nombre).read_text(encoding="utf-8")
     assert texto.strip() == f"google-site-verification: {nombre}"
+
+
+@pytest.mark.parametrize("nombre", pagina.PAGINAS)
+def test_ofrece_apt_solo_si_hay_repo(tmp_path, nombre):
+    sin = (pagina.armar(tmp_path / "sin") / nombre).read_text(encoding="utf-8")
+    assert "sudo apt install zonda" not in sin and "data-opcion" not in sin and "si apt" not in sin
+    assert "./instalar.sh</code>" in sin
+    repo = tmp_path / "repo"
+    (repo / "dists/estable").mkdir(parents=True)
+    with pytest.raises(SystemExit):  # sin firmar no se publica
+        pagina.armar(tmp_path / "con", repo)
+    (repo / "dists/estable/InRelease").write_text("firmado")
+    con = (pagina.armar(tmp_path / "con", repo) / nombre).read_text(encoding="utf-8")
+    assert "sudo apt install zonda" in con and "./instalar.sh</code>" in con and "si apt" not in con
+    assert (tmp_path / "con/apt/dists/estable/InRelease").is_file()
+    for opcion in re.findall(r'data-opcion="(\w+)"', con):
+        assert f'data-para="{opcion}"' in con

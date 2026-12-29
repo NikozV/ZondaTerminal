@@ -1,0 +1,8 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --with python3
+
+override_dh_auto_build override_dh_auto_test override_dh_auto_clean:
+
+override_dh_auto_install:
+	bash empaquetado/instalar_sistema.sh debian/zonda apt
