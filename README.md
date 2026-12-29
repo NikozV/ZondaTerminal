@@ -17,7 +17,8 @@ el viento de la cordillera.
 
 - **Proyectos y tareas.** Cada proyecto tiene sus paneles (terminales, agentes o comandos como `npm run dev`),
   divididos al lado o abajo. En un repo git, cada *tarea* es un `git worktree` con su propia rama, su agente y su
-  terminal: varios agentes trabajan a la vez sin pisarse, y al terminar se fusiona y se borra.
+  terminal: varios agentes trabajan a la vez sin pisarse, y al terminar se fusiona y se borra, o se abre su pull request
+  en GitHub o GitLab con el título y la descripción ya escritos.
 - **Sesiones.** Grupos de proyectos con nombre («Trabajo», «Personal»): la lista muestra los de la sesión abierta,
   lo de las otras sigue corriendo y, si algo te espera ahí, se ve al pie de la lista. Cada una con su color o su imagen.
 - **Agentes.** Claude Code, Codex CLI, Gemini CLI u OpenCode, a elección por proyecto. Zonda sabe si cada uno
@@ -41,6 +42,7 @@ el viento de la cordillera.
   en el escritorio, con una campanita y un zumbido como el del viejo Messenger (se apagan en ☰ → **Ajustes**).
 - **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
   terminal y se escriben solos, agrupados en submenús.
+- **Pedidos guardados** para los agentes («revisa mis cambios», «escribe pruebas»): se eligen y les llegan escritos.
 - **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
   y de cada cuenta. Con una clave de API, en cambio, lo de hoy a precio de la API.
 - **El contexto de cada agente**, en un anillo junto a la lupa del panel, como en Claude desktop.
@@ -111,6 +113,7 @@ En `~/.config/zonda/` (o `$ZONDA_DIR`):
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
 | `comandos.json` | Tus comandos personalizados. |
+| `pedidos.json` | Tus pedidos guardados para los agentes. |
 | `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
 | `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
