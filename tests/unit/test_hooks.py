@@ -9,14 +9,14 @@ from conftest import REPO
 PANEL = "0123456789ab"
 
 
-def hook(tmp_path, *args, entrada=""):
+def hook(tmp_path, *args, entrada="", **entorno):
     r = subprocess.run(
         [sys.executable, str(REPO / "bin" / "zonda"), "--hook", *args],
         input=entrada,
         text=True,
         capture_output=True,
         timeout=20,
-        env={"ZONDA_DIR": str(tmp_path), "ZONDA_PANE": PANEL, "PATH": "/usr/bin:/bin"},
+        env={"ZONDA_DIR": str(tmp_path), "ZONDA_PANE": PANEL, "PATH": "/usr/bin:/bin", **entorno},
     )
     evento = tmp_path / "eventos" / f"{PANEL}.json"
     return r, (json.loads(evento.read_text()) if evento.exists() else None)
@@ -37,6 +37,25 @@ def test_gemini_responde_json(tmp_path):
 def test_codex_por_argumento(tmp_path):
     _, ev = hook(tmp_path, "codex", json.dumps({"type": "agent-turn-complete", "thread-id": "c-9"}))
     assert (ev["agente"], ev["evento"], ev["session_id"]) == ("codex", "agent-turn-complete", "c-9")
+
+
+def test_codex_la_conversacion_del_titulo_no_cuenta(tmp_path):
+    """Codex le pide el título al modelo en otra conversación, que también avisa pero no se guarda: no hay cómo retomarla."""
+    mia, del_titulo = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+    dia = tmp_path / "codex" / "sessions" / "2026" / "12" / "29"
+    dia.mkdir(parents=True)
+    (dia / f"rollout-2026-12-29T10-00-00-{mia}.jsonl").write_text("{}")
+
+    def aviso(sid, pedido):
+        datos = {"type": "agent-turn-complete", "thread-id": sid, "input-messages": [pedido]}
+        return hook(tmp_path, "codex", json.dumps(datos), CODEX_HOME=str(tmp_path / "codex"))[1]
+
+    assert aviso(del_titulo, "Generate a concise, single-line task title of at most 36 characters") is None  # llegó primero
+    assert aviso(mia, "hola")["session_id"] == mia
+    assert aviso(del_titulo, "Generate a concise, single-line task title of at most 36 characters")["session_id"] == mia
+    assert aviso(del_titulo, "otro pedido interno")["session_id"] == mia
+    (dia / f"rollout-2026-12-29T10-00-00-{mia}.jsonl").unlink()
+    assert aviso(del_titulo, "hola")["session_id"] == del_titulo  # si Codex guarda en otro lado, los avisos siguen
 
 
 def test_panel_invalido_no_escribe(tmp_path):

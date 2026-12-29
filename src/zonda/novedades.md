@@ -23,6 +23,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - La vista Cambios abre al instante y gasta mucho menos mientras está a la vista, sobre todo en repos grandes.
 
+### Arreglos
+
+- Si reabrías Zonda después de mandarle un solo mensaje a Codex, su panel podía empezar de cero en vez de retomar la conversación. También se le iba el anillo del contexto.
+
 ## 0.21.0 · 2026-12-28
 
 ### Nuevo
