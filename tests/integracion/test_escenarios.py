@@ -83,6 +83,7 @@ def correr(escenario, tmp_path, *args):
         FAKE_OUT=str(tmp_path / "falso.log"),
         ZONDA_AVISOS=str(tmp_path / "avisos.log"),  # los avisos del escritorio quedan acá, no en el tuyo
         GEMINI_FAKE_HOME=str(tmp_path / "gemini"),
+        OPENCODE_FAKE_HOME=str(tmp_path / "opencode"),
         ZONDA_TERMINATOR=str(DATOS / "terminator.conf"),  # unos comandos de Terminator de ejemplo, nunca los tuyos
         PATH=f"{AQUI / 'falsos'}{os.pathsep}{os.environ['PATH']}",
     )

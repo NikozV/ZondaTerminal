@@ -52,7 +52,7 @@ propios datos (los proyectos se agregan de nuevo). La otra la puedes quitar como
       la terminal. ⌘K la limpia, y ⌘← / ⌘→ van al principio y al final de la línea. Ctrl+C sigue cortando un comando.
       La lista completa está en ☰ → Atajos de teclado.
 - [ ] El título de cada terminal sigue la carpeta cuando haces `cd`.
-- [ ] Un agente (Claude Code, Codex o Gemini) abre en su panel y avisa cuando termina.
+- [ ] Un agente (Claude Code, Codex, Gemini u OpenCode) abre en su panel y avisa cuando termina.
 - [ ] **Avisos del escritorio**: al abrir Zonda, una barra arriba ofrece pedir el permiso. Después llegan con el ícono de
       Zonda, y al tocar uno vas al proyecto que te avisó.
 - [ ] Cierra Zonda y ábrela de nuevo: vuelve como estaba.

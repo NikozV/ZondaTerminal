@@ -1,5 +1,5 @@
 """Zonda: tus proyectos, cada uno con sus terminales y su agente de código (Claude Code,
-Codex o Gemini CLI), en una sola ventana. Antes se llamó Orquesta y Zonda Terminal.
+Codex, Gemini CLI u OpenCode), en una sola ventana. Antes se llamó Orquesta y Zonda Terminal.
 
 La sesión se guarda sola. Al volver a abrir (aunque hayas apagado la PC), cada proyecto
 vuelve con sus paneles, cada agente retoma su conversación y cada terminal vuelve a su

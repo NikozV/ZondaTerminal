@@ -102,7 +102,7 @@ class Proyecto:
             datos["tareas"] = [t.a_json() for t in self.tareas]
         return datos
 
-    # --- agente (Claude Code, Codex o Gemini CLI) ---
+    # --- agente (Claude Code, Codex, Gemini CLI u OpenCode) ---
     @property
     def agente(self):
         """El que elegiste para este proyecto; si no elegiste, el del proyecto padre (en tareas) o el de por defecto."""
@@ -190,7 +190,7 @@ class Proyecto:
         self.botones_barra.append(principal)
         flecha = Gtk.Button(
             image=Gtk.Image.new_from_icon_name("pan-down-symbolic", Gtk.IconSize.BUTTON),
-            tooltip_text="Dónde sale, y qué agente usa este proyecto (Claude, Codex o Gemini)",
+            tooltip_text="Dónde sale, y qué agente usa este proyecto (Claude, Codex, Gemini u OpenCode)",
         )
         flecha.connect("clicked", self._menu_agente)
         caja.pack_start(principal, False, False, 0)
@@ -1467,8 +1467,7 @@ class Proyecto:
             return False
         self.mostrar_vista("terminales")
         if panel:
-            panel.term.paste_text(mensaje)
-            GLib.timeout_add(500, lambda: panel.term.feed_child(b"\r") and False)
+            panel.enviar(mensaje)
             GLib.idle_add(panel.enfocar)
             return True
         anterior = next((x for x in self.paneles_agente() if x.sesion_agente and x.agente == self.agente), None)

@@ -110,7 +110,11 @@ def pasos(e):
 
     e.seccion("Agentes: el de por defecto y las cuentas")
     a.ir("agentes")
-    e.verificar(set(a.radios_agente) == {"claude", "codex", "gemini"}, "los tres instalados (los falsos)", list(a.radios_agente))
+    e.verificar(
+        set(a.radios_agente) == {"claude", "codex", "gemini", "opencode"},
+        "los cuatro instalados (los falsos)",
+        list(a.radios_agente),
+    )
     e.verificar(a.radios_agente["claude"].get_active(), "Claude, el de por defecto")
     a.radios_agente["codex"].set_active(True)
     e.esperar(lambda: AGENTE["defecto"] == "codex", "elegir Codex lo pone por defecto")
@@ -126,6 +130,8 @@ def pasos(e):
     e.verificar(len(filas()) == 1, "sin cuentas, solo «Agregar una cuenta»", len(filas()))
     d = a.editar_cuenta()
     e.verificar(d.carpeta.get_text() == "~/.claude-otra", "propone una carpeta", d.carpeta.get_text())
+    ofrecidos = [fila[1] for fila in d.agente.get_model()]
+    e.verificar(ofrecidos == ["claude", "codex", "gemini"], "OpenCode no: no tiene cómo separar cuentas", ofrecidos)
     d.nombre.set_text("Claude - Personal")
     e.verificar(d.carpeta.get_text() == "~/.claude-personal", "que sigue al nombre", d.carpeta.get_text())
     if not ES_MAC:  # en Mac se abre el del Finder, y se quedaría esperando: lo prueba dialogos_mac.py

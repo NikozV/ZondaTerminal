@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""OpenCode falso: anota lo que el plugin de Zonda (que acá no corre: es JavaScript), retoma con --session y, como el de
+verdad, sale con error si la conversación no existe."""
+import json, os, sys, time, uuid
+OUT = os.environ["FAKE_OUT"]
+def log(t):
+    with open(OUT, "a") as f:
+        f.write(t + "\n")
+args = sys.argv[1:]
+if "--version" in args:
+    print("opencode v2.7.0")
+    sys.exit(0)
+log("OPENCODE " + " ".join(args)[:200])
+if args[:1] == ["run"]:
+    pedido = {"entrada": sys.stdin.read(), "args": args, "config": json.loads(os.environ["OPENCODE_CONFIG_CONTENT"])}
+    open(OUT + ".opencode-pedido", "w").write(json.dumps(pedido))
+    print("> zonda · m", file=sys.stderr)
+    print("feat: mensaje de opencode falso")
+    sys.exit(0)
+PANEL, DATOS = os.environ.get("ZONDA_PANE", ""), os.environ.get("ZONDA_DATOS", "")
+plugin = json.loads(os.environ.get("OPENCODE_CLI_CONFIG_CONTENT", "{}")).get("plugins", [])
+tui = json.load(open(os.environ["OPENCODE_TUI_CONFIG"])).get("plugin", []) if "OPENCODE_TUI_CONFIG" in os.environ else []
+cargado = bool(plugin) and plugin == tui and os.path.exists(os.path.join(plugin[-1], "tui.js"))
+log(f"PLUGIN {'si' if cargado else 'NO'}")
+CASA = os.environ["OPENCODE_FAKE_HOME"]
+os.makedirs(CASA, exist_ok=True)
+sid = args[args.index("--session") + 1] if "--session" in args else None
+if sid and not os.path.exists(os.path.join(CASA, sid)):
+    print(f"Error: Session not found: {sid}")
+    sys.exit(1)
+def anotar(evento, mensaje=None):
+    if not cargado:
+        return
+    ruta = os.path.join(DATOS, "eventos", PANEL + ".json")
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta + ".tmp", "w") as f:
+        json.dump({"agente": "opencode", "evento": evento, "session_id": sid, "transcript": None, "mensaje": mensaje,
+                   "tipo": None, "pid": os.getpid(), "t": time.time()}, f)
+    os.replace(ruta + ".tmp", ruta)
+def titulo(t):
+    sys.stdout.write(f"\033]0;{t}\007"); sys.stdout.flush()
+def turno(texto):
+    global sid
+    sid = sid or "ses_" + uuid.uuid4().hex[:26]
+    open(os.path.join(CASA, sid), "w").close()
+    log("RECIBE " + texto)
+    anotar("BeforeAgent")
+    time.sleep(0.6)
+    titulo("OC | " + texto)  # el nombre de la conversación, mientras trabaja: no es que terminó
+    time.sleep(1.2)
+    if "PERMISO" in texto:
+        anotar("Notification", "OpenCode quiere usar shell: touch x")
+        print("¿Permitir? (s/n)", flush=True)
+        log("PERMISO-RESPUESTA " + sys.stdin.readline().strip())
+        anotar("BeforeAgent")
+        time.sleep(1.2)
+    anotar("AfterAgent")
+    print("Respuesta a: " + texto, flush=True)
+titulo("OpenCode")
+print("OpenCode falso. " + (f"Retomando {sid}" if sid else "Nueva"), flush=True)
+time.sleep(0.8)
+anotar("SessionStart")
+while True:
+    linea = sys.stdin.readline()
+    if not linea:
+        break
+    if linea.strip():
+        turno(linea.strip())

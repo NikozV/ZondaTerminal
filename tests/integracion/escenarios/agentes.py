@@ -1,4 +1,5 @@
-"""Agentes: el de cada proyecto, Gemini (falso) con hooks y título, retomar, mensaje de commit, Claude y «no instalado»."""
+"""Agentes: el de cada proyecto, Gemini y OpenCode (falsos) con sus avisos, retomar, mensaje de commit, Claude y «no
+instalado»."""
 
 import json
 import os
@@ -90,7 +91,9 @@ def pasos(e):
     items = [i.get_label() for i in p.menu_agente.get_children() if isinstance(i, Gtk.MenuItem) and i.get_label()]
     p.menu_agente.popdown()
     e.verificar(
-        {"Claude Code", "Codex CLI", "Gemini CLI"} <= {x.split("   ")[0] for x in items}, "el menú ofrece los tres", items
+        {"Claude Code", "Codex CLI", "Gemini CLI", "OpenCode"} <= {x.split("   ")[0] for x in items},
+        "el menú ofrece los cuatro",
+        items,
     )
     p.elegir_agente("gemini")
     e.bombear(0.2)
@@ -160,6 +163,68 @@ def pasos(e):
     e.verificar(
         rv._texto_mensaje() == "feat: mensaje de gemini falso",
         "el mensaje es solo lo que imprimió (sin avisos)",
+        rv._texto_mensaje(),
+    )
+
+    e.seccion("OpenCode (falso): sus avisos llegan por el plugin de Zonda")
+    p.mostrar_vista("terminales")
+    p.elegir_agente("opencode")
+    e.bombear(0.2)
+    e.verificar(p.boton_agente.get_label() == "OpenCode", "elegir OpenCode se ve")
+    transiciones.clear()
+    oc = p.agregar_panel("opencode", "h")
+    e.esperar(lambda: "PLUGIN si" in registro(), "arranca con el plugin, para sus dos versiones")
+    oc.term.feed_child(b"hola\r")
+    e.esperar(lambda: ("opencode", "listo") in transiciones, "termina el turno")
+    e.verificar(
+        transiciones == [("opencode", "trabajando"), ("opencode", "listo")],
+        "trabajando → listo, aunque el título cambie mientras trabaja",
+        transiciones,
+    )
+    oc.term.feed_child(b"PERMISO para tocar\r")
+    e.esperar(lambda: oc.estado == "atencion", "pide permiso")
+    e.verificar(oc.mensaje == "OpenCode quiere usar shell: touch x", "dice para qué", oc.mensaje)
+    oc.term.feed_child(b"s\r")
+    e.esperar(lambda: oc.estado == "listo", "sigue después del permiso")
+    sid = oc.sesion_agente
+    p.cerrar()
+    p.abrir()
+    e.esperar(lambda: f"--session {sid}" in registro(), "al reabrir, retoma con --session")
+    oc = next(x for x in p.paneles if x.agente == "opencode")
+    e.esperar(oc.agente_vivo, "ya corre")
+    p.cerrar_panel(oc)
+    oc = p.agregar_panel("opencode", "h", inicial="sigue con esto", sesion=sid)
+    e.esperar(lambda: "RECIBE sigue con esto" in registro(), "un mensaje al retomar se le pega cuando muestra la conversación")
+    e.esperar(lambda: oc.estado == "listo" and oc.sesion_agente == sid, "y lo contesta en la misma")
+    p.cerrar_panel(oc)
+    oc = p.agregar_panel("opencode", "h", inicial="-empieza con esto")
+    e.verificar(oc.a_dict()["inicial"] == "-empieza con esto", "mientras espera, se guarda con el panel")
+    e.esperar(lambda: "RECIBE -empieza con esto" in registro(), "y el primero de una conversación nueva, cuando cargó")
+    e.verificar(oc.a_dict()["inicial"] is None, "una vez enviado, no se repite al reabrir")
+    p.cerrar_panel(oc)
+    oc = p.agregar_panel("opencode", "h", sesion="ses_borrada1")
+    e.esperar(lambda: "OpenCode falso. Nueva" in pantalla(oc), "si la conversación ya no está, abre una nueva")
+    p.cerrar_panel(oc)
+    a_mano = p.agregar_panel("", "h")
+    e.esperar(lambda: pantalla(a_mano).strip(), "una terminal")
+    e.bombear(1.5)  # bash puede tirar lo que escribes mientras arranca
+    a_mano.term.feed_child(b"opencode\r")
+    e.esperar(lambda: "OpenCode falso. Nueva" in pantalla(a_mano), "abierto a mano en una terminal")
+    a_mano.term.feed_child(b"desde la terminal\r")
+    e.esperar(lambda: (a_mano.a_dict()["sesion"] or "").startswith("ses_"), "Zonda sabe qué conversación es")
+    guardado = a_mano.a_dict()
+    e.verificar(guardado["cmd"] == "opencode" and guardado["a_mano"], "y la guarda para retomarla", guardado)
+    p.cerrar_panel(a_mano)
+    p.mostrar_vista("cambios")
+    e.verificar(rv.btn_claude.get_label() == "✨ Mensaje con OpenCode", "el botón dice OpenCode")
+    rv.mensaje.get_buffer().set_text("")
+    rv.generar_mensaje()
+    e.esperar(lambda: rv._texto_mensaje(), "OpenCode escribe el mensaje")
+    with open(os.environ["FAKE_OUT"] + ".opencode-pedido") as f:
+        pedido = json.load(f)
+    e.verificar(
+        rv._texto_mensaje() == "feat: mensaje de opencode falso" and "un cambio" in pedido["entrada"],
+        "con los cambios por stdin y sin sus avisos",
         rv._texto_mensaje(),
     )
     p.elegir_agente("claude")
@@ -310,7 +375,7 @@ def pasos(e):
     e.bombear(0.2)
     radios = [i.get_label() for i in p.menu_agente.get_children() if isinstance(i, Gtk.RadioMenuItem)]
     p.menu_agente.popdown()
-    esperado = ["Claude Code", "Claude - Personal", "Codex CLI", "Codex - Trabajo", "Gemini CLI", "Gemini - Casa"]
+    esperado = ["Claude Code", "Claude - Personal", "Codex CLI", "Codex - Trabajo", "Gemini CLI", "Gemini - Casa", "OpenCode"]
     e.verificar(radios == esperado, "el menú ofrece cada cuenta debajo de su agente", radios)
     p.elegir_agente("codex", "trabajo")
     e.bombear(0.2)

@@ -59,13 +59,14 @@ class Revisor:
         self.nombrar_agente()
 
     def nombrar_agente(self):
-        """Los botones dicen el agente del proyecto (Claude, Codex o Gemini)."""
+        """Los botones dicen el agente del proyecto (Claude, Codex, Gemini u OpenCode)."""
         nombre = nombre_agente(self.p.agente)
         self.btn_enviar.set_label(f"Enviar a {nombre}")
         self.btn_claude.set_label(f"✨ Mensaje con {nombre}")
-        quien = {"claude": "Claude (Haiku)", "codex": "Codex", "gemini": "Gemini (Flash)"}[self.p.agente]
+        quien = {"claude": "Claude (Haiku)", "gemini": "Gemini (Flash)"}.get(self.p.agente, nombre)
+        gasto = "Usa tu modelo de siempre." if self.p.agente == "opencode" else "Gasta muy poco."
         self.btn_claude.set_tooltip_text(
-            f"{quien} escribe el mensaje mirando los cambios marcados.\nLo puedes corregir antes de confirmar. Gasta muy poco."
+            f"{quien} escribe el mensaje mirando los cambios marcados.\nLo puedes corregir antes de confirmar. {gasto}"
         )
 
     def _crear_widgets(self):
