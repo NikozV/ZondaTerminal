@@ -562,6 +562,18 @@ def test_pedidos(tmp_path):
     correr("pedidos.py", tmp_path)
 
 
+def test_pull_request(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("inicio", **{"a.txt": "a\n"})
+    r.git("branch", "-M", "main")
+    remoto = tmp_path / "remoto.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remoto)], check=True)
+    r.git("remote", "add", "origin", str(remoto))  # una carpeta: ninguna prueba sale a internet
+    r.git("push", "-q", "origin", "main")
+    configurar(tmp_path, [{"nombre": "web", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("pull_request.py", tmp_path, r.ruta, remoto)
+
+
 def test_reabrir(tmp_path):
     (tmp_path / "uno" / "sub").mkdir(parents=True)
     (tmp_path / "dos").mkdir()
