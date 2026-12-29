@@ -18,6 +18,8 @@ with open(os.environ["FAKE_OUT"], "a") as f:
         sys.stdin.read()
         print("feat: mensaje de codex falso")
         sys.exit(0)
+    # Como el de verdad, mantiene abierto el archivo de su conversación
+    conversacion = open(os.environ["FAKE_ROLLOUT"], "a") if os.environ.get("FAKE_ROLLOUT") else None  # noqa: SIM115
     for linea in sys.stdin:
         f.write("RECIBE " + linea)
         f.flush()

@@ -243,7 +243,7 @@ class Explorador:
 
         def aplicar(datos):
             self._estados_en_curso = False
-            if self.p is p:
+            if self.p is p and datos != (self.estados, self.ignorados, self.carpetas_con_cambios):
                 self.estados, self.ignorados, self.carpetas_con_cambios = datos
                 self.modelo.foreach(repintar)
             return False

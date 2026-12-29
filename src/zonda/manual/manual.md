@@ -2,7 +2,7 @@
 
 # Manual de Zonda
 
-Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
+Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex, Gemini CLI u OpenCode). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
 
 ![La ventana de Zonda](img/ventana.png)
 *A la izquierda, tus proyectos; al medio, los archivos; a la derecha, el agente y una terminal.*
@@ -11,6 +11,7 @@ Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su 
 
 - [Primeros pasos](#primeros-pasos)
 - [La ventana](#la-ventana)
+- [Buscar](#buscar)
 - [Sesiones](#sesiones)
 - [Paneles](#paneles)
 - [Comandos personalizados](#comandos-personalizados)
@@ -34,7 +35,7 @@ Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su 
 
 1. Pulsa **+ Agregar proyecto**, debajo del último proyecto de la lista (o <kbd>Ctrl+Shift+N</kbd>).
 2. Elige la **carpeta** del proyecto. El nombre sale solo de la carpeta; puedes cambiarlo.
-3. Elige qué paneles quieres al abrirlo: **un agente** (Claude Code, Codex o Gemini), **una terminal al lado** y, si quieres, un **comando extra** que quede corriendo, como `npm run dev`.
+3. Elige qué paneles quieres al abrirlo: **un agente** (Claude Code, Codex, Gemini u OpenCode), **una terminal al lado** y, si quieres, un **comando extra** que quede corriendo, como `npm run dev`.
 
 ![Agregar un proyecto](img/agregar-proyecto.png)
 
@@ -54,7 +55,7 @@ Listo: el proyecto aparece en la lista con sus paneles abiertos. No hay nada que
 
 Si prefieres los proyectos en una tira arriba, como pestañas, mira [Los proyectos arriba](#los-proyectos-arriba).
 
-**La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
+**La barra de arriba.** Los tres botones de la izquierda muestran u ocultan el **explorador** de archivos, el **Vault** de notas y las [notas adhesivas](#notas-adhesivas-y-recordatorios). Si algún agente está haciendo algo, al lado aparece la [campana](#los-avisos) con cuántos te esperan. A la derecha están el botón de modo claro u oscuro (☀) y el menú ☰.
 
 **Cuánto llevas de tu plan.** Si usas Claude Code con un plan (Pro, Max…) o Codex con uno de ChatGPT (Plus, Pro…), arriba a la derecha aparece **Sesión** con una barrita y un porcentaje: cuánto llevas de la sesión de 5 horas, lo mismo que muestra `/usage` en Claude Code o `/status` en Codex. Un clic muestra cada período (la sesión, la semana y, si tu plan lo tiene, la de Opus) con cuándo se reinicia. La rayita blanca marca cuánto pasó de cada período: si la barra va detrás, te sobra. Arriba se ve la del agente y la cuenta del proyecto elegido; en el detalle, todas. Al llegar al 80 % y al 95 % de un período te llega un aviso del escritorio, una vez por período.
 
@@ -81,6 +82,25 @@ El de Codex no se le pregunta a nadie: Codex lo anota en tu carpeta con cada res
 | Carpeta | Abre la carpeta del proyecto. |
 | Apagar | Cierra el proyecto: detiene sus procesos. Al abrirlo de nuevo vuelve todo como estaba. |
 | Papelera | Quita el proyecto de la lista. La carpeta no se toca. |
+
+## Buscar
+
+**Ir a cualquier parte** (<kbd>Ctrl+Shift+P</kbd>, o ☰ → **Buscar…**). Escribe parte del nombre y pulsa <kbd>Enter</kbd>. Encuentra:
+
+- los **proyectos y tareas** de todas las sesiones, y las sesiones;
+- los **archivos** del proyecto en el que estás (menos los que git ignora), que se abren en el visor;
+- las **notas** del Vault;
+- las **acciones** de Zonda: dividir, nueva tarea, ajustes, modo claro…
+
+![El buscador](img/buscador.png)
+
+Las palabras pueden ir en cualquier orden, sin fijarse en mayúsculas ni tildes: «carrito comp» encuentra `components/Carrito.tsx`. Con `Carrito.tsx:12` lo abres en la línea 12. <kbd>↑</kbd> y <kbd>↓</kbd> eligen y <kbd>Esc</kbd> cierra.
+
+**Un texto en los archivos** (<kbd>Ctrl+Shift+G</kbd>, o ☰ → **Buscar en el proyecto…**). Busca mientras escribes en todos los archivos del proyecto, menos los que git ignora y los binarios. <kbd>Enter</kbd> o un clic abre el archivo en esa línea. Al volver a abrirla está como la dejaste, para seguir con el resultado siguiente. **Aa** distingue mayúsculas y **.\*** acepta expresiones regulares.
+
+![Buscar un texto en el proyecto](img/busqueda.png)
+
+Para buscar en lo que mostró una terminal, <kbd>Ctrl+Shift+F</kbd>.
 
 ## Sesiones
 
@@ -134,21 +154,43 @@ En el panel de un agente, o en uno que corre un comando como `npm run dev`, el c
 
 ## Agentes
 
-Zonda trabaja con tres agentes de código:
+Zonda trabaja con cuatro agentes de código:
 
 | Agente | Comando |
 |---|---|
 | Claude Code | `claude` |
 | Codex CLI | `codex` |
 | Gemini CLI | `gemini` |
+| OpenCode | `opencode` |
 
 - **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Ajustes** → Agentes.
 - **Varias cuentas:** si tienes más de una de un agente, cada proyecto puede usar la suya (ver abajo).
 - **Si no está instalado,** Zonda te dice cómo instalarlo.
-- **Al reabrir,** cada panel de agente retoma su conversación donde quedó. También si lo abriste a mano, escribiendo `claude` en una terminal: vuelve con el modelo y los límites con que lo abriste (como `--permission-mode plan`), y cuando sales de él es una terminal otra vez.
+- **Al reabrir,** cada panel de agente retoma su conversación donde quedó. También si lo abriste a mano, escribiendo `claude` en una terminal: vuelve con el modelo y los límites con que lo abriste (como `--permission-mode plan`), y cuando sales de él es una terminal otra vez. En Codex, desde su versión 0.180, no siempre se puede saber qué conversación tenía ese: entonces vuelve la última de la carpeta.
 - **Lo que hace cada agente:** Zonda lo sabe (trabajando, terminó, te pide permiso) y te lo muestra en la lista y en el panel.
 - <kbd>Shift+Enter</kbd> baja de línea sin enviar el mensaje.
-- **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; Gemini no informa su contexto.
+- **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; en Gemini y en OpenCode no se ve.
+
+### Pedidos guardados
+
+Lo que les pides seguido a tus agentes, sin volver a escribirlo: «revisa mis cambios», «escribe pruebas». Con **clic derecho** en un panel (o en su menú ⋮), **Pedidos al agente** muestra los tuyos. También los encuentra el buscador (<kbd>Ctrl+Shift+P</kbd>), como «Pedir: …».
+
+![Pedidos guardados](img/pedidos.png)
+
+- **A quién le llega:** al agente de ese panel. Si ahí no hay uno, al último que usaste en el proyecto; y si no hay ninguno abierto, se abre uno con el pedido.
+- **Se envía solo,** o queda escrito para que lo completes («Encuentra la causa de este error y arréglala: …»). Lo eliges en cada pedido.
+- **Si el agente espera un permiso,** no se le escribe: respóndele primero.
+- **Para editarlos y ordenarlos:** **Pedidos al agente → Editar pedidos…**, o ☰ → **Ajustes** → Agentes. Como en los comandos, un nombre con «/» arma submenús. Vienen algunos de ejemplo: cámbialos o bórralos.
+
+### OpenCode
+
+[OpenCode](https://opencode.ai) trabaja con el modelo que elijas, de muchos proveedores o corriendo en tu PC. Zonda lo usa como a los demás, con cualquiera de sus dos versiones (`opencode-ai` y `@opencode/cli`), y con algunas diferencias:
+
+- **La primera vez,** escribe `/connect` en su panel para elegir tu proveedor y `/models` para elegir el modelo.
+- **Un proyecto nuevo empieza con una conversación nueva.** Desde ahí, cada panel retoma la suya al reabrir. Para volver a una que tenías de antes, escribe `/sessions`.
+- **El mensaje de commit y «Explícame este commit»** usan tu modelo de siempre, sin herramientas. La versión 2 guarda esos pedidos entre sus conversaciones archivadas.
+- **Para saber en qué está,** Zonda le suma un plugin suyo solo en sus terminales: tu configuración no cambia. Si ya usas la variable `OPENCODE_TUI_CONFIG` (en la versión 1), se respeta la tuya, y Zonda no se entera de cuándo termina.
+- **No tiene varias cuentas en Zonda:** OpenCode ya guarda la clave de cada proveedor y cambias entre ellos con `/models`.
 
 ### Varias cuentas
 
@@ -195,6 +237,10 @@ Dice el nombre del agente que usa el proyecto: «Codex te espera», «Gemini tra
 
 ![Un agente que pide permiso](img/aviso-panel.png)
 
+**Todos juntos.** La campana de arriba (<kbd>Ctrl+Shift+J</kbd>) muestra qué hace cada agente de todas las sesiones y hace cuánto: primero los que piden permiso, después los que terminaron y no viste, y los que siguen trabajando. El número es cuántos te esperan. Un clic te lleva a su panel.
+
+![La campana, con todos los agentes](img/bandeja.png)
+
 **En el escritorio.** Si el proyecto no está a la vista, Zonda además te manda una notificación del sistema: «Claude terminó y te espera» o «Claude necesita tu permiso». Así te enteras aunque estés en otra ventana. Al tocarla, Zonda viene al frente en ese proyecto, aunque esté en otra sesión.
 
 **En Mac**, los avisos del escritorio salen con el ícono de Zonda y, al tocar uno, vas al proyecto que te avisó. La primera vez, una barra arriba de la ventana te ofrece darles permiso; después se cambia en ☰ → **Ajustes** → General. Mientras no contestes llegan igual, pero con el ícono del Editor de Scripts y sin llevarte al proyecto. Si eliges «No permitir», no llega ninguno.
@@ -225,6 +271,12 @@ La tarea aparece debajo de su proyecto, con lo que cambió respecto de su rama b
 ![Una tarea abierta](img/tarea.png)
 
 **Cuando terminas**, pulsa ✓ (**Fusionar en main**). Hace el merge de la rama de la tarea en la carpeta principal, y después te ofrece borrar la tarea. También puedes borrarla sin fusionar, con la papelera o con clic derecho → **Borrar tarea…**.
+
+**Si en tu equipo se revisa antes de fusionar**, pulsa **Pull request** (está si el repo tiene un remoto). Zonda propone el título y la descripción a partir de tus commits, para que los corrijas. Al aceptar, sube la rama y abre GitHub o GitLab en el navegador con todo cargado: el pull request (en GitLab, merge request) no se crea hasta que lo envías ahí.
+
+![Crear un pull request](img/pull-request.png)
+
+En Bitbucket y otros sitios, la página no recibe el texto: queda copiado para que lo pegues. Lo que no commiteaste no se incluye, y Zonda te lo avisa.
 
 ## Cambios y commit
 
@@ -421,7 +473,7 @@ Todo lo que se configura está en ☰ → **Ajustes** (o <kbd>Ctrl+,</kbd>). Los
 ![Ajustes](img/ajustes.png)
 
 - **Apariencia.** El tema, con una foto de cada uno, y si lo quieres oscuro o claro. La forma de la lista de proyectos: a la izquierda, o arriba con la barra de íconos (ver [Los proyectos arriba](#los-proyectos-arriba)). **Ordenar de la A a la Z** los ordena una vez; después los sigues moviendo a mano.
-- **Agentes.** El agente por defecto, con cuáles tienes instalados (y cómo instalar los que no). Tus [cuentas](#varias-cuentas). Y **Mostrar arriba el uso de tu plan**: la barrita de la sesión de Claude o de Codex, o «Hoy US$ …» si usas Claude con una clave de API (ver [La ventana](#la-ventana)). Debajo, **Avisar cuando queda poco de tu plan**.
+- **Agentes.** El agente por defecto, con cuáles tienes instalados (y cómo instalar los que no). Tus [cuentas](#varias-cuentas). Y **Mostrar arriba el uso de tu plan**: la barrita de la sesión de Claude o de Codex, o «Hoy US$ …» si usas Claude con una clave de API (ver [La ventana](#la-ventana)). Debajo, **Avisar cuando queda poco de tu plan**. Y tus [pedidos guardados](#pedidos-guardados).
 - **Terminales.**
     - **Guardar lo que muestra cada terminal.** Al volver a abrir, cada terminal muestra lo último que tenía. Se guarda solo para ti (nadie más en la PC puede leerlo), pero si por la pantalla pasó una clave o un token, queda guardado. Si prefieres que no, apágalo: también se borra lo que ya estaba guardado.
     - **Volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si lo apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
@@ -436,6 +488,9 @@ También están en ☰ → **Atajos de teclado** (<kbd>Ctrl+?</kbd>), que abre A
 
 | Atajo | Qué hace |
 |---|---|
+| <kbd>Ctrl+Shift+P</kbd> | Buscar: ir a un proyecto, un archivo, una nota o una acción |
+| <kbd>Ctrl+Shift+G</kbd> | Buscar un texto en los archivos del proyecto |
+| <kbd>Ctrl+Shift+J</kbd> | Tus agentes: quién terminó y quién pide permiso |
 | <kbd>Ctrl+Shift+N</kbd> | Agregar un proyecto |
 | <kbd>Ctrl+Shift+B</kbd> | Nueva tarea (rama + worktree) |
 | <kbd>Ctrl+Shift+D</kbd> | Terminales / Cambios |
@@ -470,6 +525,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 |---|---|
 | `proyectos.json` | Tus proyectos y tareas. |
 | `comandos.json` | Tus comandos personalizados. |
+| `pedidos.json` | Tus pedidos guardados para los agentes. |
 | `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
 | `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
@@ -501,6 +557,9 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 **Después de actualizar**, cuando Zonda se vuelve a abrir te muestra qué cambió desde la versión que tenías: lo nuevo, las mejoras y los arreglos, cada cosa en su grupo. Si te saltaste varias versiones, están todas. **Ver todas las versiones** muestra el historial entero, y lo vuelves a ver cuando quieras en ☰ → **Novedades**.
 
 ![Las novedades después de actualizar](img/novedades.png)
+
+> [!info] Si la instalaste con un gestor de paquetes
+> Con apt, AUR o dnf, la barra también te avisa, pero no la instala: te da el comando para copiar, y cuando lo corres te ofrece reiniciar. Te avisa recién cuando esa versión ya está en tu gestor. Le pregunta a él, y no a GitHub, qué versión tiene.
 
 > [!info] Qué consulta
 > Solo le pregunta a GitHub qué versiones hay (los tags del repositorio de Zonda). No manda nada tuyo ni necesita una cuenta.

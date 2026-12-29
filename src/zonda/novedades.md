@@ -10,6 +10,27 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## 0.22.0 · 2026-12-29
+
+### Nuevo
+
+- **Un buscador para ir a cualquier parte**: `Ctrl+Shift+P` (en Mac, `⌘P`) encuentra proyectos y tareas de todas las sesiones, archivos del proyecto, notas del Vault y acciones de Zonda. Con `app.py:120` abres el archivo en esa línea.
+- **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
+- **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
+- **OpenCode**, el cuarto agente: trabaja con el modelo que elijas, de muchos proveedores o en tu PC. Elígelo en la flecha junto al botón del agente. Zonda sabe si trabaja, terminó o te pide permiso, y al reabrir retoma su conversación.
+- **Pedidos guardados**: lo que les pides seguido a tus agentes («revisa mis cambios», «escribe pruebas»), con clic derecho en un panel → **Pedidos al agente**. Se editan y ordenan en ☰ → Ajustes → Agentes.
+- **El pull request de una tarea**: el botón **Pull request** propone título y descripción a partir de tus commits, sube la rama y abre GitHub o GitLab con todo cargado. No se crea hasta que lo envías ahí.
+
+### Mejoras
+
+- La vista Cambios abre al instante y gasta mucho menos mientras está a la vista, sobre todo en repos grandes.
+- En Linux, si abriste Codex escribiendo `codex` en una terminal, al reabrir Zonda retoma justo esa conversación, cuando Codex deja saber cuál es. Si no (desde la 0.180 suele no decirlo), la última de la carpeta, como hasta ahora.
+
+### Arreglos
+
+- Si reabrías Zonda después de mandarle un solo mensaje a Codex, su panel podía empezar de cero en vez de retomar la conversación. También se le iba el anillo del contexto.
+- En Mac, la letra ya no se ve borrosa al pasar Zonda de un monitor común a una pantalla Retina. Antes seguía así hasta cambiarle el tamaño.
+
 ## 0.21.0 · 2026-12-28
 
 ### Nuevo

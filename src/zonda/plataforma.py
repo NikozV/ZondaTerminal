@@ -77,6 +77,26 @@ def _carpeta_lsof(pid):
     return leer_lsof(r.stdout)
 
 
+def archivos_abiertos(pid):
+    """Las rutas de los archivos que tiene abiertos un proceso y los que lanzó él mismo (el codex de npm es un node que lanza
+    al de verdad). [] si no se puede saber; en Mac, siempre: haría falta un lsof por terminal cada pocos segundos."""
+    if ES_MAC:
+        return []
+    pids = [str(int(pid))]
+    with contextlib.suppress(OSError), open(f"/proc/{pid}/task/{pid}/children") as f:
+        pids += f.read().split()
+    rutas = []
+    for p in pids:
+        try:
+            abiertos = os.listdir(f"/proc/{p}/fd")
+        except OSError:
+            continue
+        for n in abiertos:
+            with contextlib.suppress(OSError):  # se cerró mientras tanto
+                rutas.append(os.readlink(f"/proc/{p}/fd/{n}"))
+    return rutas
+
+
 def comando_de(pid):
     """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac, los de otro usuario salen de ps,
     partidos por espacios: alcanza para reconocer un programa por su nombre."""
@@ -234,7 +254,8 @@ def _appkit():
     def mandar(a, mensaje, devuelve, *argumentos):
         enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
         enviar.restype = devuelve
-        enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
+        tipos = [type(x) if isinstance(x, ctypes.Structure) else ctypes.c_long for x in argumentos]
+        enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p, *tipos]
         return enviar(a, selector(mensaje), *argumentos)
 
     return mandar, clase, mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
@@ -286,6 +307,27 @@ def poner_icono_dock(png):
         log.warning("no pude cambiar el ícono en el Dock", exc_info=True)
 
 
+# --- pantallas de distinta resolución ---
+class _Rect(ctypes.Structure):  # NSRect
+    _fields_ = tuple((nombre, ctypes.c_double) for nombre in ("x", "y", "ancho", "alto"))
+
+
+def redibujar_a_escala(ventana):
+    """En Mac, que esa ventana de GDK se dibuje con la resolución de la pantalla en la que está. Al pasarla de una común a una
+    Retina, GTK 3 sigue con la imagen de la otra y macOS la estira al doble: la letra queda borrosa hasta que le cambias el
+    tamaño. Alcanza con volver a darle el mismo, con el ancho redondeado como lo hace GTK: la imagen es de un múltiplo de 16
+    píxeles y, si la vista no mide igual, macOS la aprieta."""
+    try:
+        ancho, paso = ventana.get_width(), 16 // ventana.get_scale_factor()
+        mandar, _clase, _app = _appkit()
+        nswindow = ctypes.CDLL(None).gdk_quartz_window_get_nswindow
+        nswindow.restype, nswindow.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+        vista = mandar(nswindow(hash(ventana)), b"contentView", ctypes.c_void_p)
+        mandar(vista, b"setFrame:", None, _Rect(0, 0, ancho + -ancho % paso, ventana.get_height()))
+    except (OSError, AttributeError):
+        log.warning("no pude redibujar la ventana al cambiar de pantalla", exc_info=True)
+
+
 # --- abrir al iniciar sesión ---
 def archivo_autoarranque(home, xdg_config, id_app, sufijo=""):
     if ES_MAC:
@@ -329,12 +371,15 @@ ATAJOS_MAC = {
     "Ctrl+Shift+AvPág": "⌥⇧⌘↓",
     **{f"Alt+{n}": f"⌘{n}" for n in range(1, 10)},
     "Ctrl+Shift+N": "⌘N",
+    "Ctrl+Shift+P": "⌘P",  # como en los editores de código
+    "Ctrl+Shift+G": "⇧⌘F",
     "Ctrl+Shift+B": "⌘B",
     "Ctrl+Shift+L": "⌘L",
     "Ctrl+Shift+D": "⇧⌘G",
     "Ctrl+Shift+S": "⇧⌘S",
     "Ctrl+Shift+M": "⇧⌘M",
     "Ctrl+Shift+A": "⇧⌘A",
+    "Ctrl+Shift+J": "⇧⌘J",
 }
 # Los que se escriben de otra manera: varios juntos, y los del Vault (ahí atrás y adelante son ⌘[ y ⌘], como en Safari)
 _TEXTOS_MAC = ATAJOS_MAC | {

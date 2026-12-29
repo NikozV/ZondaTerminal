@@ -7,6 +7,8 @@ Se consulta al rato de abrir Zonda y después cada 6 horas.
 Instalar es lo mismo que hiciste a mano: se baja ese tag (git clone --depth 1) a la caché y se corre su
 instalar.sh. Antes se comprueba que el tag traiga de verdad esa versión. La versión nueva se usa al reiniciar Zonda.
 
+Si la instalaste con un gestor de paquetes, de actualizarla se encarga él: ver gestor.py.
+
 Si corres Zonda desde su repo (desarrollando), no se instala nada encima: te avisa y actualizas con git.
 
 La Zonda Beta no mira los tags sino el último commit de develop (cada hora): cuando cambia, ofrece instalarlo. Se
@@ -20,7 +22,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from zonda import BETA, COMMIT, NOMBRE, SUFIJO, __version__, fiestas
+from zonda import BETA, COMMIT, NOMBRE, SUFIJO, __version__, config, fiestas, gestor
 from zonda.config import HOME
 from zonda.plataforma import ES_MAC
 
@@ -61,7 +63,8 @@ def es_nueva(version, actual=__version__):
 def consultar_habilitado():
     """Con una carpeta de datos elegida a mano (las pruebas, las capturas del manual) no se consulta GitHub, salvo
     que también se haya elegido de dónde (las pruebas de las actualizaciones)."""
-    return not os.environ.get("ZONDA_DIR") or bool(os.environ.get("ZONDA_REPO_ACTUALIZACIONES"))
+    elegido = os.environ.get("ZONDA_REPO_ACTUALIZACIONES") or os.environ.get("ZONDA_REPO_APT")
+    return not os.environ.get("ZONDA_DIR") or bool(elegido)
 
 
 def _entorno():
@@ -209,6 +212,8 @@ def como_abrir():
     app = HOME / "Applications" / f"{NOMBRE}.app"
     if ES_MAC and app.is_dir() and not os.environ.get("ZONDA_DIR"):
         return ["open", "-n", str(app)]
+    if gestor.INSTALADO:  # la misma: en el PATH puede estar antes una que instalaste con instalar.sh
+        return [str(config.SCRIPT)]
     return [shutil.which(LANZADOR) or str(HOME / ".local" / "bin" / LANZADOR)]
 
 

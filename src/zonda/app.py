@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 import gi
 
-from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones, unica
+from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, opencode, sesiones, unica
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -56,6 +56,7 @@ from zonda.ui import atajos
 from zonda.ui.actualizacion import Actualizaciones
 from zonda.ui.adhesivas import ColumnaAdhesivas
 from zonda.ui.arriba import ProyectosArriba
+from zonda.ui.bandeja import BandejaAgentes
 from zonda.ui.costo import CostoDeHoy
 from zonda.ui.explorador import Explorador
 from zonda.ui.gtk import Gdk, GdkPixbuf, Gio, GLib, Gtk, Vte, primario
@@ -75,6 +76,7 @@ from zonda.ui.tema import (
     fuente_monoespaciada,
     poner_variante_gtk,
     recolorear_etiquetas,
+    seguir_la_pantalla,
     vestir_boton,
 )
 from zonda.ui.uso import UsoDelPlan
@@ -96,6 +98,8 @@ class Zonda(Gtk.Application):
         self.win = None
         self.ventana_novedades = None  # el cartel de novedades, si está abierto
         self.ajustes = None  # ☰ → Ajustes, si está abierta (ui/ajustes.py)
+        self.busqueda = None  # la de buscar un texto en el proyecto: se oculta y queda como estaba (ui/busqueda.py)
+        self.buscador = None  # el buscador rápido, si está abierto (ui/buscador.py)
         self.proyectos = []  # solo los de primer nivel; cada uno tiene sus .tareas
         self.sesiones = [sesiones.PRIMERA]  # en orden (sesiones.py)
         self.sesion_actual = sesiones.PRIMERA
@@ -180,6 +184,7 @@ class Zonda(Gtk.Application):
         carpeta_privada(DIR)
         escribir_hooks()
         escribir_hooks_gemini()
+        opencode.escribir_tui()
         registrar_iconos()
         precargar_iconos()
         threading.Thread(target=entorno_interactivo, daemon=True).start()
@@ -196,6 +201,7 @@ class Zonda(Gtk.Application):
         OPCIONES.update({k: bool(v) for k, v in (ventana.get("opciones") or {}).items() if k in OPCIONES})
         AGENTE["defecto"] = ventana.get("agente") if ventana.get("agente") in AGENTES else "claude"
         acomodar_botones()
+        seguir_la_pantalla()
         self._crear_ventana(ventana)
         self.aplicar_tema(TEMA["actual"])
 
@@ -337,7 +343,10 @@ class Zonda(Gtk.Application):
         datos = ventana.get("adhesivas") if isinstance(ventana.get("adhesivas"), dict) else {}
         self.adhesivas = ColumnaAdhesivas(self, visible=datos.get("visible") is True)
         self.cabecera.pack_start(self.adhesivas.boton)
-        self.cabecera.pack_end(self._menu_principal())
+        self.bandeja = BandejaAgentes(self)  # qué hace cada agente, y cuántos te esperan
+        self.cabecera.pack_start(self.bandeja.boton)
+        self.boton_menu = self._menu_principal()
+        self.cabecera.pack_end(self.boton_menu)
         self.boton_modo = Gtk.Button()
         self.boton_modo.connect("clicked", lambda *_: self.alternar_modo())
         self.cabecera.pack_end(self.boton_modo)
@@ -429,7 +438,12 @@ class Zonda(Gtk.Application):
     def _menu_principal(self):
         """☰: Ajustes, los atajos, la ayuda y la versión. Todo lo que se configura está en Ajustes (ui/ajustes.py)."""
         menu = Gtk.Menu()
+        con_shift_siempre = primario() | Gdk.ModifierType.SHIFT_MASK
+        con_shift = primario() if ES_MAC else con_shift_siempre
         for texto, accion, tecla in (
+            ("Buscar…", self.abrir_buscador, (Gdk.KEY_p, con_shift)),
+            ("Buscar en el proyecto…", self.buscar_texto, (Gdk.KEY_f if ES_MAC else Gdk.KEY_g, con_shift_siempre)),
+            (None, None, None),
             ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
             ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
             (None, None, None),
@@ -449,6 +463,22 @@ class Zonda(Gtk.Application):
             menu.append(item)
         menu.show_all()
         return Gtk.MenuButton(popup=menu, image=Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+
+    def abrir_buscador(self):
+        """Ctrl+Shift+P: ir a un proyecto, un archivo, una nota o una acción."""
+        from zonda.ui.buscador import VentanaBuscador
+
+        if self.buscador is None:
+            self.buscador = VentanaBuscador(self)
+        return self.buscador
+
+    def buscar_texto(self, texto=None):
+        """Ctrl+Shift+G: un texto en todos los archivos del proyecto elegido."""
+        from zonda.ui.busqueda import VentanaBusqueda
+
+        if p := self.seleccionado():
+            self.busqueda = self.busqueda or VentanaBusqueda(self)
+            self.busqueda.mostrar(p, texto)
 
     def abrir_ajustes(self, seccion=None):
         """☰ → Ajustes (Ctrl+,), en esa sección (apariencia, agentes, terminales, notas, general o atajos)."""
@@ -1073,7 +1103,7 @@ class Zonda(Gtk.Application):
             )
         return (
             f"<big><b>{NOMBRE}</b></big>\n\nAgrega tu primer proyecto para empezar.\n"
-            "Cada proyecto tiene sus terminales y su agente (Claude, Codex o Gemini),\n"
+            "Cada proyecto tiene sus terminales y su agente (Claude, Codex, Gemini u OpenCode),\n"
             "y al volver a abrir todo sigue donde lo dejaste."
         )
 
@@ -1134,6 +1164,13 @@ class Zonda(Gtk.Application):
         """Elige ese proyecto o tarea, aunque esté en otra sesión."""
         self.cambiar_sesion(self.sesion_de(p))
         self.lista.select_row(p.fila)
+
+    def ir_al_panel(self, panel):
+        """Muestra ese panel, esté en la sesión y en la vista que esté."""
+        if self.notas.modo == "completo":
+            self.notas.poner_modo("oculto")
+        self.ir_a(panel.proyecto)
+        panel.proyecto.mostrar_panel(panel)
 
     def siguiente_sesion(self):
         """Ctrl+Shift+S: pasa a la sesión que sigue (después de la última, la primera)."""
@@ -1410,6 +1447,12 @@ class Zonda(Gtk.Application):
         if mods & ctrl and k == Gdk.KEY_question:  # el ? lleva Shift en casi todos los teclados
             self.abrir_ajustes("atajos")
             return True
+        if mods == ctrl | shift and k == Gdk.KEY_p:
+            self.abrir_buscador()
+            return True
+        if mods == ctrl | shift and k == Gdk.KEY_g and proyecto:
+            self.buscar_texto()
+            return True
         if self.notas.tiene_foco() and self.notas.atajo(mods, k):
             return True
         if mods == ctrl | shift:
@@ -1451,6 +1494,9 @@ class Zonda(Gtk.Application):
                 return True
             if k == Gdk.KEY_a:
                 self.adhesivas.alternar()
+                return True
+            if k == Gdk.KEY_j:
+                self.bandeja.alternar()
                 return True
             if k == Gdk.KEY_f and proyecto and proyecto.abierto and proyecto.paneles:
                 destino = (
@@ -1514,6 +1560,11 @@ class Zonda(Gtk.Application):
         from zonda.ui.comandos import VentanaComandos
 
         return VentanaComandos(self)
+
+    def editar_pedidos(self):
+        from zonda.ui.pedidos import VentanaPedidos
+
+        return VentanaPedidos(self)
 
     def acerca_de(self):
         from zonda.ui.acerca import VentanaAcerca
@@ -1803,7 +1854,7 @@ class Zonda(Gtk.Application):
                 if panel.tipo == "agente":
                     cambio |= panel.leer_evento()
                     panel.leer_contexto()
-                    # Codex y Gemini no avisan al salir: si ya no corre, deja de figurar como trabajando o esperando
+                    # Los demás no avisan al salir: si ya no corre, deja de figurar como trabajando o esperando
                     if (
                         self.segundos % 5 == 0
                         and panel.agente != "claude"
@@ -1820,6 +1871,7 @@ class Zonda(Gtk.Application):
             if p.padre and p.abierto and self.segundos % 5 == 0:
                 p.actualizar_git()
         self.barra_sesiones.actualizar()  # lo que te espera en las otras sesiones (solo se rehace si cambió)
+        self.bandeja.actualizar()
         self.arriba.actualizar()  # la rama y lo demás de la barra de íconos, si está a la vista (idem)
         if self.segundos % 5 == 0:
             self.explorador.refrescar_estados()

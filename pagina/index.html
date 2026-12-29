@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zonda Terminal · tus agentes de código en una ventana, para Linux y Mac</title>
-  <meta name="description" content="Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Gratis y de código abierto, para Linux (y en prueba para Mac).">
+  <meta name="description" content="Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex, Gemini CLI u OpenCode). Gratis y de código abierto, para Linux (y en prueba para Mac).">
   <link rel="canonical" href="{{URL}}">
   <link rel="alternate" hreflang="es" href="{{URL}}">
   <link rel="alternate" hreflang="en" href="{{URL}}en/">
@@ -23,7 +23,7 @@
     "@type": "SoftwareApplication",
     "name": "Zonda",
     "alternateName": "Zonda Terminal",
-    "description": "Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Gratis y de código abierto, para Linux (y en prueba para Mac).",
+    "description": "Zonda junta cada proyecto con sus terminales y su agente de código (Claude Code, Codex, Gemini CLI u OpenCode). Gratis y de código abierto, para Linux (y en prueba para Mac).",
     "url": "{{URL}}",
     "image": "{{URL}}img/ventana.png",
     "applicationCategory": "DeveloperApplication",
@@ -79,7 +79,7 @@
     <div class="portada-texto">
       <a class="etiqueta" href="#novedades">{{DESTACADO}} →</a>
       <h1>Tus proyectos y sus agentes,<br><span>en una sola ventana.</span></h1>
-      <p class="bajada">Zonda junta cada proyecto con sus terminales y su agente de código: Claude Code, Codex o Gemini CLI.
+      <p class="bajada">Zonda junta cada proyecto con sus terminales y su agente de código: Claude Code, Codex, Gemini CLI u OpenCode.
         Cierra, apaga la PC, vuelve otro día: cada proyecto está como lo dejaste y cada agente sigue su conversación.</p>
       <div class="botones">
         <a class="boton principal" href="#instalar">Instalar en Linux</a>
@@ -100,6 +100,7 @@
       <li>Claude Code</li>
       <li>Codex CLI</li>
       <li>Gemini CLI</li>
+      <li>OpenCode</li>
       <li>tu terminal de siempre</li>
     </ul>
   </section>
@@ -224,6 +225,36 @@
             <p>La estable, para todos los días · {{VERSION}}</p>
           </div>
         </div>
+        <!-- si apt -->
+        <div class="elegir" role="group" aria-label="¿Qué Linux usas?">
+          <b>¿Qué Linux usas?</b>
+          <button type="button" data-opcion="apt" aria-pressed="true">Ubuntu, Debian, Mint</button>
+          <button type="button" data-opcion="otro" aria-pressed="false">Otro Linux</button>
+        </div>
+        <div class="opcion" data-para="apt">
+          <div class="comando">
+            <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+            <pre><code>wget -qO- {{URL}}<wbr>apt/agregar-repo.sh | sudo sh
+sudo apt install zonda</code></pre>
+          </div>
+          <ul class="puntos">
+            <li>Desde Ubuntu 24.04, Debian 12 o Mint 22. Agrega el repo de Zonda, firmado, y se instala con lo que necesita.</li>
+            <li>Se actualiza con apt, junto con el resto del sistema. Zonda te avisa cuando hay una versión nueva.</li>
+          </ul>
+          <details class="a-mano">
+            <summary>Ver los pasos a mano</summary>
+            <p>Lo mismo que hace el script: guardar la clave que comprueba los paquetes, agregar el repo e instalar.</p>
+            <div class="comando">
+              <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+              <pre><code>sudo install -d -m 755 /etc/apt/keyrings
+wget -qO- {{URL}}<wbr>apt/zonda.asc | sudo tee /etc/apt/keyrings/zonda.asc &gt; /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/zonda.asc] {{URL}}<wbr>apt estable main" | sudo tee /etc/apt/sources.list.d/zonda.list
+sudo apt update &amp;&amp; sudo apt install zonda</code></pre>
+            </div>
+          </details>
+        </div>
+        <!-- fin apt -->
+        <div class="opcion" data-para="otro">
         <div class="comando">
           <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
           <pre><code>git clone \
@@ -234,6 +265,7 @@ cd zonda &amp;&amp; ./instalar.sh</code></pre>
           <li>Recibe cada versión cuando se publica, ya probada en la Beta.</li>
           <li>Te avisa y se actualiza con un clic.</li>
         </ul>
+        </div>
       </div>
 
       <div class="version beta">
@@ -317,7 +349,7 @@ cd zonda-beta &amp;&amp; ./instalar.sh --beta</code></pre>
     </header>
     <details>
       <summary>¿Cuánto cuesta?</summary>
-      <p>Nada. Zonda es de código abierto, con licencia MIT. Los agentes (Claude Code, Codex, Gemini CLI) usan tu propia cuenta de
+      <p>Nada. Zonda es de código abierto, con licencia MIT. Los agentes (Claude Code, Codex, Gemini CLI, OpenCode) usan tu propia cuenta de
         cada uno. Si Zonda te sirve, puedes <a href="{{CAFECITO}}">invitarme un cafecito</a>.</p>
     </details>
     <details>

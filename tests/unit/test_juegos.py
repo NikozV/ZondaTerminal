@@ -3,6 +3,7 @@
 import json
 import os
 import random
+import sys
 import time
 
 import pytest
@@ -329,7 +330,8 @@ def test_records_solo_guarda_si_supera(tmp_path, monkeypatch):
 
 def test_un_python_imposible_no_deja_sin_las_demas(tmp_path):
     (tmp_path / "a.py").write_text("x = " + "-" * 20_000 + "1\n")
-    nombre = os.fsencode(tmp_path) + b"/caf\xe9.py"
+    # El disco de Mac no acepta nombres que no sean UTF-8: ahí se prueba solo lo de a.py
+    nombre = os.fsencode(tmp_path) + ("/café.py".encode() if sys.platform == "darwin" else b"/caf\xe9.py")
     with open(nombre, "w") as f:
         f.write('def sumar_todo():\n    """Suma todos los valores de la lista."""\n')
     (p,) = preguntas.del_proyecto(tmp_path)

@@ -407,10 +407,16 @@ def escenas():
         return True
 
     def superficie(ventana):
-        a = ventana.get_allocation()
-        sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, a.width, a.height)
-        ventana.draw(cairo.Context(sup))
-        return sup
+        # A veces GTK no dibuja nada (la ventana justo se está acomodando): se vuelve a intentar, para no guardar un hueco
+        for _ in range(20):
+            a = ventana.get_allocation()
+            sup = cairo.ImageSurface(cairo.FORMAT_ARGB32, a.width, a.height)
+            ventana.draw(cairo.Context(sup))
+            sup.flush()
+            if any(sup.get_data()):
+                return sup
+            bombear(0.2)
+        raise RuntimeError(f"la ventana «{ventana.get_title()}» no se dibuja")
 
     def origen(ventana):
         _, x, y = ventana.get_window().get_origin()
@@ -505,6 +511,28 @@ def escenas():
         foto("ventana.png")
         x, y, w, h = rect(app.lista)
         foto("avisos.png", (x, y, w, min(h, 520)))
+        app.bandeja.alternar()
+        bombear(0.8)
+        desde = app.bandeja.boton.translate_coordinates(app.win, 0, 0)
+        g = app.bandeja.pop.get_allocation()
+        foto("bandeja.png", recorte=(0, 0, desde[0] + g.width, desde[1] + g.height + 40))
+        app.bandeja.pop.popdown()
+        bombear(0.4)
+
+        print("— los buscadores", flush=True)
+        buscador = app.abrir_buscador()
+        esperar(lambda: not buscador.leyendo, "lee los archivos")
+        buscador.entrada.set_text("car")
+        bombear(0.6)
+        foto_ventana(buscador.win, "buscador.png")
+        buscador.cerrar()
+        app.buscar_texto("cupon")
+        esperar(lambda: app.busqueda.total and not app.busqueda.en_curso, "busca el texto")
+        bombear(0.6)
+        foto_ventana(app.busqueda.win, "busqueda.png")
+        app.busqueda.cerrar()
+        bombear(0.4)
+
         landing = proyecto("landing")
         app.lista.select_row(landing.fila)
         bombear(1)
@@ -548,6 +576,7 @@ def escenas():
         web.mostrar_vista("cambios")
         esperar(lambda: web.revisor, "se abre Cambios")
         rv = web.revisor
+        esperar(lambda: rv.firma is not None, "lee los cambios")
         fila = next(f for f in rv.lista.get_children() if f.archivo["ruta"].endswith("Carrito.tsx"))
         rv.lista.select_row(fila)
         bombear(0.5)
@@ -780,6 +809,31 @@ def escenas():
         bombear(0.5)
         foto_ventana(v.d, "comandos.png")
         v.d.destroy()
+
+        print("— pedidos guardados", flush=True)
+        v = app.editar_pedidos()
+        v.vista.get_selection().select_path("0")
+        foto_ventana(v.d, "pedidos.png")
+        v.d.destroy()
+
+        print("— pull request", flush=True)
+        from zonda import pull_request
+        from zonda.ui.pull_request import Dialogo
+
+        datos = {  # armados: con un remoto en el repo de Ana, Zonda saldría a internet a consultarlo
+            "remoto": "origin",
+            "sitio": pull_request.Sitio("github", "GitHub", "https://github.com/ana/tienda"),
+            "commits": [
+                ("feat: entrar con Google", ""),
+                ("test: el login con una cuenta nueva", ""),
+                ("docs: cómo probarlo", ""),
+            ],
+            "base_subida": True,
+        }
+        dialogo = Dialogo(app, t, datos, 0)
+        dialogo.d.show_all()
+        foto_ventana(dialogo.d, "pull-request.png")
+        dialogo.d.destroy()
 
     def _todos(w):
         out = [w]

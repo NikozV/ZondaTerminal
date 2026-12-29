@@ -5,7 +5,7 @@
   en eventos/<panel>.contexto.json. Si tú tenías tu propia barra de estado, se sigue viendo: el hook la corre y
   devuelve lo que imprime.
 - Codex: sus conversaciones (~/.codex/sessions) guardan eventos token_count con el uso y la ventana del modelo.
-- Gemini CLI no lo informa: sus paneles no llevan anillo.
+- Gemini CLI no lo informa y de OpenCode todavía no se lee: sus paneles no llevan anillo.
 """
 
 import json

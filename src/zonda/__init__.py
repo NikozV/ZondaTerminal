@@ -1,5 +1,5 @@
 """Zonda: tus proyectos, cada uno con sus terminales y su agente de código (Claude Code,
-Codex o Gemini CLI), en una sola ventana. Antes se llamó Orquesta y Zonda Terminal.
+Codex, Gemini CLI u OpenCode), en una sola ventana. Antes se llamó Orquesta y Zonda Terminal.
 
 La sesión se guarda sola. Al volver a abrir (aunque hayas apagado la PC), cada proyecto
 vuelve con sus paneles, cada agente retoma su conversación y cada terminal vuelve a su
@@ -48,5 +48,5 @@ NOMBRE = "Zonda Beta" if BETA else "Zonda"
 ID_APP = "ar.zonda.Terminal.Beta" if BETA else "ar.zonda.Terminal"
 ICONO = AQUI / "icono" / ("zonda-beta.svg" if BETA else "zonda.svg")
 CAFECITO = "https://cafecito.app/elaltillo"  # para apoyar el proyecto: en «Acerca de», la web, el README y .github/FUNDING.yml
-__version__ = "0.21.0"
+__version__ = "0.22.0"
 VERSION_VISIBLE = f"{__version__} · Beta {COMMIT[:7]}".strip() if BETA else __version__

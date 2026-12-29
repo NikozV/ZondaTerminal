@@ -7,12 +7,12 @@ se vuelve a leer al momento.
 """
 
 import logging
-import unicodedata
 from pathlib import Path
 
 import zonda
-from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas
+from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas, gestor, pedidos
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
+from zonda.buscador import normal
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
 from zonda.plataforma import ES_MAC, teclas
@@ -81,6 +81,9 @@ ATAJOS = (
         (
             ("Ctrl+Shift+D", "Ver Terminales / Cambios (diff)"),
             ("Enter o doble clic", "En el diff: comentar líneas"),
+            ("Ctrl+Shift+P", "Buscar: ir a un proyecto, un archivo, una nota o una acción"),
+            ("Ctrl+Shift+G", "Buscar un texto en los archivos del proyecto"),
+            ("Ctrl+Shift+J", "Tus agentes: quién terminó y quién pide permiso"),
             ("Ctrl+Shift+L", "Mostrar / ocultar el explorador"),
             ("Ctrl+Shift+M", "Vault (tus notas de Obsidian)"),
             ("Ctrl+Shift+A", "Notas adhesivas y recordatorios (Esc: volver a la terminal)"),
@@ -116,12 +119,6 @@ ATAJOS_SOLO_MAC = {
         ("⌘Borrar", "Borrar hasta el principio de la línea"),
     ),
 }
-
-
-def normal(texto):
-    """Para buscar: en minúsculas y sin tildes («Rústico» lo encuentra «rustico»)."""
-    descompuesto = unicodedata.normalize("NFKD", texto.lower())
-    return "".join(c for c in descompuesto if not unicodedata.combining(c))
 
 
 def miniatura(tema, claro, ancho=184, alto=100):
@@ -570,8 +567,36 @@ class VentanaAjustes:
                 ),
             ],
         )
+        self.grupo_pedidos = self._grupo(
+            p,
+            "Pedidos guardados",
+            nota="Lo que les pides seguido. Aparecen en «Pedidos al agente», con clic derecho en un panel o en su menú ⋮. El "
+            "interruptor los muestra u oculta.",
+        )
         self.llenar_agentes()
         self.llenar_cuentas()
+        self.llenar_pedidos()
+
+    def llenar_pedidos(self):
+        filas = []
+        for i, x in enumerate(pedidos.cargar()):
+            s = Gtk.Switch(active=x["activo"])
+            s.connect("notify::active", lambda sw, _p, i=i: self._activar_pedido(i, sw.get_active()))
+            filas.append(self._fila(x["nombre"], " ".join(x["texto"].split()), s))
+        filas.append(self._fila_agregar("Agregar o editar pedidos", self.editar_pedidos))
+        self._llenar(self.grupo_pedidos, filas)
+
+    @staticmethod
+    def _activar_pedido(i, activo):
+        lista = pedidos.cargar()
+        if i < len(lista) and lista[i]["activo"] != activo:
+            lista[i]["activo"] = activo
+            pedidos.guardar(lista)
+
+    def editar_pedidos(self):
+        v = self.app.editar_pedidos()
+        v.d.connect("destroy", lambda *_: self.win.get_mapped() and self.llenar_pedidos())
+        return v
 
     def llenar_agentes(self):
         filas, primero = [], None
@@ -768,6 +793,10 @@ class VentanaAjustes:
             if BETA
             else "Te llegan las versiones publicadas."
         )
+        if gestor.INSTALADO:
+            nombre, comando = gestor.INSTALADO.nombre, gestor.INSTALADO.comando
+            canal = f"La instalaste con {nombre}, que "
+            canal += f"la actualiza: {comando}. Zonda te avisa cuando hay una nueva." if comando else "la actualiza solo."
         self._grupo(
             p,
             "Actualizaciones",
@@ -868,8 +897,8 @@ class DialogoCuenta:
         grilla = Gtk.Grid(column_spacing=10, row_spacing=8)
         self.nombre = Gtk.Entry(hexpand=True, activates_default=True, placeholder_text="Claude - Personal")
         self.agente = Gtk.ComboBoxText()
-        for clave, a in AGENTES.items():
-            self.agente.append(clave, a["largo"])
+        for clave in cuentas.VARIABLES:  # los que pueden tener otra carpeta (OpenCode no)
+            self.agente.append(clave, AGENTES[clave]["largo"])
         self.agente.set_active_id(cuenta["agente"] if cuenta else "claude")
         if cuenta:
             self.agente.set_sensitive(False)

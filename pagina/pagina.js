@@ -18,3 +18,15 @@ for (const boton of document.querySelectorAll(".copiar")) {
     }, 1800);
   });
 }
+
+// «¿Qué Linux usas?»: se ve solo el comando de esa opción (sin JavaScript se ven todas). Empieza en apt, salvo que el
+// navegador diga que es otro
+const opciones = [...document.querySelectorAll("[data-opcion]")];
+function elegir(cual) {
+  for (const boton of opciones) boton.setAttribute("aria-pressed", boton.dataset.opcion === cual);
+  for (const caja of document.querySelectorAll("[data-para]")) caja.hidden = caja.dataset.para !== cual;
+}
+if (opciones.length) {
+  for (const boton of opciones) boton.addEventListener("click", () => elegir(boton.dataset.opcion));
+  elegir(/Fedora|Arch|Manjaro|SUSE/i.test(navigator.userAgent) ? "otro" : "apt");
+}

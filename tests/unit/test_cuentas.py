@@ -93,7 +93,7 @@ def test_cada_agente_con_su_variable_y_su_carpeta(archivo, tmp_path):
 
 
 def test_las_opciones_del_menu_de_agente(archivo):
-    assert [i for i, _ in agentes.opciones_agente()] == ["claude", "codex", "gemini"]
+    assert [i for i, _ in agentes.opciones_agente()] == ["claude", "codex", "gemini", "opencode"]
     escribir(archivo, {"cuentas": CUENTAS})
     opciones = agentes.opciones_agente()
     assert opciones[:3] == [
@@ -101,7 +101,7 @@ def test_las_opciones_del_menu_de_agente(archivo):
         ("claude@trabajo", "Claude - Trabajo"),
         ("claude@personal", "Claude - Personal"),
     ]
-    assert [i for i, _ in opciones[3:]] == ["codex", "gemini"]
+    assert [i for i, _ in opciones[3:]] == ["codex", "gemini", "opencode"]
     escribir(
         archivo,
         {
@@ -119,6 +119,7 @@ def test_las_opciones_del_menu_de_agente(archivo):
         "codex@trabajo",
         "gemini",
         "gemini@casa",
+        "opencode",
     ]  # cada cuenta debajo de su agente
 
 

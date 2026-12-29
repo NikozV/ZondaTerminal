@@ -87,7 +87,7 @@ class VentanaAcerca:
         version.get_style_context().add_class("info-git")
         descripcion = Gtk.Label(
             label="Tus proyectos, cada uno con sus terminales y su agente de código\n"
-            "(Claude Code, Codex o Gemini CLI), siempre como los dejaste.",
+            "(Claude Code, Codex, Gemini CLI u OpenCode), siempre como los dejaste.",
             justify=Gtk.Justification.CENTER,
             wrap=True,
             margin_top=6,

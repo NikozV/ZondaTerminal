@@ -36,7 +36,7 @@ def pasos(e):
     a.barra.response(Gtk.ResponseType.CLOSE)
     e.bombear(0.2)
     e.verificar(not a.barra.get_visible(), "«×» lo cierra")
-    menu = next(b for b in app.cabecera.get_children() if isinstance(b, Gtk.MenuButton)).get_popup()
+    menu = app.boton_menu.get_popup()
     item = next(i for i in menu.get_children() if isinstance(i, Gtk.MenuItem) and i.get_label() == "Buscar actualizaciones")
     item.activate()
     e.esperar(lambda: a.barra.get_visible(), "☰ → Buscar actualizaciones lo vuelve a mostrar", 15)

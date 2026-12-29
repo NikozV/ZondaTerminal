@@ -129,7 +129,7 @@ class Notas:
         tematizar(self.btn_editar, "document-edit-symbolic")
         self.btn_claude = Gtk.Button(
             label="✨ Al agente",
-            tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex o Gemini)",
+            tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex, Gemini u OpenCode)",
         )
         self.btn_claude.connect("clicked", self._menu_agente)
         self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text=teclas("Nueva nota (Ctrl+N)"))
@@ -409,6 +409,18 @@ class Notas:
         if self.modo != "oculto":
             return self.poner_modo("oculto")
         self.poner_modo(self.modo_previo)
+        self.enfocar()
+
+    def ir_a(self, rel):
+        """Muestra esa nota, aunque el Vault esté oculto o todavía no se haya leído."""
+        if not self.preparado:
+            self.pendiente, self.editar_al_abrir = rel, False
+        if self.modo == "oculto":
+            self.poner_modo(self.modo_previo)
+        if self.boveda and self.filas:
+            self.abrir(rel)
+        else:
+            self.pendiente = rel  # se abre cuando termina de leer el vault
         self.enfocar()
 
     def enfocar(self):

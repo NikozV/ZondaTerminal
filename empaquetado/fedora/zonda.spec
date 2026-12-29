@@ -1,0 +1,46 @@
+Name:           zonda
+Version:        0.22.0
+Release:        1%{?dist}
+Summary:        Projects, terminals and coding agents in one window
+License:        MIT
+URL:            https://nikozv.github.io/ZondaTerminal/
+Source0:        https://github.com/NikozV/ZondaTerminal/archive/refs/tags/v%{version}.tar.gz
+BuildArch:      noarch
+BuildRequires:  python3-devel
+BuildRequires:  desktop-file-utils
+Requires:       python3 >= 3.11
+Requires:       python3-gobject
+Requires:       python3-cairo
+Requires:       gtk3
+Requires:       vte291
+Requires:       librsvg2
+Requires:       git-core
+Requires:       hicolor-icon-theme
+Recommends:     webkit2gtk4.1
+Recommends:     python3-pygments
+Recommends:     python3-configobj
+
+%description
+Zonda keeps each project with its terminals and its coding agent (Claude Code,
+Codex, Gemini CLI or OpenCode) in a single window, and brings everything back
+as you left it. The interface is in Spanish.
+
+%prep
+%autosetup -n ZondaTerminal-%{version}
+
+%build
+
+%install
+bash empaquetado/instalar_sistema.sh %{buildroot} dnf
+%py_byte_compile %{python3} %{buildroot}%{_datadir}/zonda
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/ar.zonda.Terminal.desktop
+
+%files
+%license LICENSE
+%{_bindir}/zonda
+%{_bindir}/zt
+%{_datadir}/zonda/
+%{_datadir}/applications/ar.zonda.Terminal.desktop
+%{_datadir}/icons/hicolor/scalable/apps/ar.zonda.Terminal.svg

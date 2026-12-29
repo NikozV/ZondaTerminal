@@ -292,6 +292,7 @@ for _clave, _t in TEMAS.items():
 MODO = {"actual": "oscuro"}
 CLARO = {
     # fondos
+    "#3a3358": "#e2d9fb",  # la línea que buscaste, en el visor
     "#0d0d12": "#e6e5ee",
     "#121218": "#f4f3f8",
     "#15151c": "#fbfbfe",

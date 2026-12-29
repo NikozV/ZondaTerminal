@@ -1,0 +1,21 @@
+# Maintainer: NikozV <42422704+NikozV@users.noreply.github.com>
+pkgname=zonda
+pkgver=0.22.0
+pkgrel=1
+pkgdesc="Tus proyectos con sus terminales y su agente de código (Claude Code, Codex, Gemini u OpenCode) en una ventana"
+arch=('any')
+url="https://nikozv.github.io/ZondaTerminal/"
+license=('MIT')
+depends=('python>=3.11' 'python-gobject' 'python-cairo' 'gtk3' 'vte3' 'librsvg' 'git' 'hicolor-icon-theme')
+optdepends=('webkit2gtk-4.1: ver el Markdown y las notas con formato'
+            'python-pygments: ver el código con colores'
+            'python-configobj: traer los comandos de Terminator')
+source=("$pkgname::git+https://github.com/NikozV/ZondaTerminal.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+package() {
+    cd "$pkgname"
+    bash empaquetado/instalar_sistema.sh "$pkgdir" aur
+    python -m compileall -q -s "$pkgdir" -p / "$pkgdir/usr/share/zonda"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

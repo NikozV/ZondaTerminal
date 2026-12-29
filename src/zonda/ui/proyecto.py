@@ -23,7 +23,7 @@ from zonda.divisiones import (
     reemplazar,
     serializar,
 )
-from zonda.git import ErrorGit, en_conflicto, git, git_ok
+from zonda.git import ErrorGit, en_conflicto, git, git_ok, leer_estado
 from zonda.plataforma import teclas
 from zonda.sistema import avisar
 from zonda.textos import bonita, plural
@@ -102,7 +102,7 @@ class Proyecto:
             datos["tareas"] = [t.a_json() for t in self.tareas]
         return datos
 
-    # --- agente (Claude Code, Codex o Gemini CLI) ---
+    # --- agente (Claude Code, Codex, Gemini CLI u OpenCode) ---
     @property
     def agente(self):
         """El que elegiste para este proyecto; si no elegiste, el del proyecto padre (en tareas) o el de por defecto."""
@@ -190,7 +190,7 @@ class Proyecto:
         self.botones_barra.append(principal)
         flecha = Gtk.Button(
             image=Gtk.Image.new_from_icon_name("pan-down-symbolic", Gtk.IconSize.BUTTON),
-            tooltip_text="Dónde sale, y qué agente usa este proyecto (Claude, Codex o Gemini)",
+            tooltip_text="Dónde sale, y qué agente usa este proyecto (Claude, Codex, Gemini u OpenCode)",
         )
         flecha.connect("clicked", self._menu_agente)
         caja.pack_start(principal, False, False, 0)
@@ -334,6 +334,19 @@ class Proyecto:
                 ((borrar,), "Borrar tarea…", borrar.clicked),
                 ((fusionar,), f"Fusionar en {self.base}", fusionar.clicked),
             ]
+            if git_ok(self.worktree, "remote"):  # sin remoto no hay dónde pedirlo
+                pedir = tematizar(
+                    self._boton(
+                        "Pull request",
+                        "zonda-git-symbolic",
+                        f"Sube la rama {self.rama} y abre el pull (o merge) request hacia {self.base}, para revisarlo",
+                        lambda *_: self.pull_request(),
+                    ),
+                    "zonda-git-symbolic",
+                )
+                self.botones_barra.insert(-1, pedir)
+                barra.pack_end(pedir, False, False, 0)
+                secundarios.insert(1, ((pedir,), "Pull request…", pedir.clicked))
         else:
             secundarios = []
             if self.git_top:
@@ -445,8 +458,8 @@ class Proyecto:
         self.pagina.pack_start(fila, False, False, 0)
         self.pagina.pack_start(self.contenido, True, True, 0)
 
-    def abrir_archivo(self, ruta, posicion=None):
-        """Muestra un archivo en el visor, al costado de las terminales (visor.py)."""
+    def abrir_archivo(self, ruta, posicion=None, linea=None):
+        """Muestra un archivo en el visor, al costado de las terminales (visor.py). linea: abre ahí, marcada."""
         if self.visor is None:
             from zonda.ui.visor import Visor  # recién cuando hace falta
 
@@ -454,7 +467,7 @@ class Proyecto:
             self.division_visor.pack2(self.visor.caja, True, False)
         self._posicion_visor = posicion
         self.mostrar_vista("terminales")
-        self.visor.abrir(ruta)
+        self.visor.abrir(ruta, linea)
 
     def mostrar_visor(self, visible):
         if not self.visor:
@@ -497,7 +510,7 @@ class Proyecto:
             if not self.revisor:
                 self.revisor = Revisor(self)
                 self.caja_cambios.pack_start(self.revisor.caja, True, True, 0)
-            self.revisor.actualizar()
+            self.revisor.abrir()
             GLib.idle_add(self.revisor.vista.grab_focus)
         elif self.vistas.get_visible_child_name() == "commit":
             pass
@@ -790,6 +803,7 @@ class Proyecto:
         if self.padre:
             opciones += [
                 (f"Fusionar en {self.base}…", lambda *_: self.fusionar(), True),
+                ("Crear pull request…", lambda *_: self.pull_request(), True),
                 ("Borrar tarea…", lambda *_: self.app.borrar_tarea(self), True),
             ]
         else:
@@ -1038,6 +1052,14 @@ class Proyecto:
             p.actualizar_cabecera()
         GLib.idle_add(panel.enfocar)
 
+    def mostrar_panel(self, panel):
+        """Lo deja a la vista y con el teclado, aunque estés en Cambios o con otro panel maximizado."""
+        self.mostrar_vista("terminales")
+        if self.zoom and self.zoom is not panel:
+            self.alternar_zoom(panel)
+        else:
+            GLib.idle_add(panel.enfocar)
+
     def mover_foco(self, direccion):
         """Alt+flechas: pasa al panel que está a la izquierda, derecha, arriba o abajo."""
         actual = self.ultimo_foco if self.ultimo_foco in self.paneles else None
@@ -1245,6 +1267,11 @@ class Proyecto:
         self.fusionando = True
         app.correr(top, argv, fin)
 
+    def pull_request(self):
+        from zonda.ui.pull_request import crear
+
+        crear(self)
+
     # --- cambiar de rama ---
     def cambiar_rama(self, rama, remota=False, nueva=False):
         """Cambia la carpeta del proyecto a otra rama. Si hay cambios sin commitear, pregunta qué hacer con ellos."""
@@ -1336,20 +1363,11 @@ class Proyecto:
         raiz = self.raiz_repo()
         if not raiz or not os.path.isdir(raiz):
             return None
-        rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
-        upstream = git_ok(raiz, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") if rama else None
-        atras = adelante = 0
-        if upstream:
-            cuentas = (git_ok(raiz, "rev-list", "--left-right", "--count", "@{upstream}...HEAD") or "").split()
-            if len(cuentas) == 2 and all(c.isdigit() for c in cuentas):
-                atras, adelante = int(cuentas[0]), int(cuentas[1])
-        return {
-            "rama": rama,
-            "upstream": upstream,
-            "atras": atras,
-            "adelante": adelante,
-            "remotos": (git_ok(raiz, "remote") or "").split(),
-        }
+        try:
+            e = leer_estado(raiz, archivos=False)
+        except ErrorGit:
+            e = dict.fromkeys(("rama", "upstream"), None) | {"atras": 0, "adelante": 0}
+        return {k: e[k] for k in ("rama", "upstream", "atras", "adelante")} | {"remotos": (git_ok(raiz, "remote") or "").split()}
 
     def git_fetch(self, al_terminar=None, silencioso=False):
         extra = {}
@@ -1454,12 +1472,13 @@ class Proyecto:
         self.actividad = True
         self.refrescar_fila()
 
-    def enviar_al_agente(self, mensaje):
-        """Le pega el mensaje al agente del proyecto y lo envía; si no hay ninguno corriendo, abre uno (que retoma la
-        conversación del proyecto si había) con ese mensaje. False si no se pudo."""
+    def enviar_al_agente(self, mensaje, panel=None, enviar=True):
+        """Le pega el mensaje al agente del proyecto (o al de ese panel, si tiene uno corriendo) y lo envía; si no hay
+        ninguno, abre uno (que retoma la conversación del proyecto si había) con ese mensaje. enviar=False: solo lo deja
+        escrito. False si no se pudo."""
         if not self.abierto:
             self.abrir()
-        panel = self.panel_agente()
+        panel = panel if panel and panel.tiene_agente() else self.panel_agente()
         if panel and panel.estado == "atencion":
             self.app.aviso(
                 f"{nombre_agente(panel.agente)} está esperando que le des un permiso",
@@ -1468,10 +1487,15 @@ class Proyecto:
             return False
         self.mostrar_vista("terminales")
         if panel:
-            panel.term.paste_text(mensaje)
-            GLib.timeout_add(500, lambda: panel.term.feed_child(b"\r") and False)
+            panel.enviar(mensaje, enviar)
             GLib.idle_add(panel.enfocar)
             return True
+        if not enviar:  # uno recién abierto todavía no está para escribirle
+            self.app.aviso(
+                f"No hay ningún agente abierto en {self.nombre}",
+                "Ese pedido queda escrito para que lo completes: abre el agente y vuelve a elegirlo.",
+            )
+            return False
         anterior = next((x for x in self.paneles_agente() if x.sesion_agente and x.agente == self.agente), None)
         extra = {"sesion": anterior.sesion_agente, "transcript": anterior.transcript} if anterior else {}
         return bool(self.agregar_panel(self.cmd_agente(), inicial=mensaje, **extra))
@@ -1530,6 +1554,8 @@ class Proyecto:
         self.app.barra_sesiones.actualizar()
 
     def visto(self):
+        for panel in self.paneles:
+            panel.por_ver = False
         if self.actividad or self.no_visto:
             self.actividad = self.no_visto = False
             self.refrescar_fila()

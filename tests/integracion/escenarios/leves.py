@@ -50,16 +50,21 @@ def pasos(e):
     panel.cerrar_busqueda()
 
     e.seccion("Buscar en una terminal que no está en pantalla (L10)")
-    panel.term.feed(b"hola-mundo\r\n")  # algo que encontrar: sin resultados no llega a marcarlo
+    # Algo que encontrar: sin resultados no llega a marcarlo. Lo escribe bash: lo dibujado sin que él lo sepa lo borra al
+    # redibujar su línea cuando cambia el ancho
+    panel.term.feed_child(b"printf 'hola-%s\\n' mundo\n")
     e.bombear(0.3)
     uno.alternar_zoom(uno.paneles[1])
     e.bombear(0.5)
     e.verificar(uno.zoom is uno.paneles[1] and not panel.term.get_realized(), "con el otro maximizado, la primera no se ve")
     panel.entrada_busqueda.set_text("hola-mundo")
-    panel._buscar_ahora()  # antes: VTE abortaba todo Zonda al marcar lo encontrado
-    e.bombear(0.3)
-    cuantos = panel.lbl_coincidencias.get_text()
-    e.verificar(cuantos == "1 resultado", "buscar en ella no corta Zonda", cuantos)
+
+    def encuentra():  # se repite: con la PC cargada, el texto puede tardar en llegar a la terminal
+        panel._buscar_ahora()  # antes: VTE abortaba todo Zonda al marcar lo encontrado
+        e.bombear(0.3)
+        return panel.lbl_coincidencias.get_text() == "1 resultado"
+
+    e.esperar(encuentra, "buscar en ella no corta Zonda")
     panel.abrir_busqueda()
     e.bombear(0.5)
     e.verificar(uno.zoom is panel and panel.term.get_realized(), "abrir la búsqueda en ella la maximiza a ella")
