@@ -50,7 +50,9 @@ def pasos(e):
     panel.cerrar_busqueda()
 
     e.seccion("Buscar en una terminal que no está en pantalla (L10)")
-    panel.term.feed(b"hola-mundo\r\n")  # algo que encontrar: sin resultados no llega a marcarlo
+    # Algo que encontrar: sin resultados no llega a marcarlo. Lo escribe bash: lo dibujado sin que él lo sepa lo borra al
+    # redibujar su línea cuando cambia el ancho
+    panel.term.feed_child(b"printf 'hola-%s\\n' mundo\n")
     e.bombear(0.3)
     uno.alternar_zoom(uno.paneles[1])
     e.bombear(0.5)
