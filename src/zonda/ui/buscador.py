@@ -121,6 +121,7 @@ class VentanaBuscador:
             (bool(p), "Ver las terminales", "Ctrl+Shift+D", lambda: self._vista("terminales"), ""),
             (bool(p), "Ver los cambios", "Ctrl+Shift+D", lambda: self._vista("cambios"), "git diff commit"),
             (bool(p), "Nueva tarea", "Ctrl+Shift+B", lambda: app.dialogo_nueva_tarea(p.padre or p), "rama worktree"),
+            (bool(p and p.padre), "Crear pull request", "", lambda: p.pull_request(), "merge request github gitlab tarea"),
             (bool(p), "Buscar en el proyecto", "Ctrl+Shift+G", app.buscar_texto, "texto archivos grep"),
             (
                 bool(app.bandeja.agentes()),

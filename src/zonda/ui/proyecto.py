@@ -334,6 +334,19 @@ class Proyecto:
                 ((borrar,), "Borrar tarea…", borrar.clicked),
                 ((fusionar,), f"Fusionar en {self.base}", fusionar.clicked),
             ]
+            if git_ok(self.worktree, "remote"):  # sin remoto no hay dónde pedirlo
+                pedir = tematizar(
+                    self._boton(
+                        "Pull request",
+                        "zonda-git-symbolic",
+                        f"Sube la rama {self.rama} y abre el pull (o merge) request hacia {self.base}, para revisarlo",
+                        lambda *_: self.pull_request(),
+                    ),
+                    "zonda-git-symbolic",
+                )
+                self.botones_barra.insert(-1, pedir)
+                barra.pack_end(pedir, False, False, 0)
+                secundarios.insert(1, ((pedir,), "Pull request…", pedir.clicked))
         else:
             secundarios = []
             if self.git_top:
@@ -790,6 +803,7 @@ class Proyecto:
         if self.padre:
             opciones += [
                 (f"Fusionar en {self.base}…", lambda *_: self.fusionar(), True),
+                ("Crear pull request…", lambda *_: self.pull_request(), True),
                 ("Borrar tarea…", lambda *_: self.app.borrar_tarea(self), True),
             ]
         else:
@@ -1252,6 +1266,11 @@ class Proyecto:
         # quedaba congelada. Mientras, un segundo «Fusionar» no hace nada.
         self.fusionando = True
         app.correr(top, argv, fin)
+
+    def pull_request(self):
+        from zonda.ui.pull_request import crear
+
+        crear(self)
 
     # --- cambiar de rama ---
     def cambiar_rama(self, rama, remota=False, nueva=False):
