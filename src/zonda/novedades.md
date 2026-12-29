@@ -29,9 +29,6 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 ### Arreglos
 
 - Si reabrías Zonda después de mandarle un solo mensaje a Codex, su panel podía empezar de cero en vez de retomar la conversación. También se le iba el anillo del contexto.
-
-### Arreglos
-
 - En Mac, la letra ya no se ve borrosa al pasar Zonda de un monitor común a una pantalla Retina. Antes seguía así hasta cambiarle el tamaño.
 
 ## 0.21.0 · 2026-12-28
