@@ -7,6 +7,7 @@
 #   - Settings → Pages: fuente «GitHub Actions».
 #   - Settings → Environments → github-pages: que deje desplegar los tags «v*» (al crearlo, GitHub permite solo la
 #     rama principal, y el despliegue de un tag falla con «not allowed to deploy … due to environment protection rules»).
+#   - Para el repo apt (opcional): el secreto APT_CLAVE en ese mismo entorno. Cómo se crea: empaquetado/LEEME.md.
 name: Página
 
 on:
@@ -14,7 +15,7 @@ on:
     tags: ["v*"]
     # En main, solo si cambió la página (en los tags no se miran las rutas: cada versión se publica)
     branches: [main]
-    paths: ["pagina/**", "herramientas/pagina.py", ".github/workflows/pagina.yml"]
+    paths: ["pagina/**", "herramientas/pagina.py", "empaquetado/**", ".github/workflows/pagina.yml"]
   workflow_dispatch:
 
 permissions:
@@ -37,9 +38,27 @@ jobs:
       url: ${{ steps.despliegue.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # el .deb lleva la fecha del último cambio de lo que trae
+      # El repo apt, firmado con la clave del secreto APT_CLAVE. Sin ese secreto, la página sale sin él y no lo ofrece.
+      - name: Armar el repo apt
+        env:
+          APT_CLAVE: ${{ secrets.APT_CLAVE }}
+        run: |
+          if [ -z "$APT_CLAVE" ]; then echo "Sin APT_CLAVE: la página sale sin el repo apt."; exit 0; fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential debhelper dh-python apt-utils gnupg
+          export GNUPGHOME="$RUNNER_TEMP/clave"
+          install -d -m 700 "$GNUPGHOME"
+          printf '%s\n' "$APT_CLAVE" | gpg --batch --quiet --import
+          deb="$(empaquetado/deb.sh "$RUNNER_TEMP/paquete" | tail -n 1)"
+          empaquetado/repo_apt.sh "$deb" "$RUNNER_TEMP/apt"
+          rm -rf "$GNUPGHOME"
       # Solo Python, el que trae la máquina: el armador no usa GTK ni nada de afuera
       - name: Armar la página
-        run: python3 herramientas/pagina.py "$RUNNER_TEMP/sitio"
+        run: |
+          if [ -d "$RUNNER_TEMP/apt" ]; then set -- "$RUNNER_TEMP/apt"; fi
+          python3 herramientas/pagina.py "$RUNNER_TEMP/sitio" "$@"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/sitio

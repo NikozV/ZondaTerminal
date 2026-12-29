@@ -2,7 +2,10 @@
 """Arma la página web de Zonda (la que va en GitHub Pages) en una carpeta: la de pagina/, con las fotos del manual, los
 íconos y lo que cambia en cada versión (el número y sus novedades, sacadas de novedades.md). Así nunca queda vieja.
 
-Uso (desde la raíz del repo):  python3 herramientas/pagina.py CARPETA
+Uso (desde la raíz del repo):  python3 herramientas/pagina.py CARPETA [REPO_APT]
+
+Con REPO_APT (el que arma empaquetado/repo_apt.sh) la página lo lleva en apt/ y ofrece instalar con apt. Sin él, no lo
+nombra: solo se ofrece lo que funciona.
 """
 
 import html
@@ -73,11 +76,15 @@ def mapa_del_sitio():
     return f"{cabeza}{direcciones}</urlset>\n"
 
 
-def armar(destino):
+def armar(destino, repo_apt=None):
     """Deja la página lista en `destino` (la borra antes si existía)."""
+    if repo_apt and not (Path(repo_apt) / "dists" / "estable" / "InRelease").is_file():
+        raise SystemExit(f"{repo_apt} no es un repo apt firmado")
     destino = Path(destino)
     shutil.rmtree(destino, ignore_errors=True)
     shutil.copytree(FUENTE, destino)
+    if repo_apt:
+        shutil.copytree(repo_apt, destino / "apt")
     (destino / "img").mkdir()
     for foto in FOTOS:
         shutil.copy2(PAQUETE / "manual" / "img" / f"{foto}.png", destino / "img")
@@ -97,6 +104,7 @@ def armar(destino):
     for nombre in PAGINAS:
         pagina = destino / nombre
         texto = pagina.read_text(encoding="utf-8")
+        texto = re.sub(r" *<!-- si apt -->\n(.*?) *<!-- fin apt -->\n", r"\1" if repo_apt else "", texto, flags=re.S)
         for clave, valor in valores.items():
             texto = texto.replace("{{" + clave + "}}", valor)
         if "{{" in texto:
@@ -107,6 +115,6 @@ def armar(destino):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         raise SystemExit(__doc__)
-    print(f"Lista: {armar(sys.argv[1]) / 'index.html'}")
+    print(f"Lista: {armar(*sys.argv[1:]) / 'index.html'}")

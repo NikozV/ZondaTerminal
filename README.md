@@ -89,6 +89,9 @@ ofrece instalarlo con `sudo apt install` (te pregunta antes; es lo único que us
 VTE, PyGObject, git) no instala, porque Zonda no arrancaría; lo recomendado (WebKitGTK, Pygments, configobj) solo
 te lo avisa.
 
+Los paquetes para apt, AUR y Fedora se arman con lo que hay en [`empaquetado/`](empaquetado/LEEME.md). En una Zonda
+instalada así, las actualizaciones quedan a cargo del gestor de paquetes: Zonda avisa y dice con qué comando.
+
 ### La Beta: probar lo nuevo antes de que salga
 
 ```bash

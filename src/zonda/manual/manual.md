@@ -558,6 +558,9 @@ Si la ventana no está a la vista, además llega un aviso del escritorio. Para b
 
 ![Las novedades después de actualizar](img/novedades.png)
 
+> [!info] Si la instalaste con un gestor de paquetes
+> Con apt, AUR o dnf, la barra también te avisa, pero no la instala: te da el comando para copiar, y cuando lo corres te ofrece reiniciar. Te avisa recién cuando esa versión ya está en tu gestor. Le pregunta a él, y no a GitHub, qué versión tiene.
+
 > [!info] Qué consulta
 > Solo le pregunta a GitHub qué versiones hay (los tags del repositorio de Zonda). No manda nada tuyo ni necesita una cuenta.
 
