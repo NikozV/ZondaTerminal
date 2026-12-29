@@ -123,13 +123,13 @@ def importar_de_terminator(lista, ruta=None):
 
 
 def arbol(lista):
-    """Los comandos activos como árbol de menú: [("carpeta", nombre, hijos) | ("comando", etiqueta, comando)], en el
-    orden en que aparece cada uno."""
+    """Los comandos (o los pedidos: pedidos.py) activos como árbol de menú: [("carpeta", nombre, hijos) | ("comando",
+    etiqueta, comando)], en el orden en que aparece cada uno."""
     raiz = []
     for c in lista:
         if not c["activo"]:
             continue
-        partes = [p.strip() for p in c["nombre"].split("/")] if c["carpetas"] else [c["nombre"]]
+        partes = [p.strip() for p in c["nombre"].split("/")] if c.get("carpetas", True) else [c["nombre"]]
         partes = [p for p in partes if p] or [c["nombre"]]
         nivel = raiz
         for carpeta in partes[:-1]:

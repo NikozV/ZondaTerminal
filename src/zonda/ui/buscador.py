@@ -8,13 +8,14 @@ import html
 import os
 import threading
 
-from zonda import NOMBRE, buscador
+from zonda import NOMBRE, buscador, pedidos
 from zonda.archivos import nombre_visible
 from zonda.colores import MODO
 from zonda.plataforma import teclas
 from zonda.textos import bonita, plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
 from zonda.ui.iconos import imagen_archivo
+from zonda.ui.pedidos import pedir
 
 ICONOS = {
     "proyecto": "folder-symbolic",
@@ -134,6 +135,7 @@ class VentanaBuscador:
             (True, "Notas adhesivas", "Ctrl+Shift+A", app.adhesivas.alternar, "recordatorios"),
             (True, "Pasar a modo claro" if MODO["actual"] != "claro" else "Pasar a modo oscuro", "", app.alternar_modo, "tema"),
             (True, "Comandos personalizados", "", app.editar_comandos, ""),
+            (True, "Pedidos guardados", "", app.editar_pedidos, "prompts agente"),
             (True, "Ajustes", "Ctrl+,", app.abrir_ajustes, "opciones configuracion preferencias tema"),
             (True, "Atajos de teclado", "Ctrl+?", lambda: app.abrir_ajustes("atajos"), ""),
             (True, "Manual de uso", "F1", app.abrir_manual, "ayuda pdf"),
@@ -141,7 +143,16 @@ class VentanaBuscador:
             (True, "Buscar actualizaciones", "", lambda: app.actualizaciones.buscar(a_mano=True), "version"),
             (True, f"Acerca de {NOMBRE}", "", app.acerca_de, "version"),
         )
-        return [buscador.hallable("accion", nombre, teclas(atajo), fn, claves) for hay, nombre, atajo, fn, claves in todas if hay]
+        salen = [
+            buscador.hallable("accion", nombre, teclas(atajo), fn, claves) for hay, nombre, atajo, fn, claves in todas if hay
+        ]
+        if p:
+            salen += [
+                buscador.hallable("accion", f"Pedir: {x['nombre']}", "", lambda x=x: pedir(p, x, panel), "pedido prompt agente")
+                for x in pedidos.cargar()
+                if x["activo"]
+            ]
+        return salen
 
     def _leer(self):
         raiz = self.p.ruta if self.p and os.path.isdir(self.p.ruta) else None

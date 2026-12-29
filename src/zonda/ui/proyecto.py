@@ -1453,12 +1453,13 @@ class Proyecto:
         self.actividad = True
         self.refrescar_fila()
 
-    def enviar_al_agente(self, mensaje):
-        """Le pega el mensaje al agente del proyecto y lo envía; si no hay ninguno corriendo, abre uno (que retoma la
-        conversación del proyecto si había) con ese mensaje. False si no se pudo."""
+    def enviar_al_agente(self, mensaje, panel=None, enviar=True):
+        """Le pega el mensaje al agente del proyecto (o al de ese panel, si tiene uno corriendo) y lo envía; si no hay
+        ninguno, abre uno (que retoma la conversación del proyecto si había) con ese mensaje. enviar=False: solo lo deja
+        escrito. False si no se pudo."""
         if not self.abierto:
             self.abrir()
-        panel = self.panel_agente()
+        panel = panel if panel and panel.tiene_agente() else self.panel_agente()
         if panel and panel.estado == "atencion":
             self.app.aviso(
                 f"{nombre_agente(panel.agente)} está esperando que le des un permiso",
@@ -1467,9 +1468,15 @@ class Proyecto:
             return False
         self.mostrar_vista("terminales")
         if panel:
-            panel.enviar(mensaje)
+            panel.enviar(mensaje, enviar)
             GLib.idle_add(panel.enfocar)
             return True
+        if not enviar:  # uno recién abierto todavía no está para escribirle
+            self.app.aviso(
+                f"No hay ningún agente abierto en {self.nombre}",
+                "Ese pedido queda escrito para que lo completes: abre el agente y vuelve a elegirlo.",
+            )
+            return False
         anterior = next((x for x in self.paneles_agente() if x.sesion_agente and x.agente == self.agente), None)
         extra = {"sesion": anterior.sesion_agente, "transcript": anterior.transcript} if anterior else {}
         return bool(self.agregar_panel(self.cmd_agente(), inicial=mensaje, **extra))

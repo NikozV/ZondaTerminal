@@ -46,6 +46,7 @@ from zonda.textos import URL, bonita, plural
 from zonda.ui import atajos, rueda
 from zonda.ui.comandos import menu_comandos
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango, Vte, primario
+from zonda.ui.pedidos import menu_pedidos
 from zonda.ui.tema import pintar
 
 log = logging.getLogger(__name__)
@@ -167,6 +168,8 @@ class Panel:
         menu = Gtk.Menu()
         self.item_comandos = Gtk.MenuItem(label="Comandos")  # su submenú se arma al abrir: tus comandos pueden cambiar
         menu.append(self.item_comandos)
+        self.item_pedidos = Gtk.MenuItem(label="Pedidos al agente")
+        menu.append(self.item_pedidos)
         menu.append(Gtk.SeparatorMenuItem())
         for texto, fn in [
             (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
@@ -191,7 +194,7 @@ class Panel:
         mas = self.boton_mas = Gtk.MenuButton(
             popup=menu,
             relief=Gtk.ReliefStyle.NONE,
-            tooltip_text="Tus comandos, dividir, maximizar, cerrar",
+            tooltip_text="Tus comandos y pedidos, dividir, maximizar, cerrar",
             image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.MENU),
         )
         mas.connect("toggled", self._al_abrir_menu)
@@ -539,9 +542,15 @@ class Panel:
             Vte.PtyFlags.DEFAULT, cwd, self.argv(), env, GLib.SpawnFlags.DEFAULT, None, None, -1, None, self._al_arrancar, None
         )
 
-    def enviar(self, mensaje):
-        """Le pega un mensaje al agente y lo envía."""
+    def tiene_agente(self):
+        """¿Hay un agente corriendo acá, el del panel o uno que abriste a mano en la terminal?"""
+        return self.agente_vivo() or bool(self._ver_a_mano(False, con_archivo=False))
+
+    def enviar(self, mensaje, enviar=True):
+        """Le pega un mensaje al agente y lo envía (o lo deja escrito, para que lo completes)."""
         self.term.paste_text(mensaje)
+        if not enviar:
+            return
         GLib.timeout_add(500, lambda: self.term.feed_child(b"\r") and False)
 
     def _enviar_pendiente(self):
@@ -1043,9 +1052,10 @@ class Panel:
         return False
 
     def _al_abrir_menu(self, boton):
-        """El menú ⋮: tus comandos y si hay algo para reabrir pueden haber cambiado."""
+        """El menú ⋮: tus comandos, tus pedidos y si hay algo para reabrir pueden haber cambiado."""
         if boton.get_active():
             self.item_comandos.set_submenu(menu_comandos(self))
+            self.item_pedidos.set_submenu(menu_pedidos(self))
             self.item_reabrir.set_sensitive(self.app.se_puede_reabrir())
 
     def menu_contextual(self):
@@ -1058,7 +1068,9 @@ class Panel:
         pegar.connect("activate", lambda *_: self.term.paste_clipboard())
         comandos = Gtk.MenuItem(label="Comandos")
         comandos.set_submenu(menu_comandos(self))
-        for item in (copiar, pegar, Gtk.SeparatorMenuItem(), comandos, Gtk.SeparatorMenuItem()):
+        pedidos = Gtk.MenuItem(label="Pedidos al agente")
+        pedidos.set_submenu(menu_pedidos(self))
+        for item in (copiar, pegar, Gtk.SeparatorMenuItem(), comandos, pedidos, Gtk.SeparatorMenuItem()):
             menu.append(item)
         for texto, fn in [
             (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
