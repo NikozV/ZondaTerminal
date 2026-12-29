@@ -2,7 +2,7 @@
 
 # Manual de Zonda
 
-Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
+Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex, Gemini CLI u OpenCode). Mientras un agente trabaja en un proyecto, tú sigues en otro: Zonda te avisa cuando alguno termina o te pide permiso. Al cerrarla, aunque apagues la PC, todo vuelve como lo dejaste.
 
 ![La ventana de Zonda](img/ventana.png)
 *A la izquierda, tus proyectos; al medio, los archivos; a la derecha, el agente y una terminal.*
@@ -35,7 +35,7 @@ Zonda junta en una sola ventana tus proyectos, cada uno con sus terminales y su 
 
 1. Pulsa **+ Agregar proyecto**, debajo del último proyecto de la lista (o <kbd>Ctrl+Shift+N</kbd>).
 2. Elige la **carpeta** del proyecto. El nombre sale solo de la carpeta; puedes cambiarlo.
-3. Elige qué paneles quieres al abrirlo: **un agente** (Claude Code, Codex o Gemini), **una terminal al lado** y, si quieres, un **comando extra** que quede corriendo, como `npm run dev`.
+3. Elige qué paneles quieres al abrirlo: **un agente** (Claude Code, Codex, Gemini u OpenCode), **una terminal al lado** y, si quieres, un **comando extra** que quede corriendo, como `npm run dev`.
 
 ![Agregar un proyecto](img/agregar-proyecto.png)
 
@@ -154,13 +154,14 @@ En el panel de un agente, o en uno que corre un comando como `npm run dev`, el c
 
 ## Agentes
 
-Zonda trabaja con tres agentes de código:
+Zonda trabaja con cuatro agentes de código:
 
 | Agente | Comando |
 |---|---|
 | Claude Code | `claude` |
 | Codex CLI | `codex` |
 | Gemini CLI | `gemini` |
+| OpenCode | `opencode` |
 
 - **Cuál usa cada proyecto:** la flecha junto a ✳ en la barra del proyecto. Para los proyectos nuevos, ☰ → **Ajustes** → Agentes.
 - **Varias cuentas:** si tienes más de una de un agente, cada proyecto puede usar la suya (ver abajo).
@@ -168,7 +169,17 @@ Zonda trabaja con tres agentes de código:
 - **Al reabrir,** cada panel de agente retoma su conversación donde quedó. También si lo abriste a mano, escribiendo `claude` en una terminal: vuelve con el modelo y los límites con que lo abriste (como `--permission-mode plan`), y cuando sales de él es una terminal otra vez.
 - **Lo que hace cada agente:** Zonda lo sabe (trabajando, terminó, te pide permiso) y te lo muestra en la lista y en el panel.
 - <kbd>Shift+Enter</kbd> baja de línea sin enviar el mensaje.
-- **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; Gemini no informa su contexto.
+- **Cuánto contexto lleva:** junto a la lupa del panel, un anillo que se va llenando, como en Claude desktop. Pasa a amarillo desde el 70 % y a rojo desde el 90 %, cuando el agente está por resumir la conversación para seguir. Con el mouse encima ves el detalle: los tokens que usa de su ventana y, en Claude, cuánto lleva la conversación a precio de la API. Lo muestran Claude Code y Codex; en Gemini y en OpenCode no se ve.
+
+### OpenCode
+
+[OpenCode](https://opencode.ai) trabaja con el modelo que elijas, de muchos proveedores o corriendo en tu PC. Zonda lo usa como a los demás, con cualquiera de sus dos versiones (`opencode-ai` y `@opencode/cli`), y con algunas diferencias:
+
+- **La primera vez,** escribe `/connect` en su panel para elegir tu proveedor y `/models` para elegir el modelo.
+- **Un proyecto nuevo empieza con una conversación nueva.** Desde ahí, cada panel retoma la suya al reabrir. Para volver a una que tenías de antes, escribe `/sessions`.
+- **El mensaje de commit y «Explícame este commit»** usan tu modelo de siempre, sin herramientas. La versión 2 guarda esos pedidos entre sus conversaciones archivadas.
+- **Para saber en qué está,** Zonda le suma un plugin suyo solo en sus terminales: tu configuración no cambia. Si ya usas la variable `OPENCODE_TUI_CONFIG` (en la versión 1), se respeta la tuya, y Zonda no se entera de cuándo termina.
+- **No tiene varias cuentas en Zonda:** OpenCode ya guarda la clave de cada proveedor y cambias entre ellos con `/models`.
 
 ### Varias cuentas
 

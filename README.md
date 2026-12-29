@@ -4,8 +4,8 @@
 
 [![Controles](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml/badge.svg?branch=develop)](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml)
 
-Tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex o Gemini CLI), en una sola
-ventana. La sesión se guarda sola: al volver a abrir, aunque hayas apagado la PC, cada proyecto vuelve con sus
+Tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex, Gemini CLI u OpenCode), en una
+sola ventana. La sesión se guarda sola: al volver a abrir, aunque hayas apagado la PC, cada proyecto vuelve con sus
 paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
 
 Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
@@ -20,8 +20,8 @@ el viento de la cordillera.
   terminal: varios agentes trabajan a la vez sin pisarse, y al terminar se fusiona y se borra.
 - **Sesiones.** Grupos de proyectos con nombre («Trabajo», «Personal»): la lista muestra los de la sesión abierta,
   lo de las otras sigue corriendo y, si algo te espera ahí, se ve al pie de la lista. Cada una con su color o su imagen.
-- **Agentes.** Claude Code, Codex CLI o Gemini CLI, a elección por proyecto. Zonda sabe si cada uno está
-  trabajando, terminó o te pide permiso (y te avisa), y al reabrir retoma su conversación.
+- **Agentes.** Claude Code, Codex CLI, Gemini CLI u OpenCode, a elección por proyecto. Zonda sabe si cada uno
+  está trabajando, terminó o te pide permiso (y te avisa), y al reabrir retoma su conversación.
 - **Varias cuentas.** Si tienes más de una de Claude, Codex o Gemini (la del trabajo, la personal), cada proyecto
   usa la suya: aparecen debajo de su agente («Claude - Personal», «Codex - Trabajo»). Se configuran en `cuentas.json`.
 - **Cambios.** El diff del proyecto con comentarios por línea que se le mandan al agente; commit (con mensaje escrito
@@ -68,8 +68,9 @@ El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF des
 - Cualquier escritorio: GNOME (Ubuntu), KDE Plasma (Kubuntu), XFCE (Xubuntu)… Zonda es una app GTK, pero no
   necesita un escritorio GTK: en KDE se ve con su tema GTK (Breeze). Los temas de Zonda se ven igual en todos.
   Está probada en Ubuntu con GNOME.
-- Opcional: [Claude Code](https://claude.com/claude-code), [Codex CLI](https://developers.openai.com/codex/cli) o
-  [Gemini CLI](https://geminicli.com). Si eliges uno que no está instalado, Zonda te dice cómo instalarlo.
+- Opcional: [Claude Code](https://claude.com/claude-code), [Codex CLI](https://developers.openai.com/codex/cli),
+  [Gemini CLI](https://geminicli.com) u [OpenCode](https://opencode.ai). Si eliges uno que no está instalado, Zonda te
+  dice cómo instalarlo.
 
 ## Instalar
 
@@ -135,7 +136,8 @@ src/zonda/
   avisos_mac.py       los avisos en Mac: los manda una app aparte (mac/avisos.m), que compila instalar.sh
   dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
   sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
-  agentes.py          Claude Code, Codex y Gemini CLI: cómo se abren, retoman y avisan
+  agentes.py          Claude Code, Codex, Gemini CLI y OpenCode: cómo se abren, retoman y avisan
+  opencode.py         OpenCode: cómo se carga el plugin que le avisa a Zonda (plugin_opencode/) y sus pedidos
   cuentas.py          las cuentas de cada agente (cuentas.json): qué carpeta usa cada proyecto
   uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
   avisos_plan.py      cuándo avisar que te queda poco del plan (al 80 % y al 95 %)
