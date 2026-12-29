@@ -1559,6 +1559,11 @@ class Zonda(Gtk.Application):
 
         return VentanaComandos(self)
 
+    def editar_pedidos(self):
+        from zonda.ui.pedidos import VentanaPedidos
+
+        return VentanaPedidos(self)
+
     def acerca_de(self):
         from zonda.ui.acerca import VentanaAcerca
 

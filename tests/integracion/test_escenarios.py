@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from conftest import DATOS, REPO, RepoDePrueba
+from zonda.plataforma import BANDERA_SHELL
 
 AQUI = REPO / "tests" / "integracion"
 INVISIBLES = bool(shutil.which("broadwayd")) and os.environ.get("ZONDA_PRUEBAS_VISIBLES") != "1"
@@ -71,6 +72,16 @@ def configurar(tmp_path, proyectos, **ventana):
     )
 
 
+def exigir_agentes_falsos(entorno):
+    """Que en las terminales de la prueba cada agente sea el falso. Uno de verdad trabajaría con tu cuenta y tus archivos."""
+    nombres = [f.name for f in (AQUI / "falsos").iterdir()]
+    guion = "; ".join(f'printf "\\n@%s\\n" "$(command -v {n})"' for n in nombres)
+    shell = entorno.get("SHELL") or "/bin/bash"
+    r = subprocess.run([shell, BANDERA_SHELL, guion], env=entorno, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    hallados = [linea[1:] for linea in r.stdout.splitlines() if linea.startswith("@")]
+    assert hallados == [str(AQUI / "falsos" / n) for n in nombres], f"en la terminal no son los falsos: {hallados}"
+
+
 def correr(escenario, tmp_path, *args):
     salida_dir = REPO / "tests" / "salida"
     salida_dir.mkdir(exist_ok=True)
@@ -87,6 +98,14 @@ def correr(escenario, tmp_path, *args):
         ZONDA_TERMINATOR=str(DATOS / "terminator.conf"),  # unos comandos de Terminator de ejemplo, nunca los tuyos
         PATH=f"{AQUI / 'falsos'}{os.pathsep}{os.environ['PATH']}",
     )
+    if not EN_MAC:
+        # Una carpeta personal de mentira: con tu ~/.bashrc, nvm ponía sus programas delante de los agentes falsos
+        casa = tmp_path / "casa"
+        casa.mkdir(exist_ok=True)
+        (casa / ".bashrc").write_text('PS1="\\u@\\h:\\w\\$ "\n')
+        (casa / ".gitconfig").write_text("[user]\n\tname = Ana\n\temail = ana@ejemplo.test\n")
+        entorno.update(HOME=str(casa), SHELL="/bin/bash")
+    exigir_agentes_falsos(entorno)
     with pantalla_invisible() if INVISIBLES else contextlib.nullcontext() as pantalla:
         if pantalla:
             entorno = {k: v for k, v in entorno.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")} | pantalla
@@ -551,8 +570,27 @@ def test_agente_a_mano(tmp_path, monkeypatch):
     proyecto.mkdir(parents=True)
     (proyecto / "11111111-2222-3333-4444-555555555555.jsonl").write_text("{}\n")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
+    (tmp_path / "codex").mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
     correr("agente_a_mano.py", tmp_path)
+
+
+def test_pedidos(tmp_path):
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
+    correr("pedidos.py", tmp_path)
+
+
+def test_pull_request(tmp_path):
+    r = RepoDePrueba(tmp_path / "repo")
+    r.commit("inicio", **{"a.txt": "a\n"})
+    r.git("branch", "-M", "main")
+    remoto = tmp_path / "remoto.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remoto)], check=True)
+    r.git("remote", "add", "origin", str(remoto))  # una carpeta: ninguna prueba sale a internet
+    r.git("push", "-q", "origin", "main")
+    configurar(tmp_path, [{"nombre": "web", "ruta": str(r.ruta), "paneles": [""]}])
+    correr("pull_request.py", tmp_path, r.ruta, remoto)
 
 
 def test_reabrir(tmp_path):
