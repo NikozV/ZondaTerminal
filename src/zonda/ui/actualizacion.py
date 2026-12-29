@@ -3,6 +3,9 @@
 No interrumpe: no es un diálogo, y «×» la cierra hasta la próxima vez que abras Zonda. Si la ventana no está a la
 vista, además llega un aviso del escritorio (una vez por versión).
 
+Si Zonda se instaló con un gestor de paquetes (gestor.py), la barra no la instala: da el comando para copiar, y cuando lo
+corres ofrece reiniciar.
+
 En la Zonda Beta lo nuevo no es una versión sino un commit de develop: la barra dice «hay cambios nuevos».
 """
 
@@ -11,9 +14,9 @@ import os
 import subprocess
 import threading
 
-from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, actualizar
+from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, actualizar, gestor
 from zonda.sistema import avisar
-from zonda.ui.gtk import GLib, Gtk
+from zonda.ui.gtk import Gdk, GLib, Gtk
 
 log = logging.getLogger(__name__)
 
@@ -25,6 +28,7 @@ class Actualizaciones:
         self.avisadas = set()
         self.buscando = False
         self.instalada_lista = False
+        self.esperando = False  # a que el gestor de paquetes termine de actualizarla
 
         b = self.barra = Gtk.InfoBar(message_type=Gtk.MessageType.INFO, show_close_button=True)
         b.get_style_context().add_class("aviso-actualizacion")
@@ -41,29 +45,48 @@ class Actualizaciones:
         self.b_cambios = b.add_button("Ver qué cambió", 1)
         self.b_instalar = b.add_button("Instalar", 2)
         self.b_instalar.get_style_context().add_class("suggested-action")
+        self.b_copiar = b.add_button("Copiar el comando", 4)
+        self.b_copiar.get_style_context().add_class("suggested-action")
         self.b_reiniciar = b.add_button("Reiniciar ahora", 3)
         self.b_reiniciar.get_style_context().add_class("suggested-action")
-        for boton in (self.b_cambios, self.b_instalar, self.b_reiniciar):
+        self.botones = (self.b_cambios, self.b_instalar, self.b_copiar, self.b_reiniciar)
+        for boton in self.botones:
             boton.set_no_show_all(True)
         b.connect("response", self._respuesta)
 
     # --- buscar ---
     def empezar(self):
         """Primera consulta al rato de abrir (para no demorar el arranque) y después cada 6 horas."""
-        if not actualizar.consultar_habilitado():
+        if not actualizar.consultar_habilitado() or not self._se_consulta():
             return
         GLib.timeout_add_seconds(int(os.environ.get("ZONDA_ACTUALIZACIONES_SEG", "20")), lambda: self.buscar() and False)
         GLib.timeout_add_seconds(actualizar.CADA, lambda: self.buscar() or True)
+
+    @staticmethod
+    def _se_consulta():
+        """Con Snap no hay nada que consultar: se actualiza solo."""
+        return not gestor.INSTALADO or gestor.INSTALADO.buscar is not None
+
+    @staticmethod
+    def _consultar():
+        if BETA:
+            return actualizar.buscar_beta()
+        return gestor.INSTALADO.buscar() if gestor.INSTALADO else actualizar.buscar()
 
     def buscar(self, a_mano=False):
         """Consulta en un hilo. a_mano: lo pediste desde el menú, así que también se dice si no hay nada nuevo."""
         if self.buscando:
             return
+        if not self._se_consulta():
+            if a_mano:
+                nombre = gestor.INSTALADO.nombre
+                self.app.aviso(f"De actualizarla se encarga {nombre}", f"La instalaste con {nombre}, que la actualiza solo.")
+            return
         self.buscando = True
 
         def trabajo():
             try:
-                version, error = (actualizar.buscar_beta() if BETA else actualizar.buscar()), None
+                version, error = self._consultar(), None
             except OSError as e:
                 version, error = None, str(e)
             GLib.idle_add(self._resultado, version, error, a_mano)
@@ -92,7 +115,11 @@ class Actualizaciones:
         if BETA:
             self._ofrecer_beta(version)
             return
-        if actualizar.instalada():
+        como = "Abre Zonda para instalarla."
+        if gestor.INSTALADO:
+            como = "Abre Zonda para ver cómo actualizarla."
+            self._ofrecer_con_gestor(version)
+        elif actualizar.instalada():
             self._mostrar(
                 f"Hay una versión nueva de {NOMBRE}: <b>{version}</b> (tienes la {__version__}). ¿La instalas?",
                 (self.b_cambios, self.b_instalar),
@@ -105,7 +132,30 @@ class Actualizaciones:
             )
         if version not in self.avisadas and not self.app.win.is_active():
             self.avisadas.add(version)
-            avisar(f"{NOMBRE} {version}", "Hay una versión nueva. Abre Zonda para instalarla.", grupo="actualizacion")
+            avisar(f"{NOMBRE} {version}", f"Hay una versión nueva. {como}", grupo="actualizacion")
+
+    def _ofrecer_con_gestor(self, version):
+        nueva = gestor.en_disco()
+        if actualizar.es_nueva(nueva):  # la actualizaste con Zonda abierta: solo falta reiniciar
+            self._instalada(nueva, True, "")
+            return
+        g = gestor.INSTALADO
+        self._mostrar(
+            f"Hay una versión nueva de {NOMBRE}: <b>{version}</b> (tienes la {__version__}). La instalaste con {g.nombre}; "
+            f"para actualizarla, en una terminal: <tt>{GLib.markup_escape_text(g.comando)}</tt>",
+            (self.b_cambios, self.b_copiar),
+        )
+        if not self.esperando:
+            self.esperando = True
+            GLib.timeout_add_seconds(3, self._mirar_si_ya_esta)
+
+    def _mirar_si_ya_esta(self):
+        """¿Ya corriste el comando? La instalada cambió, y la abierta sigue siendo la de antes hasta reiniciar."""
+        nueva = gestor.en_disco()
+        if not actualizar.es_nueva(nueva):
+            return True
+        self.esperando = False
+        return self._instalada(nueva, True, "")
 
     def _ofrecer_beta(self, commit):
         tienes = f" (tienes {COMMIT[:7]})" if COMMIT else ""
@@ -122,7 +172,7 @@ class Actualizaciones:
 
     def _mostrar(self, markup, botones, ocupado=False):
         self.texto.set_markup(markup)
-        for boton in (self.b_cambios, self.b_instalar, self.b_reiniciar):
+        for boton in self.botones:
             boton.set_visible(boton in botones)
             boton.set_sensitive(not ocupado)
         self.spinner.set_visible(ocupado)
@@ -137,6 +187,10 @@ class Actualizaciones:
             self.instalar()
         elif respuesta == 3:
             self.reiniciar()
+        elif respuesta == 4:
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(gestor.INSTALADO.comando, -1)
+            self.b_copiar.set_label("Copiado")
+            GLib.timeout_add(1800, lambda: self.b_copiar.set_label("Copiar el comando"))
         elif respuesta in (Gtk.ResponseType.CLOSE, Gtk.ResponseType.CANCEL):
             self.barra.hide()  # hasta la próxima vez que abras Zonda
 
