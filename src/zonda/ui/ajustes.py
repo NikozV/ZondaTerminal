@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 
 import zonda
-from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas, pedidos
+from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas, gestor, pedidos
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.buscador import normal
 from zonda.colores import MODO, TEMA, TEMAS, tono
@@ -793,6 +793,10 @@ class VentanaAjustes:
             if BETA
             else "Te llegan las versiones publicadas."
         )
+        if gestor.INSTALADO:
+            nombre, comando = gestor.INSTALADO.nombre, gestor.INSTALADO.comando
+            canal = f"La instalaste con {nombre}, que "
+            canal += f"la actualiza: {comando}. Zonda te avisa cuando hay una nueva." if comando else "la actualiza solo."
         self._grupo(
             p,
             "Actualizaciones",

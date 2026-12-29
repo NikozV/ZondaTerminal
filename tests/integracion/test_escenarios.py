@@ -277,6 +277,19 @@ def test_actualizaciones(tmp_path, monkeypatch):
     correr("actualizaciones.py", tmp_path, marca)
 
 
+@pytest.mark.skipif(EN_MAC, reason="los paquetes son de Linux")
+def test_actualizaciones_con_un_gestor(tmp_path, monkeypatch):
+    lista = tmp_path / "apt/dists/estable/main/binary-amd64/Packages"
+    lista.parent.mkdir(parents=True)
+    lista.write_text("Package: zonda\nVersion: 99.0.0\n")
+    monkeypatch.setenv("ZONDA_REPO_APT", (tmp_path / "apt").as_uri())
+    monkeypatch.setenv("ZONDA_ACTUALIZACIONES_SEG", "1")
+    carpeta = tmp_path / "proyecto"
+    carpeta.mkdir()
+    configurar(tmp_path, [{"nombre": "uno", "ruta": str(carpeta), "paneles": [""]}])
+    correr("actualizaciones_gestor.py", tmp_path)
+
+
 def test_beta(tmp_path, monkeypatch):
     # La Beta: una copia del paquete con la marca, como la deja instalar.sh --beta
     src = tmp_path / "src"
