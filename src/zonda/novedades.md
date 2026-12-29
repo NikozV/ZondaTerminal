@@ -18,6 +18,8 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
 - **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
 - **OpenCode**, el cuarto agente: trabaja con el modelo que elijas, de muchos proveedores o en tu PC. Elígelo en la flecha junto al botón del agente. Zonda sabe si trabaja, terminó o te pide permiso, y al reabrir retoma su conversación.
+- **Pedidos guardados**: lo que les pides seguido a tus agentes («revisa mis cambios», «escribe pruebas»), con clic derecho en un panel → **Pedidos al agente**. Se editan y ordenan en ☰ → Ajustes → Agentes.
+- **El pull request de una tarea**: el botón **Pull request** propone título y descripción a partir de tus commits, sube la rama y abre GitHub o GitLab con todo cargado. No se crea hasta que lo envías ahí.
 
 ### Mejoras
 

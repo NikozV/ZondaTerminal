@@ -810,6 +810,31 @@ def escenas():
         foto_ventana(v.d, "comandos.png")
         v.d.destroy()
 
+        print("— pedidos guardados", flush=True)
+        v = app.editar_pedidos()
+        v.vista.get_selection().select_path("0")
+        foto_ventana(v.d, "pedidos.png")
+        v.d.destroy()
+
+        print("— pull request", flush=True)
+        from zonda import pull_request
+        from zonda.ui.pull_request import Dialogo
+
+        datos = {  # armados: con un remoto en el repo de Ana, Zonda saldría a internet a consultarlo
+            "remoto": "origin",
+            "sitio": pull_request.Sitio("github", "GitHub", "https://github.com/ana/tienda"),
+            "commits": [
+                ("feat: entrar con Google", ""),
+                ("test: el login con una cuenta nueva", ""),
+                ("docs: cómo probarlo", ""),
+            ],
+            "base_subida": True,
+        }
+        dialogo = Dialogo(app, t, datos, 0)
+        dialogo.d.show_all()
+        foto_ventana(dialogo.d, "pull-request.png")
+        dialogo.d.destroy()
+
     def _todos(w):
         out = [w]
         if isinstance(w, Gtk.Container):
