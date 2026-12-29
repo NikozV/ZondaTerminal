@@ -3,8 +3,10 @@
 Cada agente guarda su login, sus ajustes y sus conversaciones en una carpeta, y deja elegir otra con una variable:
 Claude Code con CLAUDE_CONFIG_DIR (por defecto ~/.claude), Codex con CODEX_HOME (~/.codex) y Gemini CLI con
 GEMINI_CLI_HOME (hace de carpeta personal: Gemini guarda lo suyo en un .gemini adentro). Con una carpeta por cuenta,
-cada una tiene su propio login y su propia suscripción. Se configuran en cuentas.json, dentro de la carpeta de datos
-de Zonda, que se escribe desde ☰ → Ajustes → Agentes (o a mano):
+cada una tiene su propio login y su propia suscripción. OpenCode no tiene una variable así (reparte lo suyo en varias
+carpetas), y él mismo guarda la clave de cada proveedor: por eso no está en VARIABLES ni se le ofrecen cuentas.
+
+Se configuran en cuentas.json, dentro de la carpeta de datos de Zonda, que se escribe desde ☰ → Ajustes → Agentes (o a mano):
 
   {"version": 1, "cuentas": [
     {"id": "personal", "nombre": "Claude - Personal", "dir": "~/.claude-personal"},

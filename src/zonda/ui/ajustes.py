@@ -865,8 +865,8 @@ class DialogoCuenta:
         grilla = Gtk.Grid(column_spacing=10, row_spacing=8)
         self.nombre = Gtk.Entry(hexpand=True, activates_default=True, placeholder_text="Claude - Personal")
         self.agente = Gtk.ComboBoxText()
-        for clave, a in AGENTES.items():
-            self.agente.append(clave, a["largo"])
+        for clave in cuentas.VARIABLES:  # los que pueden tener otra carpeta (OpenCode no)
+            self.agente.append(clave, AGENTES[clave]["largo"])
         self.agente.set_active_id(cuenta["agente"] if cuenta else "claude")
         if cuenta:
             self.agente.set_sensitive(False)

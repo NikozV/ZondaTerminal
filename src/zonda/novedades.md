@@ -17,6 +17,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - **Un buscador para ir a cualquier parte**: `Ctrl+Shift+P` (en Mac, `⌘P`) encuentra proyectos y tareas de todas las sesiones, archivos del proyecto, notas del Vault y acciones de Zonda. Con `app.py:120` abres el archivo en esa línea.
 - **Buscar un texto en todo el proyecto**: `Ctrl+Shift+G` (en Mac, `⇧⌘F`) busca en todos los archivos menos los que git ignora, y abre el resultado en su línea.
 - **Todos tus agentes en un lugar**: la campana de arriba (`Ctrl+Shift+J`; en Mac, `⇧⌘J`) muestra quién terminó, quién pide permiso y hace cuánto, de todas las sesiones. Un clic te lleva a su panel.
+- **OpenCode**, el cuarto agente: trabaja con el modelo que elijas, de muchos proveedores o en tu PC. Elígelo en la flecha junto al botón del agente. Zonda sabe si trabaja, terminó o te pide permiso, y al reabrir retoma su conversación.
 
 ### Mejoras
 

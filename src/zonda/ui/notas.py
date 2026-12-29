@@ -129,7 +129,7 @@ class Notas:
         tematizar(self.btn_editar, "document-edit-symbolic")
         self.btn_claude = Gtk.Button(
             label="✨ Al agente",
-            tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex o Gemini)",
+            tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex, Gemini u OpenCode)",
         )
         self.btn_claude.connect("clicked", self._menu_agente)
         self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text=teclas("Nueva nota (Ctrl+N)"))

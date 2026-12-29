@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
-from zonda import config, cuentas
+from zonda import config, cuentas, opencode
 from zonda.agentes import (
     AGENTES,
     abierto_a_mano,
@@ -63,6 +63,7 @@ REABRIR = "Reabrir el panel cerrado   (Ctrl+Shift+R)"
 PENDIENTE = "⏎ Enter para correr:"  # un comando restaurado que espera que lo corras
 RECUERDA = 10  # segundos que se recuerda un agente abierto a mano que ya no está: al apagar puede irse antes que Zonda
 ESPERA_KILL = 3  # segundos que tiene lo de un panel cerrado para irse solo, antes del SIGKILL
+ESPERA_OPENCODE = 20  # segundos que un mensaje espera a que OpenCode avise que ya cargó
 
 
 def rematar(sesion):
@@ -133,6 +134,7 @@ class Panel:
         self.mtime_evento = archivo.stat().st_mtime if archivo.exists() else 0
         self.contexto = None  # cuánto contexto usa el agente (contexto.py): el anillo junto a la lupa
         self._mtime_contexto = None
+        self.por_enviar = None  # un mensaje que espera a que el agente termine de cargar (OpenCode)
         self._codex = (None, None, 0.0)  # (conversación, su archivo, cuándo se buscó)
         self._visto_a_mano = (None, 0.0)  # (el agente abierto a mano en esta terminal, cuándo se vio)
         self._apretado = None  # dónde empezó el arrastre del mouse (para elegir_como_terminal)
@@ -493,6 +495,12 @@ class Panel:
             if self.continuar and not inicial:
                 return f"{base} --resume latest || {{ clear; {base}; }}"
             return base + prompt
+        if self.agente == "opencode":
+            base = exe + resto
+            self.por_enviar = inicial  # sin --prompt: ver opencode.py
+            if not opencode.sesion_valida(sid):
+                return base  # sin «la última que tenías»: ídem
+            return f"{base} --session {shlex.quote(sid)} || {{ clear; {base}; }}"  # si la borraste, una nueva
         base = f"{exe}{resto} --settings {shlex.quote(str(HOOKS))}"
         prompt = f" {shlex.quote(inicial)}" if inicial else ""
         if sid and self.transcript and Path(self.transcript).exists():
@@ -523,17 +531,34 @@ class Panel:
             env.append(f"GEMINI_CLI_SYSTEM_SETTINGS_PATH={GEMINI_SETTINGS}")
         elif self.agente == "codex" and notify_codex_original(self.carpeta_cuenta()):
             env.append("ZONDA_NOTIFY_CODEX=" + json.dumps(notify_codex_original(self.carpeta_cuenta())))
+        if self.agente == "opencode" or self.tipo == "terminal":  # en una terminal, por si lo abres a mano
+            env += [f"{k}={v}" for k, v in opencode.entorno().items()]
         self.terminado = False
         self.inicio = time.time()
         self.term.spawn_async(
             Vte.PtyFlags.DEFAULT, cwd, self.argv(), env, GLib.SpawnFlags.DEFAULT, None, None, -1, None, self._al_arrancar, None
         )
 
+    def enviar(self, mensaje):
+        """Le pega un mensaje al agente y lo envía."""
+        self.term.paste_text(mensaje)
+        GLib.timeout_add(500, lambda: self.term.feed_child(b"\r") and False)
+
+    def _enviar_pendiente(self):
+        """El mensaje que esperaba a que OpenCode terminara de cargar. Si ya no corre no se envía: la terminal que
+        queda en el panel lo tomaría como un comando."""
+        mensaje, self.por_enviar = self.por_enviar, None
+        if mensaje and self.agente_vivo():
+            self.enviar(mensaje)
+        return False
+
     def _al_arrancar(self, term, pid, error, *_):
         if error:
             term.feed(f"\r\n[zonda] No se pudo arrancar: {error.message}\r\n".encode())
             return
         self.pid = pid
+        if self.por_enviar:  # si no avisa que está listo (sin el plugin), se envía igual
+            GLib.timeout_add_seconds(ESPERA_OPENCODE, self._enviar_pendiente)
 
     def _restaurar_pantalla(self):
         if not OPCIONES["guardar_pantallas"]:
@@ -604,6 +629,8 @@ class Panel:
         elif evento in ("SessionStart", "SessionEnd"):
             nuevo = "inactivo"
         self.poner_estado(nuevo, info.get("mensaje"))
+        if self.por_enviar and nuevo in ("inactivo", "listo"):
+            self._enviar_pendiente()
         self.actualizar_cabecera()
         return True
 
@@ -676,8 +703,9 @@ class Panel:
         return True
 
     def _al_cambiar_titulo(self, titulo):
-        """Codex y Gemini dicen en el título de la terminal si están trabajando o esperando un permiso."""
-        if self.tipo != "agente" or self.agente == "claude" or self.terminado:
+        """Codex y Gemini dicen en el título de la terminal si están trabajando o esperando un permiso. En el de OpenCode va
+        el nombre de la conversación, y cambia mientras trabaja: no dice nada de eso."""
+        if self.tipo != "agente" or self.agente not in ("codex", "gemini") or self.terminado:
             return False
         nuevo = estado_por_titulo(titulo)
         if nuevo == "quieto":
@@ -715,6 +743,8 @@ class Panel:
         datos = abierto_a_mano(pid, con_archivo)
         if datos:
             datos["cwd"] = carpeta_de(pid) or self.cwd
+            if agente_de(datos["cmd"]) == "opencode":
+                datos["sesion"] = opencode.sesion_de(self.id, pid)
             if self.a_mano and self.sesion_agente and not datos["sesion"] and agente_de(datos["cmd"]) == self.agente:
                 # Cuál es ya lo dijo el agente (sus avisos): no hace falta «la última de la carpeta»
                 datos.update(sesion=self.sesion_agente, transcript=self.transcript, continuar=False)
@@ -789,7 +819,7 @@ class Panel:
             "sesion": self.sesion_agente,
             "transcript": self.transcript,
             "continuar": self.continuar,
-            "inicial": self.inicial,
+            "inicial": self.inicial or self.por_enviar,  # si cierras antes de que salga, se envía al reabrir
             **({"cuenta": self.cuenta} if self.agente else {}),  # None también: la de siempre, a propósito
             **({"a_mano": True} if self.a_mano else {}),
         }

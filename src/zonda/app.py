@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 import gi
 
-from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, sesiones, unica
+from zonda import BETA, ID_APP, NOMBRE, cuentas, enlaces, fiestas, opencode, sesiones, unica
 from zonda.agentes import (
     AGENTE,
     AGENTES,
@@ -183,6 +183,7 @@ class Zonda(Gtk.Application):
         carpeta_privada(DIR)
         escribir_hooks()
         escribir_hooks_gemini()
+        opencode.escribir_tui()
         registrar_iconos()
         precargar_iconos()
         threading.Thread(target=entorno_interactivo, daemon=True).start()
@@ -1100,7 +1101,7 @@ class Zonda(Gtk.Application):
             )
         return (
             f"<big><b>{NOMBRE}</b></big>\n\nAgrega tu primer proyecto para empezar.\n"
-            "Cada proyecto tiene sus terminales y su agente (Claude, Codex o Gemini),\n"
+            "Cada proyecto tiene sus terminales y su agente (Claude, Codex, Gemini u OpenCode),\n"
             "y al volver a abrir todo sigue donde lo dejaste."
         )
 
@@ -1846,7 +1847,7 @@ class Zonda(Gtk.Application):
                 if panel.tipo == "agente":
                     cambio |= panel.leer_evento()
                     panel.leer_contexto()
-                    # Codex y Gemini no avisan al salir: si ya no corre, deja de figurar como trabajando o esperando
+                    # Los demás no avisan al salir: si ya no corre, deja de figurar como trabajando o esperando
                     if (
                         self.segundos % 5 == 0
                         and panel.agente != "claude"

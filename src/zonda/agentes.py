@@ -1,4 +1,4 @@
-"""Agentes de código (Claude Code, Codex, Gemini CLI): cómo se abren, retoman y avisan."""
+"""Agentes de código (Claude Code, Codex, Gemini CLI, OpenCode): cómo se abren, retoman y avisan."""
 
 import logging
 import os
@@ -8,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from zonda import BETA, config, cuentas
+from zonda import BETA, config, cuentas, opencode
 from zonda.config import GEMINI_SETTINGS, HOME, HOOKS, escribir_json, leer_json
 from zonda.contexto import statusline_propia
 from zonda.plataforma import comando_de, entorno_de
@@ -44,13 +44,21 @@ AGENTES = {
         "instalar": "npm install -g @google/gemini-cli",
         "web": "https://geminicli.com",
     },
+    "opencode": {
+        "nombre": "OpenCode",
+        "largo": "OpenCode",
+        "glifo": "▣",
+        "bin": "opencode",
+        "instalar": "npm install -g @opencode/cli",
+        "web": "https://opencode.ai",
+    },
 }
 AGENTE = {"defecto": "claude"}  # el de los proyectos que no eligieron otro (☰ → Ajustes → Agentes)
 GIRANDO = set("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⠁⠂⠄⡀⢀⠠⠐⠈")
 
 
 def agente_de(cmd):
-    """Qué agente corre este comando ("claude", "codex", "gemini"), o None si es otra cosa."""
+    """Qué agente corre este comando ("claude", "codex", "gemini", "opencode"), o None si es otra cosa."""
     partes = cmd.split()
     nombre = os.path.basename(partes[0]) if partes else ""
     return next((clave for clave, a in AGENTES.items() if a["bin"] == nombre), None)
@@ -133,7 +141,12 @@ def conversacion_codex(sid, cuenta=None):
 # Con qué opciones contesta una vez y termina (o ni eso), y sus subcomandos: nada de eso es una conversación para retomar.
 # En Codex, -p elige un perfil.
 _INFORMAN = {"-v", "-V", "--version", "-h", "--help"}
-_DE_UNA_VEZ = {"claude": {"-p", "--print", "--bg", "--background"}, "codex": set(), "gemini": {"-p", "--prompt"}}
+_DE_UNA_VEZ = {
+    "claude": {"-p", "--print", "--bg", "--background"},
+    "codex": set(),
+    "gemini": {"-p", "--prompt"},
+    "opencode": set(),
+}
 _SUBCOMANDOS = {
     "claude": set(
         "accept-program agents attach auth auto-mode config doctor gateway import install logs mcp migrate-installer plugin "
@@ -144,6 +157,10 @@ _SUBCOMANDOS = {
         "update plugin".split()
     ),
     "gemini": set("mcp extensions extension skills skill hooks hook".split()),
+    "opencode": set(  # los de sus dos versiones
+        "acp agent api attach auth completion db debug export github import machine mcp mini models pair plug plugin pr "
+        "providers reload run serve service session stats uninstall update upgrade web".split()
+    ),
 }
 
 
@@ -186,6 +203,7 @@ _CONSERVAR = {
         "-s": SOLA,
         "--sandbox": SOLA,
     },
+    "opencode": {"-m": None, "--model": None, "--agent": None},
 }
 
 
@@ -230,18 +248,18 @@ def _conversacion_claude(pid, carpeta, con_archivo=True):
 
 
 def abierto_a_mano(pid, con_archivo=True):
-    """El agente que abriste escribiendo `claude` (o codex, gemini) en una terminal, como datos de un panel de agente:
+    """El agente que abriste escribiendo `claude` (o codex, gemini, opencode) en una terminal, como datos de un panel de agente:
     así, al reabrir, ese panel lo retoma en vez de quedar en una terminal vacía. None si ese proceso es otra cosa.
     con_archivo=False: sin buscar el de la conversación, que es lo que más tarda (para comparar un panel con otro)."""
     argumentos = comando_de(pid) if pid else []
     agente = agente_corriendo(argumentos)
     if not agente or not _es_charla(argumentos, agente):
         return None
-    variable = cuentas.VARIABLES[agente]
+    variable = cuentas.VARIABLES.get(agente)  # OpenCode no tiene cuentas
     entorno = entorno_de(pid)
     if entorno is None:
         return None  # no se sabe con qué cuenta: lo abriría con la de siempre
-    carpeta = entorno.get(variable)
+    carpeta = entorno.get(variable) if variable else None
     cuenta = None
     if carpeta and carpeta != os.environ.get(variable):
         ruta = os.path.normpath(os.path.expanduser(carpeta))
@@ -257,7 +275,7 @@ def abierto_a_mano(pid, con_archivo=True):
         "sesion": None,
         "transcript": None,
         # La Beta no retoma «la última de la carpeta»: puede ser una que tienes abierta en la estable
-        "continuar": not BETA,
+        "continuar": not BETA and agente != "opencode",  # OpenCode: ver opencode.py
         "a_mano": True,
     }
     # Con una carpeta de datos elegida a mano (las pruebas) no se mira tu ~/.claude
@@ -313,6 +331,8 @@ def pedido_agente(agente, prompt):
         ], prompt
     if agente == "gemini":
         return ["gemini", "-m", "flash", "-o", "text", "-p", "Responde a lo de arriba."], prompt
+    if agente == "opencode":
+        return opencode.pedido(), prompt
     return [
         "claude",
         "-p",
