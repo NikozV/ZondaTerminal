@@ -234,7 +234,8 @@ def _appkit():
     def mandar(a, mensaje, devuelve, *argumentos):
         enviar = objc["objc_msgSend"]  # una función nueva cada vez: cada mensaje tiene sus propios tipos
         enviar.restype = devuelve
-        enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p] + [ctypes.c_long] * len(argumentos)
+        tipos = [type(x) if isinstance(x, ctypes.Structure) else ctypes.c_long for x in argumentos]
+        enviar.argtypes = [ctypes.c_void_p, ctypes.c_void_p, *tipos]
         return enviar(a, selector(mensaje), *argumentos)
 
     return mandar, clase, mandar(clase(b"NSApplication"), b"sharedApplication", ctypes.c_void_p)
@@ -284,6 +285,27 @@ def poner_icono_dock(png):
         mandar(imagen, b"release", None)
     except (OSError, AttributeError):
         log.warning("no pude cambiar el ícono en el Dock", exc_info=True)
+
+
+# --- pantallas de distinta resolución ---
+class _Rect(ctypes.Structure):  # NSRect
+    _fields_ = tuple((nombre, ctypes.c_double) for nombre in ("x", "y", "ancho", "alto"))
+
+
+def redibujar_a_escala(ventana):
+    """En Mac, que esa ventana de GDK se dibuje con la resolución de la pantalla en la que está. Al pasarla de una común a una
+    Retina, GTK 3 sigue con la imagen de la otra y macOS la estira al doble: la letra queda borrosa hasta que le cambias el
+    tamaño. Alcanza con volver a darle el mismo, con el ancho redondeado como lo hace GTK: la imagen es de un múltiplo de 16
+    píxeles y, si la vista no mide igual, macOS la aprieta."""
+    try:
+        ancho, paso = ventana.get_width(), 16 // ventana.get_scale_factor()
+        mandar, _clase, _app = _appkit()
+        nswindow = ctypes.CDLL(None).gdk_quartz_window_get_nswindow
+        nswindow.restype, nswindow.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+        vista = mandar(nswindow(hash(ventana)), b"contentView", ctypes.c_void_p)
+        mandar(vista, b"setFrame:", None, _Rect(0, 0, ancho + -ancho % paso, ventana.get_height()))
+    except (OSError, AttributeError):
+        log.warning("no pude redibujar la ventana al cambiar de pantalla", exc_info=True)
 
 
 # --- abrir al iniciar sesión ---

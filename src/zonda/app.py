@@ -76,6 +76,7 @@ from zonda.ui.tema import (
     fuente_monoespaciada,
     poner_variante_gtk,
     recolorear_etiquetas,
+    seguir_la_pantalla,
     vestir_boton,
 )
 from zonda.ui.uso import UsoDelPlan
@@ -199,6 +200,7 @@ class Zonda(Gtk.Application):
         OPCIONES.update({k: bool(v) for k, v in (ventana.get("opciones") or {}).items() if k in OPCIONES})
         AGENTE["defecto"] = ventana.get("agente") if ventana.get("agente") in AGENTES else "claude"
         acomodar_botones()
+        seguir_la_pantalla()
         self._crear_ventana(ventana)
         self.aplicar_tema(TEMA["actual"])
 

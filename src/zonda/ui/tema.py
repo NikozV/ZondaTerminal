@@ -6,8 +6,8 @@ import re
 
 from zonda.colores import TEMA, tono, tono_css
 from zonda.config import HOME
-from zonda.plataforma import BOTONES_VENTANA, ES_MAC, FUENTE_MAC
-from zonda.ui.gtk import Gio, GLib, Gtk
+from zonda.plataforma import BOTONES_VENTANA, ES_MAC, FUENTE_MAC, redibujar_a_escala
+from zonda.ui.gtk import Gio, GLib, GObject, Gtk
 
 log = logging.getLogger(__name__)
 
@@ -151,6 +151,27 @@ def acomodar_botones():
     después: ninguna tiene que fijar los suyos."""
     if BOTONES_VENTANA:
         Gtk.Settings.get_default().set_property("gtk-decoration-layout", BOTONES_VENTANA)
+
+
+def seguir_la_pantalla():
+    """En Mac, la letra nítida al pasar una ventana a una pantalla de otra resolución (ver redibujar_a_escala). También
+    vale para todas: se enganchan solas al mostrarse."""
+    if ES_MAC:
+        GObject.add_emission_hook(Gtk.Window, "map-event", _al_mostrar_ventana)
+
+
+def _al_mostrar_ventana(ventana, *_):
+    if isinstance(ventana, Gtk.Window) and not hasattr(ventana, "sigue_la_pantalla"):
+        ventana.sigue_la_pantalla = ventana.connect("notify::scale-factor", lambda w, _p: GLib.idle_add(_redibujar, w))
+        GLib.idle_add(_redibujar, ventana)  # por si cambió de pantalla antes de este aviso, apenas se abrió
+    return True  # sigue enganchado para las próximas
+
+
+def _redibujar(ventana):
+    if ventana.get_window():
+        redibujar_a_escala(ventana.get_window())
+        ventana.queue_draw()  # la imagen nueva está vacía: se dibuja entera
+    return False
 
 
 def poner_variante_gtk(claro):
