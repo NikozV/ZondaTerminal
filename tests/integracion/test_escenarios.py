@@ -551,6 +551,8 @@ def test_agente_a_mano(tmp_path, monkeypatch):
     proyecto.mkdir(parents=True)
     (proyecto / "11111111-2222-3333-4444-555555555555.jsonl").write_text("{}\n")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude))
+    (tmp_path / "codex").mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     configurar(tmp_path, [{"nombre": "uno", "ruta": str(tmp_path), "paneles": [""]}])
     correr("agente_a_mano.py", tmp_path)
 

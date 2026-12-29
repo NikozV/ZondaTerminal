@@ -11,6 +11,7 @@ from apoyo import Escenario  # noqa: E402
 
 from zonda import cuentas  # noqa: E402
 from zonda.config import SESION, leer_json  # noqa: E402
+from zonda.plataforma import ES_MAC  # noqa: E402
 from zonda.sistema import proceso_al_frente  # noqa: E402
 from zonda.ui import panel as panel_py  # noqa: E402
 from zonda.ui.gtk import Gio, Vte  # noqa: E402
@@ -18,6 +19,7 @@ from zonda.ui.gtk import Gio, Vte  # noqa: E402
 CLAUDE = Path(os.environ["CLAUDE_CONFIG_DIR"])
 REGISTRO = Path(os.environ["FAKE_OUT"])
 SID, OTRA = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+DE_CODEX = "77777777-2222-3333-4444-555555555555"
 
 
 def llamadas():
@@ -167,6 +169,26 @@ def pasos(e):
     junto = p.agregar_panel("", junto_a=rara)
     e.esperar(lambda: junto.pid, "y se puede abrir otra terminal al lado")
     e.verificar(junto.cwd_actual() == os.path.dirname(rara.cwd), "en la carpeta que la contiene", ascii(junto.cwd_actual()))
+
+    if not ES_MAC:
+        e.seccion("Un Codex que tiene abierta su conversación")
+        otra.term.feed_child(b"\x04")
+        e.esperar(lambda: otra.a_dict()["cmd"] == "", "sales del segundo codex")
+        dia = Path(os.environ["CODEX_HOME"]) / "sessions" / "2026" / "12" / "29"
+        dia.mkdir(parents=True)
+        archivo = dia / f"rollout-2026-12-29T10-00-00-{DE_CODEX}.jsonl"
+        otra.term.feed_child(f"FAKE_ROLLOUT={archivo} codex\n".encode())
+        e.esperar(lambda: len(codex()) == 3 and archivo.exists(), "lo abres de nuevo, con una conversación")
+        datos = [x.a_dict() for x in (terminal, otra)]  # la primera no toma «la última»: podría ser la de la otra
+        e.verificar(
+            [(d["sesion"], d["continuar"]) for d in datos] == [(None, False), (DE_CODEX, False)], "se sabe cuál es", datos
+        )
+        p.cerrar()
+        p.abrir()
+        e.esperar(lambda: len(codex()) == 5, "al reabrir vuelven los dos")
+        suyas = [x for x in codex()[3:] if x.startswith("CODEX resume") and x.endswith(DE_CODEX)]
+        e.verificar(len(suyas) == 1, "y uno retoma justo esa", codex()[3:])
+        terminal = next(x for x in p.paneles if x.id == terminal.id)
 
     e.seccion("Se apaga la PC")
     os.kill(proceso_al_frente(terminal.term.get_pty().get_fd()), signal.SIGKILL)

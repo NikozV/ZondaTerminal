@@ -1,5 +1,6 @@
 """Agentes de código (Claude Code, Codex, Gemini CLI, OpenCode): cómo se abren, retoman y avisan."""
 
+import contextlib
 import logging
 import os
 import re
@@ -11,7 +12,7 @@ from pathlib import Path
 from zonda import BETA, config, cuentas, opencode
 from zonda.config import GEMINI_SETTINGS, HOME, HOOKS, escribir_json, leer_json
 from zonda.contexto import statusline_propia
-from zonda.plataforma import comando_de, entorno_de
+from zonda.plataforma import archivos_abiertos, comando_de, entorno_de
 from zonda.sistema import entorno_interactivo
 
 log = logging.getLogger(__name__)
@@ -247,6 +248,22 @@ def _conversacion_claude(pid, carpeta, con_archivo=True):
     return sid, next((str(a) for a in (carpeta / "projects").glob(f"*/{sid}.jsonl")), None)
 
 
+def _conversacion_abierta_codex(pid):
+    """El id de la conversación que tiene abierta un Codex: mantiene abierto su archivo. Después de /new o /resume tiene
+    varios, y vale el último en que escribió. None si no se sabe: desde la 0.180, el que abres a mano deja sus conversaciones
+    en un servicio que comparten todos (y las tiene abiertas aunque salgas), así que no hay cómo saber cuál es la de cada
+    terminal."""
+    halladas = []
+    for ruta in archivos_abiertos(pid):
+        m = re.search(
+            r"/sessions/\d+/\d+/\d+/rollout-[^/]*?-([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})\.jsonl$", ruta
+        )
+        if m:
+            with contextlib.suppress(OSError):
+                halladas.append((os.stat(ruta).st_mtime_ns, m[1]))
+    return max(halladas)[1] if halladas else None
+
+
 def abierto_a_mano(pid, con_archivo=True):
     """El agente que abriste escribiendo `claude` (o codex, gemini, opencode) en una terminal, como datos de un panel de agente:
     así, al reabrir, ese panel lo retoma en vez de quedar en una terminal vacía. None si ese proceso es otra cosa.
@@ -283,6 +300,8 @@ def abierto_a_mano(pid, con_archivo=True):
         sid, archivo = _conversacion_claude(pid, Path(carpeta or HOME / ".claude"), con_archivo)
         if sid:
             datos.update(sesion=sid, transcript=archivo, continuar=False)
+    elif agente == "codex" and (sid := _conversacion_abierta_codex(pid)):
+        datos.update(sesion=sid, continuar=False)
     return datos
 
 

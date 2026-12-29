@@ -77,6 +77,26 @@ def _carpeta_lsof(pid):
     return leer_lsof(r.stdout)
 
 
+def archivos_abiertos(pid):
+    """Las rutas de los archivos que tiene abiertos un proceso y los que lanzó él mismo (el codex de npm es un node que lanza
+    al de verdad). [] si no se puede saber; en Mac, siempre: haría falta un lsof por terminal cada pocos segundos."""
+    if ES_MAC:
+        return []
+    pids = [str(int(pid))]
+    with contextlib.suppress(OSError), open(f"/proc/{pid}/task/{pid}/children") as f:
+        pids += f.read().split()
+    rutas = []
+    for p in pids:
+        try:
+            abiertos = os.listdir(f"/proc/{p}/fd")
+        except OSError:
+            continue
+        for n in abiertos:
+            with contextlib.suppress(OSError):  # se cerró mientras tanto
+                rutas.append(os.readlink(f"/proc/{p}/fd/{n}"))
+    return rutas
+
+
 def comando_de(pid):
     """Los argumentos con los que corre un proceso ([] si no se puede saber). En Mac, los de otro usuario salen de ps,
     partidos por espacios: alcanza para reconocer un programa por su nombre."""
