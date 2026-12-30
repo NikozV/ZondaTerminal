@@ -120,7 +120,12 @@ def test_en_ingles_y_en_espanol_dicen_lo_mismo(tmp_path):
 
 def test_el_cafecito_es_el_mismo_en_todos_lados(tmp_path):
     sitio = pagina.armar(tmp_path / "sitio")
-    for ruta in (*(sitio / p for p in pagina.PAGINAS), REPO / "README.md", REPO / ".github" / "FUNDING.yml"):
+    for ruta in (
+        *(sitio / p for p in pagina.PAGINAS),
+        REPO / "README.md",
+        REPO / "README.es.md",
+        REPO / ".github" / "FUNDING.yml",
+    ):
         assert CAFECITO in ruta.read_text(encoding="utf-8"), ruta
 
 
