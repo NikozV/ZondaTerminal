@@ -128,8 +128,12 @@ def pasos(e):
     clic("[[Destino#Segunda")
     e.verificar(n.rel == "Destino.md" and linea_del_cursor() == "## Segunda parte", "a un título", linea_del_cursor())
     y = vista.get_iter_location(buf.get_iter_at_mark(buf.get_insert())).y
-    visto = vista.get_visible_rect()
-    e.verificar(visto.y <= y < visto.y + visto.height, "y queda a la vista", (visto.y, y, visto.height))
+
+    def a_la_vista():  # se desliza hasta ahí: con la máquina cargada tarda en llegar
+        visto = vista.get_visible_rect()
+        return visto.y <= y < visto.y + visto.height
+
+    e.esperar(a_la_vista, "y queda a la vista")
     en_origen()
     clic("[[Destino#^marca")
     e.verificar(linea_del_cursor().endswith("^marca"), "a un bloque", linea_del_cursor())
