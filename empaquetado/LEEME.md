@@ -7,7 +7,7 @@ marca, Zonda avisa que hay una versión nueva y dice con qué comando se actuali
 |---|---|---|
 | apt (Ubuntu, Debian, Mint) | `debian/`, `deb.sh`, `repo_apt.sh`; se publica con cada versión | nada: publicado desde la 0.22.0 |
 | AUR (Arch, Manjaro) | `aur/PKGBUILD` | una cuenta en AUR |
-| COPR (Fedora) | `fedora/zonda.spec` y `../.copr/Makefile`; probado en Fedora 44 y 45 | una cuenta en Fedora |
+| COPR (Fedora) | `fedora/zonda.spec` y `../.copr/Makefile`; en [elaltillo/zonda](https://copr.fedorainfracloud.org/coprs/elaltillo/zonda/) | nada: publicado desde la 0.23.0 |
 | PPA de Launchpad | sirve `debian/` | una cuenta en Launchpad; el repo apt ya cubre Ubuntu, así que quizá no haga falta |
 | Debian y Ubuntu, oficial | sirve `debian/` | páginas de manual de los comandos y alguien de Debian que lo revise y lo suba |
 | Snap y Flathub | nada | aíslan la app, y Zonda abre tu shell, git y tus agentes: habría que adaptarla o pedir un permiso especial |
@@ -37,11 +37,13 @@ Sin ese secreto, la página se publica igual, sin el repo y sin ofrecer apt.
 - **apt**: nada, sale solo con el tag.
 - **AUR**: subir `pkgver` en `aur/PKGBUILD`, correr `makepkg --printsrcinfo > .SRCINFO` y subir los dos a AUR.
 - **COPR**: subir `Version` en `fedora/zonda.spec`, con su línea en `%changelog`. Una prueba falla si la versión quedó vieja.
+  Con el tag ya subido, en el proyecto: Packages → zonda → Rebuild → Build.
 
 ## El proyecto en COPR (una sola vez)
 
-Con la cuenta de Fedora, en https://copr.fedorainfracloud.org → New Project: nombre `zonda` y las versiones de Fedora con
-soporte (`x86_64` y `aarch64`), con «Follow Fedora branching» para que las nuevas se agreguen solas. Después, Packages →
+Creado el 2026-12-30 con la cuenta `elaltillo`. Si hay que rehacerlo: con la cuenta de Fedora, en
+https://copr.fedorainfracloud.org → New Project: nombre `zonda` y las versiones de Fedora con soporte más `rawhide`
+(`x86_64` y `aarch64`), con «Follow Fedora branching» para que las nuevas se agreguen solas. Después, Packages →
 New package → SCM:
 
 | Campo | Valor |
