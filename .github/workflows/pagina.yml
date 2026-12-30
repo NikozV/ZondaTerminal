@@ -51,7 +51,10 @@ jobs:
           export GNUPGHOME="$RUNNER_TEMP/clave"
           install -d -m 700 "$GNUPGHOME"
           printf '%s\n' "$APT_CLAVE" | gpg --batch --quiet --import
-          deb="$(empaquetado/deb.sh "$RUNNER_TEMP/paquete" | tail -n 1)"
+          # El paquete sale del tag de la versión, no de main: un arreglo de la página no puede cambiar uno ya publicado
+          tag="v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/zonda/__init__.py)"
+          git worktree add --detach "$RUNNER_TEMP/version" "refs/tags/$tag"
+          deb="$("$RUNNER_TEMP/version/empaquetado/deb.sh" "$RUNNER_TEMP/paquete" | tail -n 1)"
           empaquetado/repo_apt.sh "$deb" "$RUNNER_TEMP/apt"
           rm -rf "$GNUPGHOME"
       # Solo Python, el que trae la máquina: el armador no usa GTK ni nada de afuera
