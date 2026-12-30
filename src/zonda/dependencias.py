@@ -4,12 +4,32 @@
     python3 dependencias.py --apt    los paquetes de apt de todo lo que falta, separados por espacios
 
 No importa nada de Zonda: tiene que andar antes de que Zonda esté instalada (y aunque falte GTK).
+Con ZONDA_IDIOMA=en (lo pone instalar.sh) sale en inglés.
 ZONDA_SIMULAR_FALTAN (paquetes separados por comas) hace de cuenta que esos faltan: lo usan las pruebas.
 """
 
+import json
 import os
 import shutil
 import sys
+from pathlib import Path
+
+
+def _textos():
+    if os.environ.get("ZONDA_IDIOMA") != "en":
+        return {}
+    try:
+        return json.loads((Path(__file__).resolve().parent / "idiomas" / "en.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+_TEXTOS = _textos()
+
+
+def tr(texto, **valores):
+    """Como el de idioma.py, sin importarlo."""
+    return _TEXTOS.get(texto, texto).format(**valores)
 
 
 def _python():
@@ -42,14 +62,14 @@ def _modulo(nombre):
 
 # (qué es, para qué la usa Zonda, obligatoria, paquete de apt, cómo saber si está)
 DEPENDENCIAS = [
-    ("Python 3.11 o más nuevo", "todo Zonda", True, "python3", _python),
-    ("PyGObject", "la ventana (GTK desde Python)", True, "python3-gi", _gi),
-    ("GTK 3", "la ventana", True, "gir1.2-gtk-3.0", lambda: _gi("Gtk", "3.0")),
-    ("VTE 2.91", "las terminales", True, "gir1.2-vte-2.91", lambda: _gi("Vte", "2.91")),
-    ("git", "las ramas, los cambios y las tareas", True, "git", lambda: bool(shutil.which("git"))),
-    ("WebKitGTK", "ver el Markdown y las notas con formato", False, "gir1.2-webkit2-4.1", _webkit),
-    ("Pygments", "ver el código con colores en el visor", False, "python3-pygments", lambda: _modulo("pygments")),
-    ("configobj", "traer los comandos de Terminator", False, "python3-configobj", lambda: _modulo("configobj")),
+    (tr("Python 3.11 o más nuevo"), tr("todo Zonda"), True, "python3", _python),
+    ("PyGObject", tr("la ventana (GTK desde Python)"), True, "python3-gi", _gi),
+    ("GTK 3", tr("la ventana"), True, "gir1.2-gtk-3.0", lambda: _gi("Gtk", "3.0")),
+    ("VTE 2.91", tr("las terminales"), True, "gir1.2-vte-2.91", lambda: _gi("Vte", "2.91")),
+    ("git", tr("las ramas, los cambios y las tareas"), True, "git", lambda: bool(shutil.which("git"))),
+    ("WebKitGTK", tr("ver el Markdown y las notas con formato"), False, "gir1.2-webkit2-4.1", _webkit),
+    ("Pygments", tr("ver el código con colores en el visor"), False, "python3-pygments", lambda: _modulo("pygments")),
+    ("configobj", tr("traer los comandos de Terminator"), False, "python3-configobj", lambda: _modulo("configobj")),
 ]
 
 
@@ -62,11 +82,14 @@ def faltan():
 def informe(lista):
     """El texto para quien instala: qué falta y para qué sirve."""
     lineas = []
-    for titulo, obligatorias in (("Zonda necesita (sin esto no arranca):", True), ("Recomendado:", False)):
+    for titulo, obligatorias in ((tr("Zonda necesita (sin esto no arranca):"), True), (tr("Recomendado:"), False)):
         grupo = [d for d in lista if d[2] == obligatorias]
         if grupo:
             lineas.append(titulo)
-            lineas += [f"  · {nombre}: {para} (paquete {paquete})" for nombre, para, _, paquete, _ in grupo]
+            lineas += [
+                "  · " + tr("{nombre}: {para} (paquete {paquete})", nombre=nombre, para=para, paquete=paquete)
+                for nombre, para, _, paquete, _ in grupo
+            ]
     return "\n".join(lineas)
 
 

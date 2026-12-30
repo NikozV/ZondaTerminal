@@ -2,7 +2,7 @@
 pkgname=zonda
 pkgver=0.22.0
 pkgrel=1
-pkgdesc="Tus proyectos con sus terminales y su agente de código (Claude Code, Codex, Gemini u OpenCode) en una ventana"
+pkgdesc="Projects, terminals and coding agents (Claude Code, Codex, Gemini or OpenCode) in one window"
 arch=('any')
 url="https://nikozv.github.io/ZondaTerminal/"
 license=('MIT')

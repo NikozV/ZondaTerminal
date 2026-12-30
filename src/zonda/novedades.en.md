@@ -10,7 +10,7 @@ si falta una.
 
 ### New
 
-- **Zonda in English**: in ☰ → **Settings** → General you choose English or Spanish. At first it uses your system's language: if it isn't Spanish, it opens in English. The manual and these notes are in English too.
+- **Zonda in English**: in ☰ → **Settings** → General you choose English or Spanish. At first it uses your system's language: if it isn't Spanish, it opens in English. The manual, these notes, the installer and the `zt` command are in English too.
 - **Install with apt** on Ubuntu, Debian and Mint: you add Zonda's repository once, and from then on it is installed and updated with the rest of the system. The steps are on the website.
 
 ## 0.22.0 · 2026-12-29

@@ -23,7 +23,7 @@ Recommends:     python3-configobj
 %description
 Zonda keeps each project with its terminals and its coding agent (Claude Code,
 Codex, Gemini CLI or OpenCode) in a single window, and brings everything back
-as you left it. The interface is in Spanish.
+as you left it. The interface is in English and Spanish.
 
 %prep
 %autosetup -n ZondaTerminal-%{version}

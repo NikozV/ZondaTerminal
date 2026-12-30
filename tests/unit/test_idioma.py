@@ -15,20 +15,18 @@ from zonda import idioma
 
 PAQUETE = REPO / "src" / "zonda"
 INGLES = PAQUETE / "idiomas" / "en.json"
-# Corre suelto, antes de que esté instalado lo que Zonda necesita: sus textos siguen en español
-SIN_TRADUCIR = {"dependencias.py", "idioma.py"}
+# Todo lo que habla: el paquete y el comando zt (instalar.sh lleva sus dos idiomas adentro: ver test_instalar)
+ARCHIVOS = [r for r in sorted(PAQUETE.rglob("*.py")) if r.name != "idioma.py"] + [REPO / "bin" / "zt"]
 
 
 def llamadas():
     """(archivo:línea, texto, {nombres de los valores}) de cada texto que pasa por la traducción."""
-    for ruta in sorted(PAQUETE.rglob("*.py")):
-        if ruta.name in SIN_TRADUCIR:
-            continue
+    for ruta in ARCHIVOS:
         for n in ast.walk(ast.parse(ruta.read_text(encoding="utf-8"))):
             if not isinstance(n, ast.Call):
                 continue
             nombre = getattr(n.func, "id", None)
-            donde = f"{ruta.relative_to(PAQUETE)}:{n.lineno}"
+            donde = f"{ruta.relative_to(REPO)}:{n.lineno}"
             valores = {k.arg for k in n.keywords}
             if nombre == "tr" and ruta.name != "textos.py":  # el de plural(): se mira en cada llamada a plural
                 yield donde, n.args[0], valores
@@ -64,7 +62,8 @@ def test_todos_los_textos_estan_en_ingles():
 # Lo que recibe un texto que se ve. Un texto suelto en español acá saldría sin traducir.
 QUE_SE_VEN = {"set_tooltip_text", "set_label", "set_text", "set_title", "aviso", "confirmar", "avisar", "add_button"}
 QUE_SE_VEN |= {"set_placeholder_text", "ErrorGit", "ErrorDataview", "_estado", "_fila", "_grupo", "_boton", "set_markup"}
-CLAVES = {"label", "title", "placeholder_text", "tooltip_text"}
+QUE_SE_VEN |= {"print", "salir"}  # los de la terminal
+CLAVES = {"label", "title", "placeholder_text", "tooltip_text", "help", "metavar", "description", "epilog"}
 EN_ESPANOL = re.compile(r"[ñáéíóú¿¡«]|\b(el|la|los|las|de|del|que|un|una|no|se|tu|con|en|para|sin|al|este|esta)\b", re.I)
 
 
@@ -92,9 +91,7 @@ def test_lo_que_se_ve_pasa_por_la_traduccion():
     # Las que están en los textos en español y nunca en los de inglés: «archivos», pero no «commit»
     solo_espanol = set().union(*map(palabras, ingles)) - set().union(*map(palabras, ingles.values()))
     mal = []
-    for ruta in sorted(PAQUETE.rglob("*.py")):
-        if ruta.name in SIN_TRADUCIR:
-            continue
+    for ruta in ARCHIVOS:
         for n in ast.walk(ast.parse(ruta.read_text(encoding="utf-8"))):
             if not isinstance(n, ast.Call):
                 continue
@@ -103,7 +100,7 @@ def test_lo_que_se_ve_pasa_por_la_traduccion():
             for texto in (t for p in partes for t in sueltos(p)):
                 visto = re.sub(r"<[^>]*>|&\\w+;", "", texto)
                 if EN_ESPANOL.search(visto) or palabras(visto) & solo_espanol:
-                    mal.append(f"{ruta.relative_to(PAQUETE)}:{n.lineno}: {texto!r}")
+                    mal.append(f"{ruta.relative_to(REPO)}:{n.lineno}: {texto!r}")
     assert not mal, "sin tr():\n" + "\n".join(mal)
 
 

@@ -123,7 +123,7 @@ def test_la_beta_sola_no_instala_zt_ni_toca_la_estable(casa):
 
 def test_una_opcion_que_no_existe_no_instala_nada(casa):
     r = subprocess.run(["bash", str(REPO / "instalar.sh"), "--otra"], env=entorno_de(casa), capture_output=True, text=True)
-    assert r.returncode == 2 and "Uso:" in r.stderr
+    assert r.returncode == 2 and "Uso / usage:" in r.stderr
     assert not (casa / ".local").exists()
 
 
