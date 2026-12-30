@@ -4,6 +4,8 @@ Se escribe en manual.md (Markdown, con las capturas de img/), y la app abre manu
 (☰ → Manual de uso, o F1). herramientas/manual/pdf.py arma el PDF desde el Markdown, con el mismo motor que dibuja
 las notas del Vault, y anota en `huella` de qué versión del Markdown y de las capturas salió: así una prueba avisa si
 alguien cambió el manual y se olvidó de rehacer el PDF.
+
+En inglés es lo mismo con manual.en.md, img/en/, manual.en.pdf y huella.en: cada función recibe el idioma.
 """
 
 import hashlib
@@ -16,11 +18,14 @@ import zonda
 from zonda.archivos import leer_texto
 
 CARPETA = Path(__file__).resolve().parent
-FUENTE = CARPETA / "manual.md"
-PDF = CARPETA / "manual.pdf"
-HUELLA = CARPETA / "huella"
+IDIOMAS = ("es", "en")
 
-MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+MESES = {
+    "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(),
+    "en": "January February March April May June July August September October November December".split(),
+}
+VERSION = {"es": "Versión {version} · {mes} de {anio}", "en": "Version {version} · {mes} {anio}"}
+TITULO = {"es": "Manual de {nombre} {version}", "en": "{nombre} {version} manual"}
 
 # Para papel: claro, A4, sin cortar imágenes, tablas ni avisos entre dos páginas.
 CSS_PAPEL = """
@@ -54,17 +59,39 @@ kbd { font-family:monospace; font-size:.85em; padding:1px 5px; border:1px solid 
 """.replace("PUNTOS", " ." * 120)  # los puntos del índice, hasta el número de página
 
 
-def huella():
+def fuente(idioma="es"):
+    return CARPETA / ("manual.md" if idioma == "es" else f"manual.{idioma}.md")
+
+
+def pdf(idioma="es"):
+    return fuente(idioma).with_suffix(".pdf")
+
+
+def archivo_huella(idioma="es"):
+    return CARPETA / ("huella" if idioma == "es" else f"huella.{idioma}")
+
+
+def capturas(idioma="es"):
+    carpeta = CARPETA / "img"
+    return sorted((carpeta if idioma == "es" else carpeta / idioma).glob("*.png"))
+
+
+def titulo(idioma="es"):
+    return TITULO[idioma].format(nombre=zonda.NOMBRE, version=zonda.__version__)
+
+
+def huella(idioma="es"):
     """Un resumen de la versión, el Markdown y las capturas: si cambia, el PDF quedó viejo."""
-    h = hashlib.sha256(zonda.__version__.encode() + b"\0" + FUENTE.read_bytes())
+    h = hashlib.sha256(zonda.__version__.encode() + b"\0" + fuente(idioma).read_bytes())
     h.update(zonda.ICONO.read_bytes())
-    for imagen in sorted((CARPETA / "img").glob("*.png")):
+    for imagen in capturas(idioma):
         h.update(imagen.name.encode() + b"\0" + imagen.read_bytes())
     return h.hexdigest()
 
 
-def pdf_al_dia():
-    return PDF.is_file() and HUELLA.is_file() and HUELLA.read_text().strip() == huella()
+def pdf_al_dia(idioma="es"):
+    anotada = archivo_huella(idioma)
+    return pdf(idioma).is_file() and anotada.is_file() and anotada.read_text().strip() == huella(idioma)
 
 
 VACIAS = {"img", "br", "hr", "input", "meta", "wbr", "col", "source"}
@@ -124,7 +151,7 @@ def secciones(html_manual_):
     ]
 
 
-def html_manual(hoy=None, paginas=None):
+def html_manual(hoy=None, paginas=None, idioma="es"):
     """El manual como página HTML para imprimir: la portada (título, versión, presentación e índice) y el resto.
     paginas: {id de sección: número de página}, para ponerlos en el índice."""
     from zonda import colores
@@ -139,10 +166,11 @@ def html_manual(hoy=None, paginas=None):
 
     boveda = Boveda(str(CARPETA))
     boveda.i = boveda.escanear()
-    cuerpo = Markdown(boveda, FUENTE.name).documento(leer_texto(FUENTE))
+    cuerpo = Markdown(boveda, fuente(idioma).name).documento(leer_texto(fuente(idioma)))
     cuerpo = cuerpo.replace('src="../icono/zonda.svg"', f'src="{zonda.ICONO.as_uri()}"')  # en GitHub, la ruta relativa
     hoy = hoy or date.today()
-    version = f'<p class="version">Versión {zonda.__version__} · {MESES[hoy.month - 1]} de {hoy.year}</p>'
+    version = VERSION[idioma].format(version=zonda.__version__, mes=MESES[idioma][hoy.month - 1], anio=hoy.year)
+    version = f'<p class="version">{version}</p>'
     cuerpo = cuerpo.replace("</h1>", "</h1>" + version, 1)
     corte = cuerpo.find("<h2")
     if corte > 0:
@@ -151,8 +179,8 @@ def html_manual(hoy=None, paginas=None):
             portada = portada.replace(f'href="#{ancla}">', f'href="#{ancla}" data-pag="{pagina}">', 1)
         portada = re.sub(r'(data-pag="(\d+)">.*?</a></span>)', r'\1<span class="pag">\2</span>', portada)
         cuerpo = f'<section class="portada">{portada}</section>{titulos_con_lo_suyo(cuerpo[corte:])}'
-    titulo = html.escape(f"Manual de {zonda.NOMBRE} {zonda.__version__}")
     return (
-        f'<!doctype html><html lang="es" data-modo="claro"><head><meta charset="utf-8"><title>{titulo}</title>'
+        f'<!doctype html><html lang="{idioma}" data-modo="claro"><head><meta charset="utf-8">'
+        f"<title>{html.escape(titulo(idioma))}</title>"
         f"<style>{estilo}</style></head><body><article>{cuerpo}</article></body></html>"
     )

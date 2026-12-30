@@ -9,7 +9,9 @@ from apoyo import REPO, Escenario  # noqa: E402
 
 import zonda  # noqa: E402
 from zonda import colores, config  # noqa: E402
-from zonda.manual import PDF  # noqa: E402
+from zonda.manual import pdf  # noqa: E402
+
+PDF = pdf()
 from zonda.ui.gtk import Gdk, Gtk  # noqa: E402
 from zonda.ui.retro import css_retro, variables  # noqa: E402
 

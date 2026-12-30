@@ -142,7 +142,7 @@ class VentanaNovedades:
                 punto = Gtk.Label(valign=Gtk.Align.START)
                 punto.set_markup(f"<span foreground='{color}'>•</span>")
                 texto = Gtk.Label(xalign=0, wrap=True, max_width_chars=64)
-                texto.set_markup(novedades.markup(teclas(linea)))
+                texto.set_markup(novedades.markup(teclas(novedades.en_tu_idioma(linea))))
                 fila.pack_start(punto, False, False, 0)
                 fila.pack_start(texto, True, True, 0)
                 caja.pack_start(fila, False, False, 0)
