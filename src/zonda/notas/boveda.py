@@ -5,7 +5,7 @@ import re
 import stat
 from urllib.parse import unquote
 
-from zonda.archivos import leer_texto, nombre_visible
+from zonda.archivos import enlace_afuera, leer_texto, nombre_visible
 from zonda.config import leer_json
 from zonda.notas.texto import (
     RE_CERCADO,
@@ -98,6 +98,10 @@ class Boveda:
     def ruta(self, rel):
         return os.path.join(self.raiz, rel)
 
+    def afuera(self, rel):
+        """Si esa nota es un enlace a un archivo de afuera del vault: escanear() no la da, pero se puede llegar igual."""
+        return enlace_afuera(self.ruta(rel), self.raiz)
+
     def refrescar(self, rel):
         """Vuelve a leer una nota que acabamos de escribir (sus propiedades y tareas, para Dataview)."""
         try:
@@ -128,7 +132,7 @@ class Boveda:
                 rel = os.path.join(rel_dir, nombre)
                 if nombre.lower().endswith(".md"):
                     completa = os.path.join(raiz, nombre)
-                    if os.path.islink(completa) and self.rel_de(completa) is None:
+                    if enlace_afuera(completa, self.raiz):
                         continue  # un enlace a un archivo de afuera del vault (~/.ssh/…): no se lee ni se muestra
                     try:
                         info = os.stat(completa)

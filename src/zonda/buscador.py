@@ -10,6 +10,7 @@ import re
 import unicodedata
 from typing import NamedTuple
 
+from zonda.archivos import enlace_afuera
 from zonda.git import salida_de
 
 MAX_ARCHIVOS = 100_000
@@ -111,7 +112,7 @@ def archivos(raiz, con_git):
 
 
 def recorrer(raiz, extension=""):
-    """Los archivos de una carpeta sin git (o las notas de un vault), sin entrar en las ocultas."""
+    """Los archivos de una carpeta sin git, sin entrar en las ocultas."""
     raiz, salen = str(raiz), []
     for carpeta, dentro, nombres in os.walk(raiz):
         dentro[:] = sorted(d for d in dentro if not d.startswith(".") and d not in SIN_ENTRAR)
@@ -122,3 +123,8 @@ def recorrer(raiz, extension=""):
         if len(salen) >= MAX_ARCHIVOS:
             break
     return salen[:MAX_ARCHIVOS]
+
+
+def notas(vault):
+    """Las notas de un vault, menos las que son enlaces a un archivo de afuera (igual que Boveda.escanear)."""
+    return [r for r in recorrer(vault, ".md") if not enlace_afuera(os.path.join(vault, r), vault)]

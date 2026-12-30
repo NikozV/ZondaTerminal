@@ -12,6 +12,10 @@ si falta una.
 
 - **Install on Fedora** with dnf: you add Zonda's repository once, and from then on it is installed and updated with the rest of the system. The steps are on the website.
 
+### Security
+
+- The search (`Ctrl+Shift+P`) no longer lists Vault notes that are links to a file outside the vault, and Zonda won't open them. In someone else's vault, one of those could show you a file of yours, such as a key, as if it were a note.
+
 ## 0.23.0 · 2026-12-30
 
 ### New

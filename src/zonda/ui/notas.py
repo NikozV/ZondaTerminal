@@ -733,6 +733,8 @@ class Notas:
         self.recientes = [rel] + [r for r in self.recientes if r != rel][:19]
         if not self._cargar_disco():
             self._actualizar_cabecera()
+            if self.es_nota() and self.boveda.afuera(rel):
+                return self._mostrar_vacio(tr("Esta nota es un enlace a un archivo de afuera del vault: Zonda no la abre."))
             return self._mostrar_vacio(tr("Esta nota ya no existe."))
         if self.editando and self.es_nota() and not es_utf8(self._ruta()):
             self.editando = False  # guardarla cambiaría lo que no entiende por �: se lee, y no se edita
@@ -756,6 +758,9 @@ class Notas:
         if not self.es_nota():
             self.disco = (0, "")
             return os.path.exists(self._ruta())
+        if self.boveda.afuera(self.rel):
+            self.disco = None
+            return False
         try:
             self.disco = (os.stat(self._ruta()).st_mtime, leer_texto(self._ruta()))
         except OSError:
@@ -1003,6 +1008,8 @@ class Notas:
             mtime = os.stat(self._ruta()).st_mtime
         except OSError:
             return self._estado(tr("esta nota ya no existe en el disco"), aviso=True)
+        if self.boveda.afuera(self.rel):  # la cambiaron por un enlace mientras la tenías abierta
+            return self._estado(tr("ahora es un enlace a un archivo de afuera del vault: no se lee"), aviso=True)
         if mtime == self.disco[0]:
             return
         try:
@@ -1336,7 +1343,7 @@ class Notas:
         buf = self.texto.get_buffer()
         nuevo = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True)
         try:
-            afuera = leer_texto(ruta)
+            afuera = None if self.boveda.afuera(self.rel) else leer_texto(ruta)
         except OSError:
             afuera = None
         if afuera is not None and self.disco and afuera != self.disco[1] and afuera != nuevo:

@@ -17,6 +17,10 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - **Instalar en Fedora** con dnf: agregas el repo de Zonda una vez y después se instala y se actualiza con el resto del sistema. Los pasos están en la web.
 
+### Seguridad
+
+- El buscador (`Ctrl+Shift+P`) ya no muestra las notas del Vault que son enlaces a un archivo de afuera, y Zonda no las abre. Con un vault ajeno, una de esas podía mostrarte un archivo tuyo, como una clave, como si fuera una nota.
+
 ## 0.23.0 · 2026-12-30
 
 ### Nuevo
