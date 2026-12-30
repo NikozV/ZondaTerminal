@@ -44,3 +44,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/ar.zonda.Terminal.des
 %{_datadir}/zonda/
 %{_datadir}/applications/ar.zonda.Terminal.desktop
 %{_datadir}/icons/hicolor/scalable/apps/ar.zonda.Terminal.svg
+
+%changelog
+* Wed Dec 30 2026 NikozV <NikozV@users.noreply.github.com> - 0.23.0-1
+- Release notes: https://github.com/NikozV/ZondaTerminal/blob/main/src/zonda/novedades.en.md
