@@ -14,7 +14,7 @@ ORIGEN="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-}" in
     "") BETA="" ;;
     --beta) BETA=1 ;;
-    *) echo "Uso: $0 [--beta]" >&2; exit 2 ;;
+    *) echo "Uso / usage: $0 [--beta]" >&2; exit 2 ;;
 esac
 if [[ -n "$BETA" ]]; then
     SUFIJO="-beta"; ID="ar.zonda.Terminal.Beta"; NOMBRE="Zonda Beta"; ICONO="zonda-beta.svg"
@@ -23,6 +23,28 @@ else
 fi
 DESTINO="$HOME/.local/share/zonda$SUFIJO"
 LANZADOR="$HOME/.local/bin/zonda$SUFIJO"
+
+# El idioma de los mensajes, con las reglas de la app (src/zonda/idioma.py): el que elegiste en Ajustes o el de tu
+# sistema, y si no es español, inglés. Se resuelve acá porque el primer mensaje puede ser que falta Python.
+idioma_del_sistema() {
+    local valor="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" preferidos
+    if [[ -z "$valor" && "$(uname)" == Darwin ]]; then  # abierta desde el Dock no recibe LANG
+        valor="$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[ "]*\([A-Za-z][A-Za-z_-]*\).*/\1/p' | head -n 1 || true)"
+    elif [[ "${valor%%.*}" != C && "${valor%%.*}" != POSIX ]]; then
+        preferidos="${LANGUAGE:-}"
+        while [[ "$preferidos" == :* ]]; do preferidos="${preferidos#:}"; done
+        valor="${preferidos:-$valor}"  # LANGUAGE es una lista: vale el primero
+    fi
+    case "$valor" in [eE][sS]*) echo es ;; *) echo en ;; esac
+}
+IDIOMA="${ZONDA_IDIOMA:-}"
+if [[ "$IDIOMA" != es && "$IDIOMA" != en ]]; then
+    IDIOMA="$(cat "${ZONDA_DIR:-$HOME/.config/zonda$SUFIJO}/idioma" 2>/dev/null || true)"
+fi
+if [[ "$IDIOMA" != es && "$IDIOMA" != en ]]; then IDIOMA="$(idioma_del_sistema)"; fi
+decir() {  # decir «en español» «en inglés»
+    if [[ "$IDIOMA" == es ]]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi
+}
 
 # Antes de instalar, lo que Zonda necesita del sistema (src/zonda/dependencias.py). Si falta algo y estás en una
 # terminal, te ofrece instalarlo con apt (te pregunta antes). Si no hay terminal (el actualizador de la app corre
@@ -44,34 +66,40 @@ if [[ -n "$ES_MAC" ]]; then
         fi
     done
     if [[ -z "$PYTHON" ]]; then
-        echo "Falta GTK 3 o VTE. Instálalos con Homebrew:  brew install gtk+3 vte3 pygobject3 adwaita-icon-theme librsvg" >&2
+        FALTAN="brew install gtk+3 vte3 pygobject3 adwaita-icon-theme librsvg"
+        decir "Falta GTK 3 o VTE. Instálalos con Homebrew:  $FALTAN" \
+            "GTK 3 or VTE is missing. Install them with Homebrew:  $FALTAN" >&2
         exit 1
     fi
 fi
 if [[ ! -x "$PYTHON" ]]; then
-    echo "Zonda necesita Python 3 en $PYTHON. En Ubuntu o Debian: sudo apt install python3" >&2
+    decir "Zonda necesita Python 3 en $PYTHON. En Ubuntu o Debian: sudo apt install python3" \
+        "Zonda needs Python 3 at $PYTHON. On Ubuntu or Debian: sudo apt install python3" >&2
     exit 1
 fi
-dependencias() { "$PYTHON" -I "$ORIGEN/src/zonda/dependencias.py" "$@"; }
+dependencias() { ZONDA_IDIOMA="$IDIOMA" "$PYTHON" -I "$ORIGEN/src/zonda/dependencias.py" "$@"; }
 paquetes=""
 if [[ -z "$ES_MAC" ]]; then paquetes="$(dependencias --apt)"; fi  # en Mac ya se miró al buscar el Python
 if [[ -n "$paquetes" ]]; then
     dependencias || true  # el detalle de lo que falta
     if [[ -t 0 && -t 1 ]] && command -v apt-get >/dev/null; then
-        read -r -p "¿Los instalo ahora? Se usa: sudo apt install $paquetes [S/n] " respuesta || respuesta=n
+        read -r -p "$(decir "¿Los instalo ahora? Se usa: sudo apt install $paquetes [S/n]" \
+            "Install them now? This runs: sudo apt install $paquetes [Y/n]") " respuesta || respuesta=n
         if [[ -z "$respuesta" || "$respuesta" == [sSyY]* ]]; then
             # shellcheck disable=SC2086  # separados a propósito: son nombres de paquetes de dependencias.py
-            sudo apt-get install -y $paquetes || echo "No se pudieron instalar." >&2
+            sudo apt-get install -y $paquetes || decir "No se pudieron instalar." "Could not install them." >&2
         else
-            echo "Cuando quieras: sudo apt install $paquetes"
+            decir "Cuando quieras: sudo apt install $paquetes" "Whenever you like: sudo apt install $paquetes"
         fi
     elif command -v apt-get >/dev/null; then
-        echo "Para instalarlos: sudo apt install $paquetes"
+        decir "Para instalarlos: sudo apt install $paquetes" "To install them: sudo apt install $paquetes"
     else
-        echo "Instálalos con el gestor de paquetes de tu distribución (los nombres son los de Debian y Ubuntu)."
+        decir "Instálalos con el gestor de paquetes de tu distribución (los nombres son los de Debian y Ubuntu)." \
+            "Install them with your distribution's package manager (the names are the Debian and Ubuntu ones)."
     fi
     if ! dependencias >/dev/null; then
-        echo "Zonda no se instaló: le falta lo obligatorio de arriba." >&2
+        decir "Zonda no se instaló: le falta lo obligatorio de arriba." \
+            "Zonda was not installed: the required items above are missing." >&2
         exit 1
     fi
 fi
@@ -136,9 +164,10 @@ PLIST
         rsvg-convert -w $((t * 2)) -h $((t * 2)) "$ORIGEN/src/zonda/icono/$ICONO" -o "$SET/icon_${t}x${t}@2x.png"
       done
       iconutil -c icns "$SET" -o "$APP/Contents/Resources/zonda.icns"
-    } || echo "(no se pudo armar el ícono: la app anda igual)"
+    } || decir "(no se pudo armar el ícono: la app anda igual)" "(could not build the icon: the app works all the same)"
   else
-    echo "(falta rsvg-convert, de librsvg: la app queda sin su ícono, pero anda igual)"
+    decir "(falta rsvg-convert, de librsvg: la app queda sin su ícono, pero anda igual)" \
+      "(rsvg-convert, from librsvg, is missing: the app has no icon, but works all the same)"
   fi
   # Quien manda los avisos: una app chica adentro de esta, para que salgan con el nombre y el ícono de Zonda y al tocarlos
   # la abran (src/zonda/mac/avisos.m). Se compila acá con las herramientas de Apple, que Homebrew y MacPorts ya piden. Se
@@ -169,11 +198,13 @@ PLIST
   }
   if ! xcode-select -p >/dev/null 2>&1 || ! armar_avisos; then
     rm -rf "$APP/Contents/Helpers"
-    echo "(no se pudo armar la app de los avisos: llegan igual, pero con el ícono del Editor de Scripts)"
+    decir "(no se pudo armar la app de los avisos: llegan igual, pero con el ícono del Editor de Scripts)" \
+      "(could not build the notifications app: they still arrive, but with the Script Editor icon)"
   fi
   touch "$APP"
   # Con llaves: el bash de macOS (3.2) toma la » como parte del nombre de la variable
-  echo "Listo: abre «${NOMBRE}» desde tus Aplicaciones (o con Spotlight), o ejecuta: zonda$SUFIJO"
+  decir "Listo: abre «${NOMBRE}» desde tus Aplicaciones (o con Spotlight), o ejecuta: zonda$SUFIJO" \
+    "Done: open “${NOMBRE}” from your Applications (or with Spotlight), or run: zonda$SUFIJO"
   exit 0
 fi
 
@@ -198,9 +229,11 @@ cat > "$APPS/$ID.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=$NOMBRE
-GenericName=Terminales y agentes de código
-Comment=Tus proyectos con sus terminales y su agente (Claude Code, Codex o Gemini), siempre como los dejaste
-Keywords=terminal;claude;codex;gemini;agente;git;orquesta;
+GenericName=Terminals and coding agents
+GenericName[es]=Terminales y agentes de código
+Comment=Your projects with their terminals and their agent (Claude Code, Codex, Gemini or OpenCode), always as you left them
+Comment[es]=Tus proyectos con sus terminales y su agente (Claude Code, Codex, Gemini u OpenCode), siempre como los dejaste
+Keywords=terminal;claude;codex;gemini;opencode;agente;agent;git;orquesta;
 Exec=$EXEC_ZONDA
 Icon=$ID
 Terminal=false
@@ -213,7 +246,9 @@ AUTOARRANQUE="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/zonda$SUFIJO.desktop"
 if [[ -f "$AUTOARRANQUE" ]]; then
     sed -i "s/^Name=Zonda Terminal.*/Name=$NOMBRE/" "$AUTOARRANQUE"
 fi
-echo "Listo: busca «$NOMBRE» en tus aplicaciones o ejecuta: zonda$SUFIJO"
+decir "Listo: busca «${NOMBRE}» en tus aplicaciones o ejecuta: zonda$SUFIJO" \
+    "Done: look for “${NOMBRE}” in your applications or run: zonda$SUFIJO"
 if [[ -z "$BETA" && -d "$HOME/.config/orquesta" ]]; then
-  echo "Tenías Orquesta: ciérrala y abre Zonda; ahí se pasan tus proyectos, sesiones y conversaciones."
+  decir "Tenías Orquesta: ciérrala y abre Zonda; ahí se pasan tus proyectos, sesiones y conversaciones." \
+    "You had Orquesta: close it and open Zonda; your projects, sessions and conversations are moved then."
 fi

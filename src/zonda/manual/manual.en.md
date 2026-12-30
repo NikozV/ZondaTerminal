@@ -538,7 +538,7 @@ Everything stays on your computer, in `~/.config/zonda/`, a folder only you can 
 
 Task folders go in `~/zonda-tareas/<project>/<task>`.
 
-From a terminal, the `zt` command manages the same projects as the window (its messages are in Spanish). `zt agregar` adds the project to the session you have open, or to the one you name with `--sesion Work`.
+From a terminal, the `zt` command manages the same projects as the window. `zt add` adds the project to the session you have open, or to the one you name with `--session Work`.
 
 > [!info] It used to be called Orquesta, and then Zonda Terminal
 > It is the same app, with the same data. If you used Orquesta, the first time you open Zonda your projects, sessions and conversations are moved by themselves (from `~/.config/orquesta`). If Orquesta is still open, Zonda asks you to close it first.

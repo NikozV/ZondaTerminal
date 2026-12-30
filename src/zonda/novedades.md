@@ -15,7 +15,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 ### Nuevo
 
-- **Zonda en inglés**: en ☰ → **Ajustes** → General eliges español o inglés. Al principio usa el idioma de tu sistema: si no está en español, abre en inglés. El manual y estas novedades también están en inglés.
+- **Zonda en inglés**: en ☰ → **Ajustes** → General eliges español o inglés. Al principio usa el idioma de tu sistema: si no está en español, abre en inglés. El manual, estas novedades, el instalador y el comando `zt` también están en inglés.
 - **Instalar con apt** en Ubuntu, Debian y Mint: agregas el repo de Zonda una vez y después se instala y se actualiza con el resto del sistema. Los pasos están en la web.
 
 ## 0.22.0 · 2026-12-29

@@ -18,4 +18,4 @@ Description: projects, terminals and coding agents in one window
  Zonda keeps each project with its terminals and its coding agent (Claude Code,
  Codex, Gemini CLI or OpenCode) in a single window, and brings everything back
  as you left it. It also shows git changes, runs tasks in their own worktrees
- and reads Markdown notes. The interface is in Spanish.
+ and reads Markdown notes. The interface is in English and Spanish.

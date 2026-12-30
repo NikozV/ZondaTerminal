@@ -28,6 +28,42 @@ TERM_LOG = DIR / "terminator.log"
 USER_TERM_CONF = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "terminator" / "config"
 LAYOUT = "zonda"
 PANELES_POR_DEFECTO = ["claude"]
+
+
+def _traductor():
+    """El tr() de Zonda, con el idioma que elegiste en ella. zt anda igual sin el paquete: entonces habla en español."""
+    aqui = Path(__file__).resolve().parent
+    for donde in (aqui.parent / "src", aqui.parent / "share" / "zonda", HOME / ".local" / "share" / "zonda"):
+        if (donde / "zonda" / "idioma.py").is_file():
+            break
+    else:
+        return None
+    antes = os.environ.get("ZONDA_DIR")
+    sys.path.insert(0, str(donde))
+    os.environ["ZONDA_DIR"] = str(DIR)  # ahí está el idioma elegido: desde una terminal de la Beta, el de la Beta
+    try:
+        from zonda import idioma
+    except Exception:  # un paquete a medias o un Python viejo no pueden dejarte sin zt
+        return None
+    finally:
+        sys.path.remove(str(donde))
+        if antes is None:
+            del os.environ["ZONDA_DIR"]
+        else:
+            os.environ["ZONDA_DIR"] = antes
+    return idioma
+
+
+_IDIOMA = _traductor()
+EN_INGLES = _IDIOMA is not None and _IDIOMA.ACTUAL == "en"
+
+
+def tr(texto, **valores):
+    if _IDIOMA:
+        return _IDIOMA.tr(texto, **valores)
+    return texto.format(**valores) if valores else texto
+
+
 NOMBRE_VALIDO = re.compile(r"^(?![.-])[\w.-]{1,64}\Z")  # como en Zonda: ni «..» ni «-x», y hasta 64
 
 
@@ -50,7 +86,7 @@ def buscar(proyectos, nombre):
     for p in proyectos:
         if p["nombre"] == nombre:
             return p
-    salir(f"No existe el proyecto '{nombre}'. Mira la lista con: zt lista")
+    salir(tr("No existe el proyecto '{nombre}'. Mira la lista con: zt lista", nombre=nombre))
 
 
 def salir(msg, code=1):
@@ -73,47 +109,50 @@ def describir_panel(cmd):
 def cmd_agregar(a):
     if not NOMBRE_VALIDO.match(a.nombre):
         salir(
-            "El nombre solo puede tener letras, números, '.', '-' y '_', no puede empezar con «.» ni con «-» "
-            "y tiene hasta 64 caracteres."
+            tr(
+                "El nombre solo puede tener letras, números, '.', '-' y '_', no puede empezar con «.» ni con «-» "
+                "y tiene hasta 64 caracteres."
+            )
         )
     ruta = Path(a.ruta).expanduser().resolve()
     if not ruta.is_dir():
-        salir(f"La carpeta no existe: {ruta}")
+        salir(tr("La carpeta no existe: {ruta}", ruta=ruta))
     proyectos = cargar()
     if any(p["nombre"] == a.nombre for p in proyectos):
-        salir(f"Ya existe '{a.nombre}'. Quítalo primero con: zt quitar {a.nombre}")
+        salir(tr("Ya existe '{nombre}'. Quítalo primero con: zt quitar {nombre}", nombre=a.nombre))
     paneles = a.panel if a.panel else list(PANELES_POR_DEFECTO)
     proyecto = {"nombre": a.nombre, "ruta": str(ruta), "paneles": paneles}
     sesion = re.sub(r"\s+", " ", a.sesion or "").strip()
     if a.sesion is not None and not 0 < len(sesion) <= 30:
-        salir("El nombre de la sesión tiene que tener entre 1 y 30 letras.")
+        salir(tr("El nombre de la sesión tiene que tener entre 1 y 30 letras."))
     if sesion:  # sin sesión, Zonda lo pone en la que tengas abierta
         proyecto["sesion"] = sesion
     proyectos.append(proyecto)
     guardar(proyectos)
-    en = f"  (sesión «{sesion}»)" if sesion else ""
-    print(f"Guardado '{a.nombre}' → {bonita(ruta)}  [{' | '.join(map(describir_panel, paneles))}]{en}")
+    en = "  " + tr("(sesión «{sesion}»)", sesion=sesion) if sesion else ""
+    print(tr("Guardado '{nombre}' → {ruta}", nombre=a.nombre, ruta=bonita(ruta)) + f"  [{' | '.join(map(describir_panel, paneles))}]{en}")
 
 
 def cmd_quitar(a):
     proyectos = cargar()
     buscar(proyectos, a.nombre)
     guardar([p for p in proyectos if p["nombre"] != a.nombre])
-    print(f"Quitado '{a.nombre}' de la lista (la carpeta no se tocó).")
+    print(tr("Quitado '{nombre}' de la lista (la carpeta no se tocó).", nombre=a.nombre))
 
 
 def cmd_lista(a):
     proyectos = cargar()
     if not proyectos:
-        print("No hay proyectos guardados. Agrega uno con:  zt agregar <nombre> <carpeta>")
+        print(tr("No hay proyectos guardados. Agrega uno con:  zt agregar <nombre> <carpeta>"))
         return
     ancho_n = max(len(p["nombre"]) for p in proyectos)
     ancho_r = max(len(bonita(p["ruta"])) for p in proyectos)
     varias = len({p.get("sesion") for p in proyectos}) > 1  # con una sola sesión, no hace falta decirla
+    abierta = tr("la abierta")
     for i, p in enumerate(proyectos, 1):
-        falta = "" if Path(p["ruta"]).is_dir() else "  ⚠ la carpeta no existe"
+        falta = "" if Path(p["ruta"]).is_dir() else "  ⚠ " + tr("la carpeta no existe")
         paneles = " | ".join(describir_panel(c) for c in p["paneles"])
-        sesion = f"  [{p.get('sesion') or 'la abierta'}]" if varias else ""
+        sesion = f"  [{p.get('sesion') or abierta}]" if varias else ""
         print(f"{i:>2}. {p['nombre']:<{ancho_n}}  {bonita(p['ruta']):<{ancho_r}}  {paneles}{sesion}{falta}")
 
 
@@ -127,12 +166,13 @@ def cmd_editar(a):
 def cmd_abrir(a):
     proyectos = cargar()
     if not proyectos:
-        salir("No hay proyectos guardados. Agrega uno con:  zt agregar <nombre> <carpeta>")
+        salir(tr("No hay proyectos guardados. Agrega uno con:  zt agregar <nombre> <carpeta>"))
     if a.nombres:
         proyectos = [buscar(proyectos, n) for n in a.nombres]
     for p in proyectos:
         if not Path(p["ruta"]).is_dir():
-            print(f"Aviso: la carpeta de '{p['nombre']}' no existe: {p['ruta']}", file=sys.stderr)
+            aviso = tr("Aviso: la carpeta de '{nombre}' no existe: {ruta}", nombre=p["nombre"], ruta=p["ruta"])
+            print(aviso, file=sys.stderr)
 
     DIR.mkdir(parents=True, exist_ok=True)
     TERM_CONF.write_text(config_terminator(proyectos), encoding="utf-8")
@@ -141,13 +181,13 @@ def cmd_abrir(a):
         return
 
     if not shutil.which("terminator"):
-        salir("No encuentro 'terminator'. Instálalo con: sudo apt install terminator")
+        salir(tr("No encuentro 'terminator'. Instálalo con: sudo apt install terminator"))
     with open(TERM_LOG, "w") as log:
         subprocess.Popen(
             ["terminator", "--no-dbus", "-g", str(TERM_CONF), "-l", LAYOUT],
             stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
         )
-    print("Abriendo: " + ", ".join(p["nombre"] for p in proyectos))
+    print(tr("Abriendo: {proyectos}", proyectos=", ".join(p["nombre"] for p in proyectos)))
 
 
 def cmd_lanzar(a):
@@ -157,12 +197,12 @@ def cmd_lanzar(a):
         p = buscar(cargar(), a.nombre)
         cmd = p["paneles"][a.indice]
     except (SystemExit, IndexError):
-        print(f"[zonda] No encuentro el panel {a.indice} de '{a.nombre}'.")
+        print("[zonda] " + tr("No encuentro el panel {indice} de '{nombre}'.", indice=a.indice, nombre=a.nombre))
         os.execvp(shell, [shell])
     try:
         os.chdir(p["ruta"])
     except OSError:
-        print(f"[zonda] La carpeta de '{p['nombre']}' no existe: {p['ruta']}")
+        print("[zonda] " + tr("La carpeta de '{nombre}' no existe: {ruta}", nombre=p["nombre"], ruta=p["ruta"]))
         os.execvp(shell, [shell])
     if not cmd.strip():
         os.execvp(shell, [shell])
@@ -178,7 +218,7 @@ def cmd_instalar(a):
     destino.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(Path(__file__).resolve(), destino)
     destino.chmod(0o755)
-    print(f"Instalado en {bonita(destino)}. La app con ventana propia se instala con instalar.sh.")
+    print(tr("Instalado en {destino}. La app con ventana propia se instala con instalar.sh.", destino=bonita(destino)))
 
 
 # ---------- layout de Terminator ----------
@@ -259,46 +299,55 @@ def config_terminator(proyectos):
 def main():
     ap = argparse.ArgumentParser(
         prog="zt",
-        description="zt: los proyectos de Zonda desde la terminal.",
-        epilog="Ejemplos:\n"
+        description=tr("zt: los proyectos de Zonda desde la terminal."),
+        epilog=tr("Ejemplos:\n"
                "  zt agregar api ~/code/api                 # pestaña con Claude Code\n"
                "  zt agregar web ~/code/web -p claude -p \"\"  # Claude + una terminal al lado\n"
                "  zt agregar api ~/code/api -s Trabajo      # en la sesión «Trabajo» de Zonda\n"
                "  zt abrir                                  # abre todos en pestañas\n"
-               "  zt abrir web                              # abre solo 'web'",
+               "  zt abrir web                              # abre solo 'web'"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     ap.add_argument("--version", action="version", version=f"zt {VERSION}")
-    sub = ap.add_subparsers(dest="comando", metavar="comando")
+    sub = ap.add_subparsers(dest="comando", metavar=tr("comando"))
 
-    s = sub.add_parser("agregar", aliases=["add"], help="guardar un proyecto")
-    s.add_argument("nombre")
-    s.add_argument("ruta", nargs="?", default=".", help="carpeta del proyecto (por defecto, la actual)")
+    def opcion(espanol, ingles):
+        """Los dos nombres andan siempre; la ayuda muestra primero el de tu idioma."""
+        return (ingles, espanol) if EN_INGLES else (espanol, ingles)
+
+    def comando(espanol, ingles, corto=None, **resto):
+        primero, segundo = opcion(espanol, ingles)
+        return sub.add_parser(primero, aliases=[segundo, corto] if corto else [segundo], **resto)
+
+    s = comando("agregar", "add", help=tr("guardar un proyecto"))
+    s.add_argument("nombre", metavar=tr("nombre"))
+    s.add_argument("ruta", nargs="?", default=".", metavar=tr("carpeta"), help=tr("carpeta del proyecto (por defecto, la actual)"))
     s.add_argument("-p", "--panel", action="append", metavar="CMD",
-                   help='comando de un panel; repetible. "" = terminal vacía. Por defecto: claude')
-    s.add_argument("-s", "--sesion", metavar="NOMBRE",
-                   help="en qué sesión de Zonda va (si no existe, se crea). Por defecto: la que tengas abierta")
+                   help=tr('comando de un panel; repetible. "" = terminal vacía. Por defecto: claude'))
+    s.add_argument("-s", *opcion("--sesion", "--session"), dest="sesion", metavar=tr("NOMBRE"),
+                   help=tr("en qué sesión de Zonda va (si no existe, se crea). Por defecto: la que tengas abierta"))
     s.set_defaults(fn=cmd_agregar)
 
-    s = sub.add_parser("quitar", aliases=["rm"], help="quitar un proyecto de la lista")
-    s.add_argument("nombre")
+    s = comando("quitar", "remove", corto="rm", help=tr("quitar un proyecto de la lista"))
+    s.add_argument("nombre", metavar=tr("nombre"))
     s.set_defaults(fn=cmd_quitar)
 
-    s = sub.add_parser("lista", aliases=["ls"], help="ver los proyectos guardados")
+    s = comando("lista", "list", corto="ls", help=tr("ver los proyectos guardados"))
     s.set_defaults(fn=cmd_lista)
 
-    s = sub.add_parser("abrir", aliases=["open"], help="abrir proyectos en Terminator (todos si no dices cuáles)")
-    s.add_argument("nombres", nargs="*")
-    s.add_argument("--solo-config", action="store_true", help="solo generar la config de Terminator, sin abrir")
+    s = comando("abrir", "open", help=tr("abrir proyectos en Terminator (todos si no dices cuáles)"))
+    s.add_argument("nombres", nargs="*", metavar=tr("nombre"))
+    s.add_argument(*opcion("--solo-config", "--config-only"), dest="solo_config", action="store_true",
+                   help=tr("solo generar la config de Terminator, sin abrir"))
     s.set_defaults(fn=cmd_abrir)
 
-    s = sub.add_parser("editar", aliases=["edit"], help="editar proyectos.json a mano")
+    s = comando("editar", "edit", help=tr("editar proyectos.json a mano"))
     s.set_defaults(fn=cmd_editar)
 
-    s = sub.add_parser("instalar", help="instalar 'zt' en ~/.local/bin y en el menú de aplicaciones")
+    s = comando("instalar", "install", help=tr("instalar 'zt' en ~/.local/bin"))
     s.set_defaults(fn=cmd_instalar)
 
-    s = sub.add_parser("_lanzar", help=argparse.SUPPRESS)
+    s = sub.add_parser("_lanzar")  # sin help no sale en la ayuda
     s.add_argument("nombre")
     s.add_argument("indice", type=int)
     s.set_defaults(fn=cmd_lanzar)
@@ -306,7 +355,7 @@ def main():
     a = ap.parse_args()
     if not getattr(a, "fn", None):
         cmd_lista(a)
-        print("\nAyuda: zt -h")
+        print("\n" + tr("Ayuda: zt -h"))
         return
     a.fn(a)
 
