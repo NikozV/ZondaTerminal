@@ -1,267 +1,284 @@
 # Zonda
 
-<img src="src/zonda/icono/zonda.svg" width="96" alt="El ícono de Zonda">
+**English** · [Español](README.es.md)
 
-[![Controles](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml/badge.svg?branch=develop)](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml)
+<img src="src/zonda/icono/zonda.svg" width="96" alt="The Zonda icon">
 
-Tus proyectos, cada uno con sus terminales y su agente de código (Claude Code, Codex, Gemini CLI u OpenCode), en una
-sola ventana. La sesión se guarda sola: al volver a abrir, aunque hayas apagado la PC, cada proyecto vuelve con sus
-paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta con lo que tenía en pantalla.
+[![Checks](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml/badge.svg?branch=develop)](https://github.com/NikozV/ZondaTerminal/actions/workflows/controles.yml)
 
-Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
-el viento de la cordillera.
+Your projects, each with its terminals and its AI coding agent (Claude Code, Codex, Gemini CLI or OpenCode), in a
+single window. The session saves itself: when you open it again, even after shutting down, each project comes back with
+its panes, each agent picks up its conversation and each terminal returns to its folder with what it had on screen.
 
-**Página web:** https://nikozv.github.io/ZondaTerminal/ (qué es, cómo se ve y cómo instalarla).
+It is a desktop app for Linux (GTK 3), written in Python. It used to be called Orquesta and then Zonda Terminal; the
+zonda is a wind that blows down from the Andes.
 
-## Qué hace
+**The interface and the manual are in Spanish for now.** The agents answer in whatever language you use.
 
-- **Proyectos y tareas.** Cada proyecto tiene sus paneles (terminales, agentes o comandos como `npm run dev`),
-  divididos al lado o abajo. En un repo git, cada *tarea* es un `git worktree` con su propia rama, su agente y su
-  terminal: varios agentes trabajan a la vez sin pisarse, y al terminar se fusiona y se borra, o se abre su pull request
-  en GitHub o GitLab con el título y la descripción ya escritos.
-- **Sesiones.** Grupos de proyectos con nombre («Trabajo», «Personal»): la lista muestra los de la sesión abierta,
-  lo de las otras sigue corriendo y, si algo te espera ahí, se ve al pie de la lista. Cada una con su color o su imagen.
-- **Agentes.** Claude Code, Codex CLI, Gemini CLI u OpenCode, a elección por proyecto. Zonda sabe si cada uno
-  está trabajando, terminó o te pide permiso (y te avisa), y al reabrir retoma su conversación.
-- **Varias cuentas.** Si tienes más de una de Claude, Codex o Gemini (la del trabajo, la personal), cada proyecto
-  usa la suya: aparecen debajo de su agente («Claude - Personal», «Codex - Trabajo»). Se configuran en `cuentas.json`.
-- **Cambios.** El diff del proyecto con comentarios por línea que se le mandan al agente; commit (con mensaje escrito
-  por el agente si quieres), push, pull y fetch.
-- **Git a la GitKraken.** En Cambios, a la derecha, las ramas y el historial como grafo, cada rama en su color.
-  Detalle de cada commit, cherry-pick, revert, tags, reset, ramas (crear, fusionar, comparar, renombrar, borrar),
-  guardar aparte (stash) y resolver conflictos parte por parte, o pedírselo al agente. «Explícame este commit / esta
-  rama» con el agente.
-- **Un buscador para ir a cualquier parte** (`Ctrl+Shift+P`): proyectos, archivos, notas y acciones. Y otro para buscar
-  un texto en todo el proyecto (`Ctrl+Shift+G`), sin lo que ignora git.
-- **Una bandeja de agentes** (`Ctrl+Shift+J`): quién terminó, quién pide permiso y hace cuánto, de todas las sesiones.
-- **Explorador** de archivos con los colores de git y los íconos de Material Icon Theme (vienen con Zonda),
-  y un **visor** al costado de las terminales: código con colores, Markdown con formato e imágenes.
-- **Vault** de Obsidian para leer y editar: Markdown como lo muestra Obsidian, Dataview (TABLE, LIST, TASK), enlaces,
-  renombrar y mover arreglando los enlaces, buscar.
-- **Notas adhesivas** de colores en una columna a la derecha, del proyecto o generales, con recordatorios que avisan
-  en el escritorio, con una campanita y un zumbido como el del viejo Messenger (se apagan en ☰ → **Ajustes**).
-- **Comandos personalizados**, como los de Terminator (y se traen los que tengas ahí): clic derecho en una
-  terminal y se escriben solos, agrupados en submenús.
-- **Pedidos guardados** para los agentes («revisa mis cambios», «escribe pruebas»): se eligen y les llegan escritos.
-- **El uso de tu plan de Claude**, arriba, como `/usage`: la sesión de 5 horas y la semana, con cuándo se reinicia
-  y de cada cuenta. Con una clave de API, en cambio, lo de hoy a precio de la API.
-- **El contexto de cada agente**, en un anillo junto a la lupa del panel, como en Claude desktop.
-- **Se actualiza**: avisa cuando hay una versión nueva en GitHub y la instala con un clic. Al volver a abrirse, te
-  cuenta qué cambió ([novedades](src/zonda/novedades.md)).
-- **Temas** Rústico y Brisa, y cuatro retro: Solaris (CDE), Fósforo, Ámbar y Turbo (DOS). Todos en claro y oscuro.
+**Website:** https://nikozv.github.io/ZondaTerminal/en/ (what it is, what it looks like and how to install it).
 
-El [manual de uso](src/zonda/manual/manual.md), con capturas, se abre en PDF desde la app: ☰ → **Manual de uso**
-(o <kbd>F1</kbd>). **Acerca de Zonda**, en el mismo menú, muestra la versión.
+![Zonda with a project open: its terminals, its agent and its files](src/zonda/manual/img/ventana.png)
 
-## Requisitos
+## What it does
 
-- Linux con Python 3.11 o más nuevo y git.
-- **Mac: en prueba**, con GTK y VTE de Homebrew (ver [MAC.md](MAC.md)).
-- GTK 3, VTE 2.91 y, para ver las notas con formato, WebKitGTK 4.1 (sin WebKitGTK las notas se abren para editar).
-  Para ver el código con colores en el visor, Pygments (sin él, se ve sin colores).
-  En Ubuntu o Debian:
+- **Projects and tasks.** Each project has its panes (terminals, agents or commands like `npm run dev`), split side by
+  side or stacked. In a git repo, each *task* is a `git worktree` with its own branch, agent and terminal: several agents
+  work at once without stepping on each other. When a task is done, you merge it and delete it, or open its pull request
+  on GitHub or GitLab with the title and description already written.
+- **Sessions.** Named groups of projects ("Work", "Personal"): the list shows the ones in the open session, the others
+  keep running and, if something is waiting for you there, you see it at the bottom of the list. Each has its own color or
+  image.
+- **Agents.** Claude Code, Codex CLI, Gemini CLI or OpenCode, chosen per project. Zonda knows whether each one is
+  working, has finished or is asking for permission (and notifies you), and resumes its conversation when you reopen.
+- **Multiple accounts.** If you have more than one for Claude, Codex or Gemini (work, personal), each project uses its
+  own: they appear under their agent ("Claude - Personal", "Codex - Work"). They are set up in `cuentas.json`.
+- **Changes.** The project's diff, with line comments that are sent to the agent; commit (with a message written by the
+  agent if you like), push, pull and fetch.
+- **Git with a graph.** In Changes, on the right, branches and history as a graph, each branch in its own color. Commit
+  details, cherry-pick, revert, tags, reset, branches (create, merge, compare, rename, delete), stash, and conflicts
+  resolved piece by piece or handed to the agent. "Explain this commit / this branch" with the agent.
+- **One search box to go anywhere** (`Ctrl+Shift+P`): projects, files, notes and actions. And another to find text across
+  the whole project (`Ctrl+Shift+G`), skipping what git ignores.
+- **An agent inbox** (`Ctrl+Shift+J`): who finished, who is asking for permission and since when, across all sessions.
+- **File explorer** with git colors and Material Icon Theme icons (bundled with Zonda), and a **viewer** next to the
+  terminals: highlighted code, formatted Markdown and images.
+- **Obsidian vault**, to read and edit: Markdown the way Obsidian shows it, Dataview (TABLE, LIST, TASK), links, renaming
+  and moving notes with their links fixed, and search.
+- **Sticky notes** in colors, in a column on the right, per project or general, with reminders that notify you on the
+  desktop with a bell and a shake like the old Messenger (you can turn them off in ☰ → **Ajustes**, the settings).
+- **Custom commands**, like Terminator's (and yours are imported from there): right-click a terminal and they type
+  themselves, grouped in submenus.
+- **Saved prompts** for the agents ("review my changes", "write tests"): pick one and it reaches them already written.
+- **Your Claude plan usage**, at the top, like `/usage`: the 5-hour session and the week, with when each resets, for each
+  account. With an API key, today's usage at API prices instead.
+- **Each agent's context**, as a ring next to the pane's magnifying glass, like in Claude desktop.
+- **It updates itself**: it tells you when there is a new version on GitHub and installs it in one click. When it reopens,
+  it tells you what changed ([release notes](src/zonda/novedades.md), in Spanish).
+- **Themes**: Rústico and Brisa, plus four retro ones: Solaris (CDE), Fósforo, Ámbar and Turbo (DOS). All in light and
+  dark.
+
+The [user manual](src/zonda/manual/manual.md) (in Spanish, with screenshots) opens as a PDF from the app: ☰ → **Manual de
+uso** (or <kbd>F1</kbd>). **Acerca de Zonda**, in the same menu, shows the version.
+
+## Requirements
+
+- Linux with Python 3.11 or newer and git.
+- **Mac: in testing**, with GTK and VTE from Homebrew (see [MAC.md](MAC.md), in Spanish).
+- GTK 3, VTE 2.91 and, to see notes with formatting, WebKitGTK 4.1 (without WebKitGTK, notes open for editing). For
+  highlighted code in the viewer, Pygments (without it, code has no colors). On Ubuntu or Debian:
 
   ```bash
   sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-webkit2-4.1 python3-pygments python3-configobj
   ```
 
-  No hace falta que lo recuerdes: `instalar.sh` revisa qué falta y te ofrece instalarlo (ver abajo).
+  You don't need to remember this: both ways of installing take care of it (see below).
 
-- Cualquier escritorio: GNOME (Ubuntu), KDE Plasma (Kubuntu), XFCE (Xubuntu)… Zonda es una app GTK, pero no
-  necesita un escritorio GTK: en KDE se ve con su tema GTK (Breeze). Los temas de Zonda se ven igual en todos.
-  Está probada en Ubuntu con GNOME.
-- Opcional: [Claude Code](https://claude.com/claude-code), [Codex CLI](https://developers.openai.com/codex/cli),
-  [Gemini CLI](https://geminicli.com) u [OpenCode](https://opencode.ai). Si eliges uno que no está instalado, Zonda te
-  dice cómo instalarlo.
+- Any desktop: GNOME (Ubuntu), KDE Plasma (Kubuntu), XFCE (Xubuntu)… Zonda is a GTK app but doesn't need a GTK desktop:
+  on KDE it uses its GTK theme (Breeze). Zonda's own themes look the same everywhere. It is tested on Ubuntu with GNOME.
+- Optional: [Claude Code](https://claude.com/claude-code), [Codex CLI](https://developers.openai.com/codex/cli),
+  [Gemini CLI](https://geminicli.com) or [OpenCode](https://opencode.ai). If you pick one that isn't installed, Zonda tells
+  you how to install it.
 
-## Instalar
+## Install
 
-```bash
-./instalar.sh
-```
-
-Copia el paquete a `~/.local/share/zonda` y los comandos `zonda` (la app) y `zt` (manejar proyectos desde la
-terminal) a `~/.local/bin`, más el ícono y el acceso en el menú de aplicaciones. Para actualizar, vuelve a correrlo y
-reinicia la app (o deja que Zonda se actualice sola: ☰ → **Buscar actualizaciones**).
-
-Antes de instalar revisa lo que Zonda necesita del sistema. Si falta algo, te dice qué es y para qué sirve, y te
-ofrece instalarlo con `sudo apt install` (te pregunta antes; es lo único que usa `sudo`). Sin lo obligatorio (GTK,
-VTE, PyGObject, git) no instala, porque Zonda no arrancaría; lo recomendado (WebKitGTK, Pygments, configobj) solo
-te lo avisa.
-
-Los paquetes para apt, AUR y Fedora se arman con lo que hay en [`empaquetado/`](empaquetado/LEEME.md). En una Zonda
-instalada así, las actualizaciones quedan a cargo del gestor de paquetes: Zonda avisa y dice con qué comando.
-
-### La Beta: probar lo nuevo antes de que salga
+### Ubuntu 24.04, Debian 12, Mint 22 or newer
 
 ```bash
-./instalar.sh --beta     # desde develop
+wget -qO- https://nikozv.github.io/ZondaTerminal/apt/agregar-repo.sh | sudo sh
+sudo apt install zonda
 ```
 
-Instala **Zonda Beta** al lado de la estable, sin tocarla: lo último de `develop`, con el ícono con la
-etiqueta BETA, el comando `zonda-beta` y todo lo suyo aparte (`~/.local/share/zonda-beta`, `~/.config/zonda-beta`,
-`~/zonda-tareas-beta`). Las dos pueden estar abiertas a la vez. La primera vez te ofrece traer tus proyectos de la
-estable (sin sus tareas; su agente empieza una conversación nueva para no mezclarse con la de la estable). Después
-se actualiza sola: cuando hay commits nuevos en `develop`, te avisa como la estable con una versión nueva.
+It adds Zonda's signed repository and installs everything it needs. From then on, apt updates it along with the rest of
+your system. The [website](https://nikozv.github.io/ZondaTerminal/en/#instalar) has the same steps by hand.
 
-Si usabas Orquesta (el nombre anterior), ciérrala y abre Zonda: la primera vez se pasan solos tus proyectos,
-sesiones y conversaciones de `~/.config/orquesta` a `~/.config/zonda`, y se borra la instalación vieja. Si Orquesta
-sigue abierta, Zonda te pide que la cierres primero y no toca nada.
+### Any other Linux
 
-## Dónde guarda las cosas
+```bash
+git clone https://github.com/NikozV/ZondaTerminal.git zonda
+cd zonda && ./instalar.sh
+```
 
-En `~/.config/zonda/` (o `$ZONDA_DIR`):
+It copies the package to `~/.local/share/zonda` and the commands `zonda` (the app) and `zt` (manage projects from the
+terminal) to `~/.local/bin`, plus the icon and the entry in the applications menu. To update, run it again and restart the
+app (or let Zonda update itself: ☰ → **Buscar actualizaciones**).
 
-| Archivo | Qué es |
+Before installing, it checks what Zonda needs from the system. If something is missing, it tells you what it is and what
+it is for, and on systems with apt it offers to install it with `sudo apt install` (it asks first; that is the only thing
+it uses `sudo` for). Without the required parts (GTK, VTE, PyGObject, git) it doesn't install, because Zonda wouldn't
+start; for the recommended ones (WebKitGTK, Pygments, configobj) it only tells you.
+
+The packages for apt, AUR and Fedora are built from [`empaquetado/`](empaquetado/LEEME.md). When Zonda is installed that
+way, the package manager handles updates: Zonda tells you there is one and which command to run.
+
+### The Beta: try what's new before it's released
+
+```bash
+./instalar.sh --beta     # from develop
+```
+
+It installs **Zonda Beta** next to the stable one, without touching it: the latest from `develop`, with a BETA label on
+its icon, the command `zonda-beta` and everything of its own (`~/.local/share/zonda-beta`, `~/.config/zonda-beta`,
+`~/zonda-tareas-beta`). Both can be open at the same time. The first time, it offers to bring your projects over from the
+stable one (without their tasks; their agent starts a new conversation so it doesn't mix with the stable one's). After
+that it updates itself: when there are new commits in `develop`, it tells you, as the stable one does with a new version.
+
+If you used Orquesta (the former name), close it and open Zonda: the first time, your projects, sessions and
+conversations move by themselves from `~/.config/orquesta` to `~/.config/zonda`, and the old installation is removed. If
+Orquesta is still open, Zonda asks you to close it first and doesn't touch anything.
+
+## Where it keeps things
+
+In `~/.config/zonda/` (or `$ZONDA_DIR`):
+
+| File | What it is |
 |---|---|
-| `proyectos.json` | Tus proyectos y tareas (compartido con `zt`). |
-| `comandos.json` | Tus comandos personalizados. |
-| `pedidos.json` | Tus pedidos guardados para los agentes. |
-| `adhesivas.json` | Tus notas adhesivas y sus recordatorios. |
-| `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
-| `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
-| `sesiones/` | Las imágenes que elegiste para tus sesiones. |
-| `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
-| `scroll/` | Lo que había en pantalla en cada terminal (se puede apagar en ☰ → **Ajustes** → Terminales). |
-| `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |
-| `zonda.log` | Errores que no cortan la app pero conviene poder ver. |
+| `proyectos.json` | Your projects and tasks (shared with `zt`). |
+| `comandos.json` | Your custom commands. |
+| `pedidos.json` | Your saved prompts for the agents. |
+| `adhesivas.json` | Your sticky notes and their reminders. |
+| `cuentas.json` | Your Claude Code, Codex or Gemini accounts, if you have more than one (optional). |
+| `sesion.json` | What you had open: panes, folders, conversations, theme, your sessions. |
+| `sesiones/` | The images you chose for your sessions. |
+| `novedades.json` | Which version you last opened and which release notes you have seen. |
+| `scroll/` | What was on screen in each terminal (can be turned off in ☰ → **Ajustes** → Terminales). |
+| `eventos/` | What each agent reports (working, waiting for you, asking for permission). |
+| `zonda.log` | Errors that don't stop the app but are worth being able to see. |
 
-Las carpetas de las tareas van en `~/zonda-tareas/<proyecto>/<tarea>` (o `$ZONDA_TAREAS`). La Beta usa
-`~/.config/zonda-beta/` y `~/zonda-tareas-beta/`.
+Task folders go in `~/zonda-tareas/<project>/<task>` (or `$ZONDA_TAREAS`). The Beta uses `~/.config/zonda-beta/` and
+`~/zonda-tareas-beta/`.
 
-## Cómo está armado
+## How it is built
+
+The code, its comments and the commits are in Spanish.
 
 ```
-bin/zonda             lanzador: busca el paquete (en el repo o instalado) y arranca
-bin/zt                el comando para manejar proyectos desde la terminal
+bin/zonda             launcher: finds the package (in the repo or installed) and starts it
+bin/zt                the command to manage projects from the terminal
 src/zonda/
-  cli.py              punto de entrada; con --hook responde a los agentes sin cargar GTK
-  mudanza.py          la mudanza desde Orquesta, el nombre anterior
-  config.py           rutas y JSON
-  sistema.py          el entorno de tus terminales, procesos de cada panel, avisos del escritorio
-  avisos_mac.py       los avisos en Mac: los manda una app aparte (mac/avisos.m), que compila instalar.sh
-  dependencias.py     lo que Zonda necesita del sistema y en qué paquete viene (lo revisa instalar.sh)
-  sesiones.py         las sesiones: grupos de proyectos, lo guardado y lo que te espera en las otras
-  agentes.py          Claude Code, Codex, Gemini CLI y OpenCode: cómo se abren, retoman y avisan
-  opencode.py         OpenCode: cómo se carga el plugin que le avisa a Zonda (plugin_opencode/) y sus pedidos
-  cuentas.py          las cuentas de cada agente (cuentas.json): qué carpeta usa cada proyecto
-  uso.py              cuánto llevas de tu plan de Claude (como /usage), con el login de cada cuenta
-  avisos_plan.py      cuándo avisar que te queda poco del plan (al 80 % y al 95 %)
-  adhesivas.py        las notas adhesivas y sus recordatorios (adhesivas.json)
-  novedades.py        qué contarte al abrir después de actualizar (sale de novedades.md)
-  fiestas.py          el ícono con gorrito, del 8 de diciembre al 6 de enero
-  hooks.py            lo que ejecutan los agentes en cada evento
-  git.py              comandos de git y lectura de su estado (se puede usar desde hilos)
-  grafo.py            los carriles del historial: dónde va cada commit y qué líneas lo cruzan
-  conflictos.py       partir y unir las marcas de conflicto
-  colores.py          paletas y modo claro
-  divisiones.py       el árbol de paneles (al lado / abajo)
-  revision.py         comentarios de revisión → mensaje para el agente
-  registro.py         el log
-  notas/              el vault, Markdown y Dataview (sin interfaz)
-  ui/                 la interfaz GTK: tema, íconos, panel, proyecto, revisor (Cambios),
-                      explorador, panel_git (ramas e historial en Cambios), notas (Vault),
-                      detalle de commit, acciones de git, orden (el mouse en la lista de proyectos),
-                      adhesivas (la columna de notas), zumbido (la ventana que tiembla y el ícono del dock)
-  app.py              la ventana principal, la sesión y los atajos
-  icono/              el ícono (SVG)
-  sonidos/            la campanita de los recordatorios (la arma herramientas/sonido.py)
-  manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf
-herramientas/manual/  genera las capturas (con datos de demo) y el PDF del manual
+  cli.py              entry point; with --hook it answers the agents without loading GTK
+  mudanza.py          the move from Orquesta, the former name
+  config.py           paths and JSON
+  sistema.py          your terminals' environment, each pane's processes, desktop notifications
+  avisos_mac.py       notifications on Mac: sent by a separate app (mac/avisos.m), compiled by instalar.sh
+  dependencias.py     what Zonda needs from the system and which package has it (checked by instalar.sh)
+  sesiones.py         sessions: groups of projects, what is saved and what awaits you in the others
+  agentes.py          Claude Code, Codex, Gemini CLI and OpenCode: how they open, resume and notify
+  opencode.py         OpenCode: how the plugin that notifies Zonda is loaded (plugin_opencode/), and its requests
+  cuentas.py          each agent's accounts (cuentas.json): which folder each project uses
+  uso.py              how much of your Claude plan you have used (like /usage), with each account's login
+  avisos_plan.py      when to warn that little of the plan is left (at 80% and at 95%)
+  adhesivas.py        sticky notes and their reminders (adhesivas.json)
+  novedades.py        what to tell you on opening after an update (from novedades.md)
+  fiestas.py          the icon with a Christmas hat, from December 8 to January 6
+  hooks.py            what the agents run on each event
+  git.py              git commands and reading its state (usable from threads)
+  grafo.py            the history's lanes: where each commit goes and which lines cross it
+  conflictos.py       splitting and joining conflict markers
+  colores.py          palettes and light mode
+  divisiones.py       the tree of panes (side by side / stacked)
+  revision.py         review comments → message for the agent
+  registro.py         the log
+  notas/              the vault, Markdown and Dataview (no interface)
+  ui/                 the GTK interface: theme, icons, pane, project, reviewer (Changes),
+                      explorer, panel_git (branches and history in Changes), notes (Vault),
+                      commit details, git actions, orden (the mouse in the project list),
+                      adhesivas (the notes column), zumbido (the shaking window and the dock icon)
+  app.py              the main window, the session and the shortcuts
+  icono/              the icon (SVG)
+  sonidos/            the reminders' bell (made by herramientas/sonido.py)
+  manual/             the user manual: manual.md (the one to edit), its screenshots and manual.pdf
+herramientas/manual/  generates the manual's screenshots (with demo data) and PDF
 tests/
-  unit/               la lógica, sin pantalla (medio segundo)
-  integracion/        escenarios que abren la app de verdad y la manejan
-  datos/              un vault de ejemplo
+  unit/               the logic, without a screen
+  integracion/        scenarios that open the real app and drive it
+  datos/              a sample vault
 ```
 
-La lógica (git, agentes, notas) no depende de la interfaz, así se prueba sola. La interfaz importa GTK desde un
-único lugar (`ui/gtk.py`), que es donde se eligen las versiones.
+The logic (git, agents, notes) doesn't depend on the interface, so it is tested on its own. The interface imports GTK
+from a single place (`ui/gtk.py`), which is where the versions are chosen.
 
-## Desarrollo
+## Development
 
 ```bash
-python3 -m venv --system-site-packages .venv      # --system-site-packages: usa el GTK del sistema
+python3 -m venv --system-site-packages .venv      # --system-site-packages: uses the system's GTK
 .venv/bin/pip install ruff pytest
-git config core.hooksPath .githooks               # el control antes de cada push (una vez por clon)
-bin/zonda                                          # corre la app desde el repo
+git config core.hooksPath .githooks               # the check before each push (once per clone)
+bin/zonda                                         # runs the app from the repo
 ```
 
-Pruebas:
+Tests:
 
 ```bash
-.venv/bin/pytest                    # todas
-.venv/bin/pytest -m "not gui"       # solo las rápidas, sin abrir la app
+.venv/bin/pytest                    # all of them
+.venv/bin/pytest -m "not gui"       # only the fast ones, without opening the app
 ```
 
-Las pruebas nunca tocan tu configuración ni tus proyectos: usan una carpeta de datos temporal, repos y un vault de
-ejemplo, y agentes y avisos falsos (`tests/integracion/falsos/`). Cada escenario deja su informe en `tests/salida/`.
-Los escenarios de interfaz abren la app de verdad, pero en una pantalla invisible (`broadwayd`, del paquete
-`libgtk-3-bin`): puedes seguir trabajando mientras corren. Para verlos en tu pantalla:
-`ZONDA_PRUEBAS_VISIBLES=1 .venv/bin/pytest`.
+The tests never touch your settings or your projects: they use a temporary data folder, sample repos and a sample vault,
+and fake agents and notifications (`tests/integracion/falsos/`). Each scenario leaves its report in `tests/salida/`. The
+interface scenarios open the real app, but on an invisible screen (`broadwayd`, from the `libgtk-3-bin` package), so you
+can keep working while they run. To see them on your screen: `ZONDA_PRUEBAS_VISIBLES=1 .venv/bin/pytest`.
 
-El manual se escribe en `src/zonda/manual/manual.md`; la app abre `manual.pdf`, que sale de ese Markdown. Después
-de cambiar el texto, rehaz el PDF y commitea los dos (una prueba avisa si quedaron distintos):
+The manual is written in `src/zonda/manual/manual.md`; the app opens `manual.pdf`, which is made from that Markdown. After
+changing the text, rebuild the PDF and commit both (a test tells you if they don't match):
 
 ```bash
 .venv/bin/python herramientas/manual/pdf.py
 ```
 
-Lo dibuja con el mismo motor que las notas del Vault (WebKitGTK) en una pantalla invisible y lo imprime en A4. Si
-están Ghostscript (`gs`) y `pdftotext` (poppler-utils), además lo deja liviano, con números de página, el índice con
-enlaces y marcadores.
+It is drawn with the same engine as the Vault notes (WebKitGTK) on an invisible screen and printed as A4. With
+Ghostscript (`gs`) and `pdftotext` (poppler-utils) installed, it also comes out lighter, with page numbers, a linked table
+of contents and bookmarks.
 
-Cuando cambie la interfaz, rehaz también las capturas (al terminar rehace el PDF solo):
+When the interface changes, redo the screenshots too (it rebuilds the PDF at the end):
 
 ```bash
 .venv/bin/python herramientas/manual/capturas.py
 ```
 
-Arma en una carpeta temporal una usuaria de demo con sus proyectos, repos, tareas y notas, abre Zonda en una
-pantalla invisible, la maneja y guarda las capturas en `src/zonda/manual/img/`. No usa ni muestra nada tuyo, y no
-molesta a la Zonda que tengas abierta.
+It sets up a demo user in a temporary folder with projects, repos, tasks and notes, opens Zonda on an invisible screen,
+drives it and saves the screenshots in `src/zonda/manual/img/`. It doesn't use or show anything of yours, and doesn't
+disturb a Zonda you have open.
 
-Estilo:
+Style:
 
 ```bash
 .venv/bin/ruff check src tests herramientas
 .venv/bin/ruff format src tests herramientas
 ```
 
-Antes de cada push corre [`.githooks/pre-push`](.githooks/pre-push) (si no sale bien, el push no sale):
+Before each push, [`.githooks/pre-push`](.githooks/pre-push) runs (if it fails, the push doesn't go out):
 
-1. Que ningún commit diga que lo coescribió una IA ([`herramientas/autoria.py`](herramientas/autoria.py)).
-2. [gitleaks](https://github.com/gitleaks/gitleaks) revisa que los commits que subes no tengan claves, tokens ni
-   contraseñas.
-3. ruff revisa el estilo y los errores típicos, incluidas sus reglas de seguridad (`S`, las de bandit).
-4. Las pruebas unitarias. Con `ZONDA_PREPUSH_COMPLETO=1 git push`, todas.
+1. No commit may say it was co-written by an AI ([`herramientas/autoria.py`](herramientas/autoria.py)).
+2. [gitleaks](https://github.com/gitleaks/gitleaks) checks that the commits you push contain no keys, tokens or passwords.
+3. ruff checks style and common mistakes, including its security rules (`S`, from bandit).
+4. The unit tests. With `ZONDA_PREPUSH_COMPLETO=1 git push`, all of them.
 
-En GitHub, [los mismos controles](.github/workflows/controles.yml) corren en cada push a `main` o `develop`. Las
-pruebas de la app de verdad (`tests/integracion`) corren en tu máquina: `ZONDA_PREPUSH_COMPLETO=1 git push`.
+On GitHub, [the same checks](.github/workflows/controles.yml) run on each push to `main` or `develop`. The tests that open
+the real app (`tests/integracion`) run on your machine: `ZONDA_PREPUSH_COMPLETO=1 git push`.
 
-Commits con [Conventional Commits](https://www.conventionalcommits.org/es/) en español (`feat:`, `fix:`,
-`refactor:`…), y **sin líneas de coautoría de IA** (`Co-Authored-By: Claude …`, `🤖 Generated with …`): los
-commits son de personas. Si usas un agente, configúralo para que no las agregue; en los pull requests, un control
-de GitHub las frena.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/), in Spanish (`feat:`, `fix:`,
+`refactor:`…), **without AI co-author lines** (`Co-Authored-By: Claude …`, `🤖 Generated with …`): commits belong to
+people. If you use an agent, set it up not to add them; on pull requests, a GitHub check stops them.
 
-Ramas:
+Branches:
 
-- **`develop`** es donde se trabaja. Cada cambio va en su rama `feature/…` (o `fix/…`), que sale de `develop` y
-  vuelve a ella con `git merge --no-ff`.
-- **`main`** es siempre la última versión publicada. Cuando `develop` está bien, se fusiona en `main` y se marca
-  con un tag de versión (`vX.Y.Z`, que es el `__version__` de `src/zonda/__init__.py`).
-- Lo que llega a `develop` lo recibe primero la **Beta** (`instalar.sh --beta`). Se publica en `main` cuando ya se
-  probó ahí.
+- **`develop`** is where work happens. Each change goes in its own `feature/…` (or `fix/…`) branch, which starts from
+  `develop` and returns to it with `git merge --no-ff`.
+- **`main`** is always the latest released version. When `develop` is good, it is merged into `main` and marked with a
+  version tag (`vX.Y.Z`, matching `__version__` in `src/zonda/__init__.py`).
+- What reaches `develop` goes to the **Beta** first (`instalar.sh --beta`). It is released to `main` once it has been
+  tried there.
 
-El ícono de la Beta se arma desde el de siempre con `herramientas/icono_beta.py`, y los de las fiestas (con gorrito),
-desde esos dos con `herramientas/icono_navidad.py`.
+The Beta icon is made from the regular one with `herramientas/icono_beta.py`, and the holiday ones (with a hat) from those
+two with `herramientas/icono_navidad.py`.
 
-## Apoyar el proyecto
+## Support the project
 
-Zonda es gratis y de código abierto. Si te sirve, puedes [invitarme un cafecito](https://cafecito.app/elaltillo) ☕.
+Zonda is free and open source. If it is useful to you, you can [buy me a coffee](https://cafecito.app/elaltillo) ☕.
 
-## Licencia
+## License
 
 [MIT](LICENSE) © 2026 Vassallo Nicolás.
 
-Los íconos de archivos son los de [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme)
-(MIT © Material Extensions), incluidos sin cambios en `src/zonda/icono/material/` con su licencia.
+The file icons are from [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme)
+(MIT © Material Extensions), included unchanged in `src/zonda/icono/material/` with their license.
