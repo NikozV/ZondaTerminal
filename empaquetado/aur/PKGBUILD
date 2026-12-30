@@ -1,6 +1,6 @@
 # Maintainer: NikozV <42422704+NikozV@users.noreply.github.com>
 pkgname=zonda
-pkgver=0.22.0
+pkgver=0.23.0
 pkgrel=1
 pkgdesc="Projects, terminals and coding agents (Claude Code, Codex, Gemini or OpenCode) in one window"
 arch=('any')

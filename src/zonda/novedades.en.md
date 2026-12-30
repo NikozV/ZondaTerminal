@@ -6,7 +6,7 @@ grupos y las mismas líneas que allá, en el mismo orden: así Zonda sabe cuál 
 si falta una.
 -->
 
-## Unreleased
+## 0.23.0 · 2026-12-30
 
 ### New
 
