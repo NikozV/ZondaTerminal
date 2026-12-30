@@ -1,6 +1,6 @@
 Name:           zonda
-Version:        0.23.0
-Release:        2%{?dist}
+Version:        0.23.1
+Release:        1%{?dist}
 Summary:        Projects, terminals and coding agents in one window
 License:        MIT
 URL:            https://nikozv.github.io/ZondaTerminal/
@@ -48,6 +48,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/ar.zonda.Terminal.des
 %{_datadir}/icons/hicolor/scalable/apps/ar.zonda.Terminal.svg
 
 %changelog
+* Wed Dec 30 2026 NikozV <NikozV@users.noreply.github.com> - 0.23.1-1
+- Security: Vault notes that are links to files outside the vault are not opened
+
 * Wed Dec 30 2026 NikozV <NikozV@users.noreply.github.com> - 0.23.0-2
 - Require gobject-introspection: without it, Zonda did not open on Fedora 44
 
