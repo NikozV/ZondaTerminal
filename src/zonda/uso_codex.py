@@ -21,6 +21,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from zonda.config import HOME
+from zonda.idioma import tr
 from zonda.uso import al_minuto, fecha
 
 log = logging.getLogger(__name__)
@@ -33,11 +34,11 @@ _LEIDOS = {}  # carpeta → {conversación: ((fecha, tamaño), su última foto o
 # (minutos que dura, clave, título): Codex nombra cada ventana por su duración, con un margen del 5 %, y lo mismo acá.
 # Las claves de 5 horas y de la semana son las de uso.py, así la barra de arriba las trata igual que las de Claude.
 DURACIONES = [
-    (300, "five_hour", "Sesión actual"),
-    (1440, "daily", "Hoy"),
-    (10080, "seven_day", "Esta semana"),
-    (43200, "monthly", "Este mes"),
-    (525600, "annual", "Este año"),
+    (300, "five_hour", tr("Sesión actual")),
+    (1440, "daily", tr("Hoy")),
+    (10080, "seven_day", tr("Esta semana")),
+    (43200, "monthly", tr("Este mes")),
+    (525600, "annual", tr("Este año")),
 ]
 PLANES = {
     "free": "Free",
@@ -181,7 +182,7 @@ def ventana(v, cuando, ahora):
     """Una ventana de Codex como las de uso.py: {"clave", "titulo", "usado", "reinicio", "pasado", "duracion"}."""
     minutos = v.get("window_minutes")
     minutos = minutos if isinstance(minutos, int) and not isinstance(minutos, bool) and minutos > 0 else None
-    clave, titulo = "otra", "Uso"
+    clave, titulo = "otra", tr("Uso")
     if minutos:
         for duracion, c, t in DURACIONES:
             if abs(minutos - duracion) <= duracion * 0.05:

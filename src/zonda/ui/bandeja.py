@@ -5,6 +5,7 @@ import time
 
 from zonda import bandeja, cuentas
 from zonda.agentes import AGENTES
+from zonda.idioma import tr
 from zonda.plataforma import teclas
 from zonda.textos import plural
 from zonda.ui.gtk import Gtk, Pango
@@ -57,7 +58,7 @@ class BandejaAgentes:
         self.cuantos.set_visible(n > 0)
         if self.cuantos.get_text() != str(n):
             self.cuantos.set_text(str(n))
-            ayuda = plural(n, "agente te espera", "agentes te esperan") if n else "Tus agentes: qué hace cada uno"
+            ayuda = plural(n, "agente te espera", "agentes te esperan") if n else tr("Tus agentes: qué hace cada uno")
             self.boton.set_tooltip_text(teclas(f"{ayuda} (Ctrl+Shift+J)"))
         ctx = self.cuantos.get_style_context()
         permiso = any(a.grupo == "permiso" for a in agentes)

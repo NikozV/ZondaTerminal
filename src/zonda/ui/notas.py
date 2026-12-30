@@ -15,6 +15,7 @@ from zonda.agentes import nombre_agente
 from zonda.archivos import NoEsUtf8, es_utf8, escribir_texto, leer_texto
 from zonda.colores import MODO, TEMA, TEMAS, color_notas, tono, tono_css
 from zonda.config import OPCIONES, leer_json
+from zonda.idioma import segun, tr
 from zonda.notas.boveda import Boveda, Indice
 from zonda.notas.markdown import CSS_NOTA, JS_NOTA, Markdown, politica_nota
 from zonda.notas.obsidian import CACHE, bibliotecas_obsidian, vaults_obsidian
@@ -105,21 +106,21 @@ class Notas:
         self.btn_arbol = Gtk.ToggleButton(
             image=Gtk.Image.new_from_icon_name("view-list-symbolic", Gtk.IconSize.BUTTON),
             active=True,
-            tooltip_text="Mostrar u ocultar la lista de notas",
+            tooltip_text=tr("Mostrar u ocultar la lista de notas"),
         )
         self.btn_arbol.connect("toggled", lambda b: self._poner_arbol(b.get_active()))
-        self.btn_atras = self._icono("go-previous-symbolic", teclas("Atrás (Alt+←)"), lambda *_: self.navegar(-1))
-        self.btn_adelante = self._icono("go-next-symbolic", teclas("Adelante (Alt+→)"), lambda *_: self.navegar(1))
+        self.btn_atras = self._icono("go-previous-symbolic", teclas(tr("Atrás (Alt+←)")), lambda *_: self.navegar(-1))
+        self.btn_adelante = self._icono("go-next-symbolic", teclas(tr("Adelante (Alt+→)")), lambda *_: self.navegar(1))
         self.lbl_ruta = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.START, margin_start=6)
         self.lbl_estado = Gtk.Label(margin_end=4)
         self.lbl_estado.get_style_context().add_class("info-git")
         modos = Gtk.Box()
         modos.get_style_context().add_class("linked")
-        self.btn_leer = Gtk.RadioButton.new_with_label_from_widget(None, "Leer")
-        self.btn_editar = Gtk.RadioButton.new_with_label_from_widget(self.btn_leer, "Editar")
+        self.btn_leer = Gtk.RadioButton.new_with_label_from_widget(None, tr("Leer"))
+        self.btn_editar = Gtk.RadioButton.new_with_label_from_widget(self.btn_leer, tr("Editar"))
         for b, ayuda in (
-            (self.btn_leer, teclas("Ver la nota con formato (Ctrl+E)")),
-            (self.btn_editar, teclas("Editar el texto (Ctrl+E). Se guarda solo.")),
+            (self.btn_leer, teclas(tr("Ver la nota con formato (Ctrl+E)"))),
+            (self.btn_editar, teclas(tr("Editar el texto (Ctrl+E). Se guarda solo."))),
         ):
             b.set_mode(False)
             b.set_tooltip_text(ayuda)
@@ -128,32 +129,32 @@ class Notas:
         tematizar(self.btn_leer, "view-reveal-symbolic")
         tematizar(self.btn_editar, "document-edit-symbolic")
         self.btn_claude = Gtk.Button(
-            label="✨ Al agente",
-            tooltip_text="Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex, Gemini u OpenCode)",
+            label=tr("✨ Al agente"),
+            tooltip_text=tr("Pasarle esta nota (o lo que marcaste) a un agente abierto (Claude, Codex, Gemini u OpenCode)"),
         )
         self.btn_claude.connect("clicked", self._menu_agente)
-        self.btn_nueva = Gtk.Button(label="+ Nota", tooltip_text=teclas("Nueva nota (Ctrl+N)"))
+        self.btn_nueva = Gtk.Button(label=tr("+ Nota"), tooltip_text=teclas(tr("Nueva nota (Ctrl+N)")))
         self.btn_nueva.connect("clicked", lambda *_: self.dialogo_nueva())
         tematizar(self.btn_claude, glifo="✨")
         tematizar(self.btn_nueva, "document-new-symbolic")
         self.btn_mas = Gtk.Button(
-            image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.BUTTON), tooltip_text="Más opciones"
+            image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.BUTTON), tooltip_text=tr("Más opciones")
         )
         self.btn_mas.connect("clicked", self._menu_mas)
-        self.btn_esquema = self._icono("view-list-bullet-symbolic", "Esquema: los títulos de la nota", self._mostrar_esquema)
+        self.btn_esquema = self._icono("view-list-bullet-symbolic", tr("Esquema: los títulos de la nota"), self._mostrar_esquema)
         self.btn_buscar_nota = self._icono(
-            "edit-find-symbolic", teclas("Buscar en esta nota (Ctrl+F)"), lambda *_: self.abrir_busqueda_nota()
+            "edit-find-symbolic", teclas(tr("Buscar en esta nota (Ctrl+F)")), lambda *_: self.abrir_busqueda_nota()
         )
         self.btn_costado = Gtk.ToggleButton(
             image=Gtk.Image.new_from_icon_name("view-dual-symbolic", Gtk.IconSize.BUTTON),
-            tooltip_text="Notas al costado de las terminales, o en toda la ventana",
+            tooltip_text=tr("Notas al costado de las terminales, o en toda la ventana"),
         )
         self.btn_costado.connect(
             "toggled",
             lambda b: self.sincronizando or self.modo == "oculto" or self.poner_modo("costado" if b.get_active() else "completo"),
         )
         cerrar = self._icono(
-            "window-close-symbolic", teclas("Volver a las terminales (Ctrl+Shift+M)"), lambda *_: self.poner_modo("oculto")
+            "window-close-symbolic", teclas(tr("Volver a las terminales (Ctrl+Shift+M)")), lambda *_: self.poner_modo("oculto")
         )
         for w in (self.btn_arbol, self.btn_atras, self.btn_adelante):
             barra.pack_start(w, False, False, 0)
@@ -179,7 +180,7 @@ class Notas:
         self.lateral = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.lateral.get_style_context().add_class("lateral-notas")
         self.lateral.set_size_request(170, -1)
-        self.buscar = Gtk.SearchEntry(placeholder_text="Buscar notas…  (#etiqueta)", margin=6)
+        self.buscar = Gtk.SearchEntry(placeholder_text=tr("Buscar notas…  (#etiqueta)"), margin=6)
         self.buscar.connect("search-changed", self._al_buscar)
         self.buscar.connect("activate", lambda *_: self._abrir_resultado())
         self.buscar.connect("stop-search", lambda e: e.set_text(""))
@@ -219,7 +220,7 @@ class Notas:
         vacio = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
         self.lbl_vacio = Gtk.Label(justify=Gtk.Justification.CENTER, wrap=True)
         self.lbl_vacio.get_style_context().add_class("vacio")
-        self.btn_elegir_vault = Gtk.Button(label="Elegir la carpeta de notas…")
+        self.btn_elegir_vault = Gtk.Button(label=tr("Elegir la carpeta de notas…"))
         self.btn_elegir_vault.connect("clicked", lambda *_: self.elegir_vault())
         self.btn_elegir_vault.set_no_show_all(True)
         vacio.pack_start(self.lbl_vacio, False, False, 0)
@@ -245,7 +246,7 @@ class Notas:
         self.barra_buscar = Gtk.Box(spacing=4)
         self.barra_buscar.get_style_context().add_class("barra-busqueda")
         self.barra_buscar.set_no_show_all(True)
-        self.e_buscar_nota = Gtk.SearchEntry(placeholder_text="Buscar en esta nota", width_chars=26)
+        self.e_buscar_nota = Gtk.SearchEntry(placeholder_text=tr("Buscar en esta nota"), width_chars=26)
         self.e_buscar_nota.connect("search-changed", lambda e: self._buscar_en_nota(0))
         self.e_buscar_nota.connect("activate", lambda e: self._buscar_en_nota(1))
         self.e_buscar_nota.connect("stop-search", lambda e: self.cerrar_busqueda_nota())
@@ -254,14 +255,14 @@ class Notas:
         self.lbl_buscar_nota.get_style_context().add_class("info-git")
         self.barra_buscar.pack_start(self.e_buscar_nota, False, False, 0)
         self.barra_buscar.pack_start(
-            self._icono("go-up-symbolic", "Anterior (Shift+Enter)", lambda *_: self._buscar_en_nota(-1)), False, False, 0
+            self._icono("go-up-symbolic", tr("Anterior (Shift+Enter)"), lambda *_: self._buscar_en_nota(-1)), False, False, 0
         )
         self.barra_buscar.pack_start(
-            self._icono("go-down-symbolic", "Siguiente (Enter)", lambda *_: self._buscar_en_nota(1)), False, False, 0
+            self._icono("go-down-symbolic", tr("Siguiente (Enter)"), lambda *_: self._buscar_en_nota(1)), False, False, 0
         )
         self.barra_buscar.pack_start(self.lbl_buscar_nota, False, False, 0)
         self.barra_buscar.pack_end(
-            self._icono("window-close-symbolic", "Cerrar (Esc)", lambda *_: self.cerrar_busqueda_nota()), False, False, 0
+            self._icono("window-close-symbolic", tr("Cerrar (Esc)"), lambda *_: self.cerrar_busqueda_nota()), False, False, 0
         )
         derecha = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         derecha.pack_start(self.barra_buscar, False, False, 0)
@@ -280,8 +281,8 @@ class Notas:
         self.lbl_estado.set_visible(not compacta)
         if TEMA["actual"] == "brisa":
             return False  # en Brisa ya son íconos
-        self.btn_claude.set_label("✨" if compacta else "✨ Al agente")
-        self.btn_nueva.set_label("+" if compacta else "+ Nota")
+        self.btn_claude.set_label("✨" if compacta else tr("✨ Al agente"))
+        self.btn_nueva.set_label("+" if compacta else tr("+ Nota"))
         self.lbl_estado.set_visible(not compacta)
         return False
 
@@ -471,7 +472,9 @@ class Notas:
             self.usar_vault(raiz, abrir=self.pendiente)
         else:
             self._actualizar_cabecera()
-            self._mostrar_vacio("No encontré un vault de Obsidian.\nElige la carpeta donde tienes tus notas (.md).", elegir=True)
+            self._mostrar_vacio(
+                tr("No encontré un vault de Obsidian.\nElige la carpeta donde tienes tus notas (.md)."), elegir=True
+            )
 
     def _libs_listas(self, libs):
         self.libs = libs
@@ -493,13 +496,13 @@ class Notas:
         self.filas = {}
         self.pendiente = abrir
         self._actualizar_cabecera()
-        self._mostrar_vacio("Leyendo tus notas…")
-        self.lbl_cuenta.set_text("Leyendo el vault…")
+        self._mostrar_vacio(tr("Leyendo tus notas…"))
+        self.lbl_cuenta.set_text(tr("Leyendo el vault…"))
         self.escanear()
         self.app.sesion_cambiada()
 
     def elegir_vault(self):
-        if ruta := elegir_carpeta("La carpeta de tus notas", self.app.win, self.boveda and self.boveda.raiz):
+        if ruta := elegir_carpeta(tr("La carpeta de tus notas"), self.app.win, self.boveda and self.boveda.raiz):
             self.usar_vault(ruta)
 
     def escanear(self):
@@ -540,9 +543,9 @@ class Notas:
                 if self.editar_al_abrir and self.es_nota():
                     self.btn_editar.set_active(True)
             else:
-                self._mostrar_vacio("Elige una nota de la lista, o busca arriba.")
+                self._mostrar_vacio(tr("Elige una nota de la lista, o busca arriba."))
         elif not self.rel:
-            self._mostrar_vacio("Elige una nota de la lista, o busca arriba.")
+            self._mostrar_vacio(tr("Elige una nota de la lista, o busca arriba."))
         elif self.es_nota() and not self.editando and antes.entrantes.get(self.rel) != nuevo.entrantes.get(self.rel):
             self.render(frac=self.frac)  # cambió quién enlaza a esta nota
         self.editar_al_abrir = False
@@ -550,7 +553,9 @@ class Notas:
 
     def _contar(self):
         if self.boveda and not self.buscar.get_text().strip():
-            self.lbl_cuenta.set_text(f"{plural(len(self.boveda.i.notas), 'nota')} en {self.boveda.nombre}")
+            self.lbl_cuenta.set_text(
+                tr("{notas} en {vault}", notas=plural(len(self.boveda.i.notas), "nota"), vault=self.boveda.nombre)
+            )
 
     def tic(self, segundos):
         """Cada segundo, desde la app: mira si la nota cambió afuera y, de vez en cuando, relee el vault."""
@@ -664,27 +669,29 @@ class Notas:
 
         ruta = self.boveda.ruta(rel)
         if carpeta:
-            item("Nueva nota en esta carpeta…", lambda: self.dialogo_nueva(carpeta=rel))
-            item("Abrir la carpeta", lambda: self.abrir_externo(Path(ruta).as_uri()))
+            item(tr("Nueva nota en esta carpeta…"), lambda: self.dialogo_nueva(carpeta=rel))
+            item(tr("Abrir la carpeta"), lambda: self.abrir_externo(Path(ruta).as_uri()))
         else:
             es_md = rel.lower().endswith(".md")
-            item("Abrir", lambda: self.abrir(rel))
+            item(tr("Abrir"), lambda: self.abrir(rel))
             if es_md:
                 sub = Gtk.Menu()
                 destinos = self._destinos_agente()
                 for p, panel in destinos:
-                    i = Gtk.MenuItem(label=f"{nombre_agente(panel.agente)} de {self._nombre_proyecto(p)}")
+                    i = Gtk.MenuItem(
+                        label=tr("{agente} de {proyecto}", agente=nombre_agente(panel.agente), proyecto=self._nombre_proyecto(p))
+                    )
                     i.connect("activate", lambda _i, p=p, panel=panel: self.pasar_al_agente(p, panel, None, rel))
                     sub.append(i)
-                mencionar = item("Mencionar a un agente", lambda: None, bool(destinos))
+                mencionar = item(tr("Mencionar a un agente"), lambda: None, bool(destinos))
                 if destinos:
                     mencionar.set_submenu(sub)
-                item("Abrir en Obsidian", lambda: self.abrir_en_obsidian(rel))
-            item("Copiar la ruta", lambda: self._copiar(ruta))
+                item(tr("Abrir en Obsidian"), lambda: self.abrir_en_obsidian(rel))
+            item(tr("Copiar la ruta"), lambda: self._copiar(ruta))
             if rel.lower().endswith(".md"):
-                item("Renombrar o mover…", lambda: self.dialogo_renombrar(rel))
+                item(tr("Renombrar o mover…"), lambda: self.dialogo_renombrar(rel))
             menu.append(Gtk.SeparatorMenuItem())
-            item("Mover a la papelera…", lambda: self.borrar(rel))
+            item(tr("Mover a la papelera…"), lambda: self.borrar(rel))
         menu.show_all()
         menu.attach_to_widget(self.arbol, None)
         menu.popup_at_pointer(ev)
@@ -726,10 +733,10 @@ class Notas:
         self.recientes = [rel] + [r for r in self.recientes if r != rel][:19]
         if not self._cargar_disco():
             self._actualizar_cabecera()
-            return self._mostrar_vacio("Esta nota ya no existe.")
+            return self._mostrar_vacio(tr("Esta nota ya no existe."))
         if self.editando and self.es_nota() and not es_utf8(self._ruta()):
             self.editando = False  # guardarla cambiaría lo que no entiende por �: se lee, y no se edita
-            self._estado("no está en UTF-8: solo para leer", aviso=True)
+            self._estado(tr("no está en UTF-8: solo para leer"), aviso=True)
         if self.editando and self.es_nota():
             self._cargar_editor()
             self.vistas.set_visible_child_name("editar")
@@ -820,7 +827,11 @@ class Notas:
                 f'<span class="carpeta">{_esc(os.path.dirname(r))}</span></a>'
                 for r in entrantes
             )
-            pie = f'<section class="entrantes"><h4>Enlazan a esta nota ({len(entrantes)})</h4>{enlaces}</section>'
+            pie = tr(
+                '<section class="entrantes"><h4>Enlazan a esta nota ({n})</h4>{enlaces}</section>',
+                n=len(entrantes),
+                enlaces=enlaces,
+            )
         nonce = secrets.token_urlsafe(16)
         scripts = ""
         if md and md.usa_codigo and "prism.min.js" in self.libs:
@@ -842,7 +853,10 @@ class Notas:
 
     def _sin_webkit(self):
         self._mostrar_vacio(
-            "Para ver las notas con formato falta WebKitGTK (paquete gir1.2-webkit2-4.1).\nMientras tanto se abren para editar."
+            tr(
+                "Para ver las notas con formato falta WebKitGTK (paquete gir1.2-webkit2-4.1).\nMientras tanto se "
+                "abren para editar."
+            )
         )
         if self.es_nota():
             self.btn_editar.set_active(True)
@@ -905,7 +919,7 @@ class Notas:
                 i = int(q.get("i", -1))
                 if 0 <= i < len(self.codigos):
                     self._copiar(self.codigos[i])
-                    self._estado("código copiado")
+                    self._estado(tr("código copiado"))
         elif uri.startswith("file:"):
             ruta = Gio.File.new_for_uri(uri.split("#")[0]).get_path()
             rel = self.boveda.rel_de(ruta) if ruta else None
@@ -930,7 +944,7 @@ class Notas:
         try:
             Gtk.show_uri_on_window(self.app.win, uri, Gdk.CURRENT_TIME)
         except GLib.Error as e:
-            self.app.aviso("No se pudo abrir", f"{uri}\n\n{e.message}")
+            self.app.aviso(tr("No se pudo abrir"), f"{uri}\n\n{e.message}")
 
     def abrir_en_obsidian(self, rel=None):
         rel = rel or self.rel
@@ -988,7 +1002,7 @@ class Notas:
         try:
             mtime = os.stat(self._ruta()).st_mtime
         except OSError:
-            return self._estado("esta nota ya no existe en el disco", aviso=True)
+            return self._estado(tr("esta nota ya no existe en el disco"), aviso=True)
         if mtime == self.disco[0]:
             return
         try:
@@ -1007,9 +1021,9 @@ class Notas:
             self.disco = (mtime, texto)
             self._cargar_editor(min(cursor, len(texto)))
             GLib.idle_add(lambda: self.scroll_editor.get_vadjustment().set_value(valor) and False)
-            self._estado("actualizada desde afuera")
+            self._estado(tr("actualizada desde afuera"))
         else:
-            self._estado("cambió afuera: al guardar te pregunto", aviso=True)
+            self._estado(tr("cambió afuera: al guardar te pregunto"), aviso=True)
 
     def marcar_tarea(self, rel, linea):
         """Tildar o destildar una tarea (- [ ]) desde la vista con formato: se cambia esa línea del archivo."""
@@ -1017,7 +1031,7 @@ class Notas:
         try:
             texto = leer_texto(ruta, estricto=True)
         except NoEsUtf8 as e:
-            return self.app.aviso("No se puede tildar acá", str(e))
+            return self.app.aviso(tr("No se puede tildar acá"), str(e))
         except OSError:
             return
         lineas = texto.split("\n")
@@ -1055,7 +1069,7 @@ class Notas:
         titulos = self._titulos()
         pop = Gtk.Popover(relative_to=boton)
         if not titulos:
-            pop.add(Gtk.Label(label="Esta nota no tiene títulos.", margin=12))
+            pop.add(Gtk.Label(label=tr("Esta nota no tiene títulos."), margin=12))
         else:
             minimo = min(t[0] for t in titulos)
             lista = Gtk.ListBox(activate_on_single_click=True)
@@ -1111,7 +1125,7 @@ class Notas:
         else:
             linea = next((n for _nivel, texto, _id, n in self._titulos() if _slug(texto) == _slug(ancla)), None)
         if linea is None:
-            self._estado(f"no encuentro «{ancla.lstrip('^')}» en esta nota", aviso=True)
+            self._estado(tr("no encuentro «{ancla}» en esta nota", ancla=ancla.lstrip("^")), aviso=True)
         else:
             self.ir_a_titulo(None, linea)
         return False
@@ -1168,7 +1182,7 @@ class Notas:
             fc.search_previous()
 
     def _contar_en_nota(self, n):
-        self.lbl_buscar_nota.set_text(plural(n, "coincidencia") if n else "sin resultados")
+        self.lbl_buscar_nota.set_text(plural(n, "coincidencia") if n else tr("sin resultados"))
         ctx = self.lbl_buscar_nota.get_style_context()
         (ctx.remove_class if n else ctx.add_class)("estado-atencion")
 
@@ -1203,7 +1217,7 @@ class Notas:
             a, b = hallados[k]
         buf.select_range(buf.get_iter_at_offset(b), buf.get_iter_at_offset(a))
         self.texto.scroll_to_iter(buf.get_iter_at_offset(a), 0.1, False, 0, 0)
-        self.lbl_buscar_nota.set_text(f"{k + 1} de {len(hallados)}")
+        self.lbl_buscar_nota.set_text(tr("{cual} de {n}", cual=k + 1, n=len(hallados)))
 
     # --- editar ---
     def poner_edicion(self, editar):
@@ -1211,7 +1225,7 @@ class Notas:
             return self._actualizar_cabecera()
         if editar and not es_utf8(self._ruta()):
             self._actualizar_cabecera()
-            return self.app.aviso("Esta nota no se puede editar acá", str(NoEsUtf8(self._ruta())))
+            return self.app.aviso(tr("Esta nota no se puede editar acá"), str(NoEsUtf8(self._ruta())))
         if editar:
             self.editando = True
             self._cargar_editor()
@@ -1297,7 +1311,7 @@ class Notas:
         if self.cargando:
             return
         self.sucio = True
-        self._estado("sin guardar…")
+        self._estado(tr("sin guardar…"))
         if self.t_guardar:
             GLib.source_remove(self.t_guardar)
         self.t_guardar = GLib.timeout_add(900, self._autoguardar)
@@ -1329,7 +1343,7 @@ class Notas:
             if not preguntar:
                 # Saliendo de la app: no se pisa lo de afuera; lo tuyo queda en una copia al lado
                 base, _ = os.path.splitext(ruta)
-                escribir_texto(f"{base} (copia de Zonda).md", nuevo)
+                escribir_texto(tr("{base} (copia de Zonda).md", base=base), nuevo)
                 self.sucio = False
                 return True
             d = Gtk.MessageDialog(
@@ -1337,30 +1351,30 @@ class Notas:
                 modal=True,
                 message_type=Gtk.MessageType.WARNING,
                 buttons=Gtk.ButtonsType.NONE,
-                text=f"«{os.path.basename(self.rel)[:-3]}» cambió afuera mientras la editabas",
+                text=tr("«{rel}» cambió afuera mientras la editabas", rel=os.path.basename(self.rel)[:-3]),
             )
-            d.format_secondary_text("Puede haber sido Obsidian, git o un agente. ¿Con qué versión te quedas?")
-            d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-            d.add_button("Usar la de afuera", 1)
-            d.add_button("Guardar la mía", 2).get_style_context().add_class("suggested-action")
+            d.format_secondary_text(tr("Puede haber sido Obsidian, git o un agente. ¿Con qué versión te quedas?"))
+            d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+            d.add_button(tr("Usar la de afuera"), 1)
+            d.add_button(tr("Guardar la mía"), 2).get_style_context().add_class("suggested-action")
             r = d.run()
             d.destroy()
             if r == 1:
                 self.disco = (os.stat(ruta).st_mtime, afuera)
                 self._cargar_editor(min(buf.get_iter_at_mark(buf.get_insert()).get_offset(), len(afuera)))
-                self._estado("se usó la versión de afuera")
+                self._estado(tr("se usó la versión de afuera"))
                 return True
             if r != 2:
                 return False
         try:
             escribir_texto(ruta, nuevo)
         except OSError as e:
-            self._estado("no se pudo guardar", aviso=True)
-            self.app.aviso("No se pudo guardar la nota", str(e))
+            self._estado(tr("no se pudo guardar"), aviso=True)
+            self.app.aviso(tr("No se pudo guardar la nota"), str(e))
             return False
         self.disco = (os.stat(ruta).st_mtime, nuevo)
         self.sucio = False
-        self._estado("guardado")
+        self._estado(tr("guardado"))
         self.boveda.refrescar(self.rel)
         self.escanear()  # por si cambiaron los enlaces
         return True
@@ -1596,12 +1610,12 @@ class Notas:
         uri = Markdown(self.boveda, self.rel).destino(*que)
         if not uri:  # un javascript: no se abre, pero tampoco sigue la tecla: Alt+Enter partía el enlace en dos
             destino = que[1] if len(que[1]) <= 60 else que[1][:59] + "…"
-            self._estado(f"no abro «{destino}»", aviso=True)
+            self._estado(tr("no abro «{destino}»", destino=destino), aviso=True)
             return True
         if re.match(r"[a-z][a-z0-9+.-]*:", uri, re.I):
             GLib.idle_add(lambda: self.seguir_enlace(uri) and False)
         else:
-            self._estado(f"no encuentro «{unquote(uri)}»", aviso=True)
+            self._estado(tr("no encuentro «{uri}»", uri=unquote(uri)), aviso=True)
         return True
 
     def _clic_editor(self, _vista, ev):
@@ -1625,7 +1639,7 @@ class Notas:
         it = None if con_teclado else self._lugar(x, y, Gtk.TextWindowType.WIDGET)
         if not it or not self._enlace_del_editor(it):
             return False
-        ayuda.set_text(teclas("Ctrl+clic para abrir"))
+        ayuda.set_text(teclas(tr("Ctrl+clic para abrir")))
         return True
 
     # [[ para enlazar otra nota
@@ -1719,7 +1733,7 @@ class Notas:
         i = self.boveda.i
         if q.startswith("#") and len(q) > 1:
             hallados = sorted(i.con_etiqueta(q[1:]), key=lambda r: os.path.basename(r).lower())
-            self.lbl_cuenta.set_text(f"{plural(len(hallados), 'nota')} con {q}")
+            self.lbl_cuenta.set_text(tr("{notas} con {q}", notas=plural(len(hallados), "nota"), q=q))
             for r in hallados[:300]:
                 self.resultados.add(self._fila_resultado(r))
             return
@@ -1733,10 +1747,10 @@ class Notas:
             )
         )
         if nombres:
-            self.resultados.add(self._cabecera_resultados("Por nombre"))
+            self.resultados.add(self._cabecera_resultados(tr("Por nombre")))
         for r in nombres[:50]:
             self.resultados.add(self._fila_resultado(r))
-        self.lbl_cuenta.set_text("Buscando en el contenido…")
+        self.lbl_cuenta.set_text(tr("Buscando en el contenido…"))
         gen = self.gen_busqueda
         self.t_buscar = GLib.timeout_add(220, self._buscar_contenido, q, gen, set(nombres[:50]))
 
@@ -1773,11 +1787,11 @@ class Notas:
         if gen != self.gen_busqueda:
             return False
         if hallados:
-            self.resultados.add(self._cabecera_resultados("En el contenido"))
+            self.resultados.add(self._cabecera_resultados(tr("En el contenido")))
         for rel, trozo, _ in hallados:
             self.resultados.add(self._fila_resultado(rel, trozo, palabra))
         total = sum(1 for f in self.resultados.get_children() if f.rel)
-        self.lbl_cuenta.set_text(plural(total, "resultado") if total else "Nada por aquí")
+        self.lbl_cuenta.set_text(plural(total, "resultado") if total else tr("Nada por aquí"))
         return False
 
     def _cabecera_resultados(self, texto):
@@ -1884,10 +1898,10 @@ class Notas:
             self.poner_modo(self.modo_previo)
         pop = Gtk.Popover(relative_to=self.btn_nueva)
         grid = Gtk.Grid(row_spacing=6, column_spacing=8, margin=10)
-        e_nombre = Gtk.Entry(text=nombre, placeholder_text="Nombre de la nota", width_chars=30)
+        e_nombre = Gtk.Entry(text=nombre, placeholder_text=tr("Nombre de la nota"), width_chars=30)
         if carpeta is None:
             carpeta = os.path.dirname(self.rel) if self.rel else ""
-        e_carpeta = Gtk.Entry(text=carpeta, placeholder_text="(raíz del vault)")
+        e_carpeta = Gtk.Entry(text=carpeta, placeholder_text=tr("(raíz del vault)"))
         carpetas = Gtk.ListStore(str)
         for c in sorted(self.boveda.i.carpetas, key=str.lower):
             carpetas.append([c])
@@ -1895,13 +1909,13 @@ class Notas:
         completar.set_match_func(lambda comp, clave, it: clave.lower() in carpetas[it][0].lower())
         e_carpeta.set_completion(completar)
         plantilla = Gtk.ComboBoxText()
-        plantilla.append("", "Ninguna")
+        plantilla.append("", tr("Ninguna"))
         for rel in self.plantillas():
             plantilla.append(rel, os.path.basename(rel)[:-3])
         plantilla.set_active_id("")
         error = Gtk.Label(xalign=0, wrap=True, max_width_chars=40)
         error.get_style_context().add_class("estado-atencion")
-        crear = Gtk.Button(label="Crear y editar")
+        crear = Gtk.Button(label=tr("Crear y editar"))
         crear.get_style_context().add_class("suggested-action")
 
         def hacer(*_):
@@ -1913,7 +1927,7 @@ class Notas:
 
         crear.connect("clicked", hacer)
         e_nombre.connect("activate", hacer)
-        for fila, (texto, w) in enumerate((("Nombre", e_nombre), ("Carpeta", e_carpeta), ("Plantilla", plantilla))):
+        for fila, (texto, w) in enumerate(((tr("Nombre"), e_nombre), (tr("Carpeta"), e_carpeta), (tr("Plantilla"), plantilla))):
             grid.attach(Gtk.Label(label=texto, xalign=1), 0, fila, 1, 1)
             grid.attach(w, 1, fila, 1, 1)
         grid.attach(error, 0, 3, 2, 1)
@@ -1930,12 +1944,12 @@ class Notas:
         if nombre.lower().endswith(".md"):
             nombre = nombre[:-3]
         if not nombre:
-            return "Ponle un nombre."
+            return tr("Ponle un nombre.")
         if re.search(r'[\\/:*?"<>|#^\[\]]', nombre) or nombre.startswith("."):
-            return 'El nombre no puede tener \\ / : * ? " < > | # ^ [ ] ni empezar con un punto.'
+            return tr('El nombre no puede tener \\ / : * ? " < > | # ^ [ ] ni empezar con un punto.')
         destino = os.path.realpath(os.path.join(self.boveda.raiz, (carpeta or "").strip().strip("/")))
         if destino != self.boveda.raiz and not destino.startswith(self.boveda.raiz + os.sep):
-            return "La carpeta tiene que estar dentro del vault."
+            return tr("La carpeta tiene que estar dentro del vault.")
         ruta = os.path.join(destino, nombre + ".md")
         rel = os.path.relpath(ruta, self.boveda.raiz)
         if not os.path.exists(ruta):
@@ -1944,7 +1958,7 @@ class Notas:
                 with open(ruta, "x", encoding="utf-8") as f:
                     f.write(self._aplicar_plantilla(plantilla, nombre) if plantilla else "")
             except OSError as e:
-                return f"No se pudo crear: {e}"
+                return tr("No se pudo crear: {e}", e=e)
             self.escanear_ya()
         self.abrir(rel)
         if editar and self.rel == rel:
@@ -1965,12 +1979,14 @@ class Notas:
                 modal=True,
                 message_type=Gtk.MessageType.QUESTION,
                 buttons=Gtk.ButtonsType.NONE,
-                text=f"«{nombre}» no existe en esa ruta",
+                text=tr("«{nombre}» no existe en esa ruta", nombre=nombre),
             )
-            d.format_secondary_text(f"Pero hay una nota con ese nombre en:\n{otra[:-3]}\n\nQuizás la movieron de carpeta.")
-            d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-            d.add_button("Crear una nueva", 1)
-            d.add_button("Abrir esa", 2).get_style_context().add_class("suggested-action")
+            d.format_secondary_text(
+                tr("Pero hay una nota con ese nombre en:\n{otra}\n\nQuizás la movieron de carpeta.", otra=otra[:-3])
+            )
+            d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+            d.add_button(tr("Crear una nueva"), 1)
+            d.add_button(tr("Abrir esa"), 2).get_style_context().add_class("suggested-action")
             d.set_default_response(2)
             r = d.run()
             d.destroy()
@@ -1989,7 +2005,7 @@ class Notas:
                 carpeta = self.boveda.config.get("newFileFolderPath", "")
         problema = self.crear_nota(nombre.split("#")[0], carpeta)
         if problema:
-            self.app.aviso("No pude crear la nota", problema)
+            self.app.aviso(tr("No pude crear la nota"), problema)
 
     def borrar(self, rel=None):
         rel = rel or self.rel
@@ -1997,10 +2013,12 @@ class Notas:
             return
         nombre = os.path.basename(rel)
         if not self.app.confirmar(
-            f"¿Mover «{nombre}» a la papelera?",
-            "La puedes recuperar desde la papelera del sistema. Los enlaces que apuntan a ella "
-            "van a quedar como notas por crear.",
-            "Mover a la papelera",
+            tr("¿Mover «{nombre}» a la papelera?", nombre=nombre),
+            tr(
+                "La puedes recuperar desde la papelera del sistema. Los enlaces que apuntan a ella van a quedar "
+                "como notas por crear."
+            ),
+            tr("Mover a la papelera"),
         ):
             return
         if rel == self.rel:
@@ -2008,14 +2026,14 @@ class Notas:
         try:
             Gio.File.new_for_path(self.boveda.ruta(rel)).trash(None)
         except GLib.Error as e:
-            return self.app.aviso("No se pudo mover a la papelera", e.message)
+            return self.app.aviso(tr("No se pudo mover a la papelera"), e.message)
         self.historial = [r for r in self.historial if r != rel]
         self.adelante = [r for r in self.adelante if r != rel]
         self.recientes = [r for r in self.recientes if r != rel]
         if rel == self.rel:
             self.rel = self.disco = None
             self.editando = self.sucio = False
-            self._mostrar_vacio(f"«{nombre}» está en la papelera.")
+            self._mostrar_vacio(tr("«{nombre}» está en la papelera.", nombre=nombre))
         self.escanear_ya()
         self._actualizar_cabecera()
 
@@ -2037,23 +2055,23 @@ class Notas:
             return
         self.boveda.i = self.boveda.escanear()  # los enlaces al día antes de decidir qué cambiar
         entrantes = self.boveda.i.entrantes.get(rel, set())
-        d = Gtk.Dialog(title="Renombrar o mover la nota", transient_for=self.app.win, modal=True, use_header_bar=True)
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-        ok = d.add_button("Renombrar", Gtk.ResponseType.OK)
+        d = Gtk.Dialog(title=tr("Renombrar o mover la nota"), transient_for=self.app.win, modal=True, use_header_bar=True)
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+        ok = d.add_button(tr("Renombrar"), Gtk.ResponseType.OK)
         ok.get_style_context().add_class("suggested-action")
         d.set_default_response(Gtk.ResponseType.OK)
         caja = d.get_content_area()
         caja.set_spacing(8)
         caja.set_border_width(14)
-        caja.add(Gtk.Label(label="Carpeta y nombre dentro del vault (sin .md):", xalign=0))
+        caja.add(Gtk.Label(label=tr("Carpeta y nombre dentro del vault (sin .md):"), xalign=0))
         entrada = Gtk.Entry(text=rel[:-3], activates_default=True, width_chars=60)
         caja.add(entrada)
         aviso = Gtk.Label(xalign=0, wrap=True, max_width_chars=70)
         aviso.get_style_context().add_class("info-git")
         aviso.set_text(
-            f"Se actualizan los enlaces en {plural(len(entrantes), 'nota')} que apuntan a esta."
+            tr("Se actualizan los enlaces en {notas} que apuntan a esta.", notas=plural(len(entrantes), "nota"))
             if entrantes
-            else "Ninguna nota enlaza a esta."
+            else tr("Ninguna nota enlaza a esta.")
         )
         caja.add(aviso)
         error = Gtk.Label(xalign=0, wrap=True)
@@ -2082,19 +2100,19 @@ class Notas:
             destino = destino[:-3]
         nombre = os.path.basename(destino)
         if not nombre:
-            return "Ponle un nombre."
+            return tr("Ponle un nombre.")
         if re.search(r'[\\:*?"<>|#^\[\]]', nombre) or nombre.startswith("."):
-            return 'El nombre no puede tener \\ : * ? " < > | # ^ [ ] ni empezar con un punto.'
+            return tr('El nombre no puede tener \\ : * ? " < > | # ^ [ ] ni empezar con un punto.')
         b, i = self.boveda, self.boveda.i
         nuevo = os.path.relpath(os.path.realpath(os.path.join(b.raiz, destino + ".md")), b.raiz)
         if nuevo.startswith(".."):
-            return "Tiene que quedar dentro del vault."
+            return tr("Tiene que quedar dentro del vault.")
         if nuevo == viejo:
             return None
         # Cambiar solo mayúsculas (ideas → Ideas) se deja si el destino es la misma nota (un disco que no distingue
         # mayúsculas). En Linux ideas.md e Ideas.md pueden ser dos notas: renombrar pisaba la otra sin avisar.
         if os.path.lexists(b.ruta(nuevo)) and not (nuevo.lower() == viejo.lower() and self._misma(b.ruta(nuevo), b.ruta(viejo))):
-            return "Ya hay una nota con ese nombre en esa carpeta."
+            return tr("Ya hay una nota con ese nombre en esa carpeta.")
         unico = not any(os.path.basename(r)[:-3].lower() == nombre.lower() for r in i.notas if r != viejo)
         cambios, total = {}, 0
         for nota in set(i.entrantes.get(viejo, ())) | {viejo}:
@@ -2128,7 +2146,7 @@ class Notas:
                 if texto != original:
                     escribir_texto(b.ruta(nuevo if nota == viejo else nota), texto)
         except OSError as e:
-            return f"No se pudo: {e}"
+            return tr("No se pudo: {e}", e=e)
         # La historia, las recientes y lo que estabas leyendo pasan al nombre nuevo
         reemplazar = lambda r: nuevo if r == viejo else r
         self.historial = [reemplazar(r) for r in self.historial]
@@ -2148,9 +2166,14 @@ class Notas:
             self.render(frac=self.frac) if not self.editando else self._cargar_editor()
         notas = len([n for n, (o, t) in cambios.items() if o != t and n != viejo])
         self._estado(
-            f"renombrada · {plural(total, 'enlace')} actualizado{'s' if total != 1 else ''} en {plural(notas, 'nota')}"
+            segun(
+                total,
+                "renombrada · {n} enlace actualizado en {notas}",
+                "renombrada · {n} enlaces actualizados en {notas}",
+                notas=plural(notas, "nota"),
+            )
             if total
-            else "renombrada"
+            else tr("renombrada")
         )
         self.app.sesion_cambiada()
         return None
@@ -2197,26 +2220,29 @@ class Notas:
         propuestas = self.enlaces_rotos()
         if not propuestas:
             return self.app.aviso(
-                "No hay enlaces para reparar", "No encontré enlaces rotos que apunten a una nota que se haya movido de carpeta."
+                tr("No hay enlaces para reparar"),
+                tr("No encontré enlaces rotos que apunten a una nota que se haya movido de carpeta."),
             )
         d = Gtk.Dialog(
-            title="Reparar enlaces a notas que se movieron",
+            title=tr("Reparar enlaces a notas que se movieron"),
             transient_for=self.app.win,
             modal=True,
             use_header_bar=True,
             default_width=980,
             default_height=560,
         )
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-        ok = d.add_button(f"Reparar {plural(len(propuestas), 'enlace')}", Gtk.ResponseType.OK)
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+        ok = d.add_button(tr("Reparar {enlaces}", enlaces=plural(len(propuestas), "enlace")), Gtk.ResponseType.OK)
         ok.get_style_context().add_class("suggested-action")
         caja = d.get_content_area()
         caja.set_spacing(8)
         caja.set_border_width(12)
         explicacion = Gtk.Label(xalign=0, wrap=True)
         explicacion.set_text(
-            "Estos enlaces apuntan a una ruta donde ya no está la nota, pero hay una sola nota con ese "
-            "nombre en otra carpeta. Destilda los que no quieras cambiar."
+            tr(
+                "Estos enlaces apuntan a una ruta donde ya no está la nota, pero hay una sola nota con ese "
+                "nombre en otra carpeta. Destilda los que no quieras cambiar."
+            )
         )
         caja.add(explicacion)
         modelo = Gtk.ListStore(bool, str, str, str, int)
@@ -2227,11 +2253,11 @@ class Notas:
 
         def alternar(_r, camino):
             modelo[camino][0] = not modelo[camino][0]
-            ok.set_label(f"Reparar {plural(sum(1 for f in modelo if f[0]), 'enlace')}")
+            ok.set_label(tr("Reparar {enlaces}", enlaces=plural(sum(1 for f in modelo if f[0]), "enlace")))
 
         marca.connect("toggled", alternar)
         vista.append_column(Gtk.TreeViewColumn("", marca, active=0))
-        for titulo, col in (("En la nota", 1), ("Enlace roto", 2), ("Pasa a apuntar a", 3)):
+        for titulo, col in ((tr("En la nota"), 1), (tr("Enlace roto"), 2), (tr("Pasa a apuntar a"), 3)):
             celda = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.START)
             columna = Gtk.TreeViewColumn(titulo, celda, text=col)
             columna.set_resizable(True)
@@ -2246,7 +2272,8 @@ class Notas:
         d.destroy()
         if r == Gtk.ResponseType.OK and elegidas:
             notas, total = self.reparar(elegidas)
-            self._estado(f"{plural(total, 'enlace')} reparado{'s' if total != 1 else ''} en {plural(notas, 'nota')}")
+            en = plural(notas, "nota")
+            self._estado(segun(total, "{n} enlace reparado en {notas}", "{n} enlaces reparados en {notas}", notas=en))
 
     def reparar(self, propuestas):
         por_nota = {}
@@ -2299,17 +2326,29 @@ class Notas:
         destinos = self._destinos_agente()
         seleccion = (self._seleccion_editor() if self.editando else self.seleccion).strip()
         if not destinos:
-            item = Gtk.MenuItem(label="No hay ningún agente abierto en tus proyectos")
+            item = Gtk.MenuItem(label=tr("No hay ningún agente abierto en tus proyectos"))
             item.set_sensitive(False)
             menu.append(item)
         for p, panel in destinos:
-            item = Gtk.MenuItem(label=f"Mencionar esta nota a {nombre_agente(panel.agente)} en {self._nombre_proyecto(p)}")
+            item = Gtk.MenuItem(
+                label=tr(
+                    "Mencionar esta nota a {nombre_agente} en {nombre_proyecto}",
+                    nombre_agente=nombre_agente(panel.agente),
+                    nombre_proyecto=self._nombre_proyecto(p),
+                )
+            )
             item.connect("activate", lambda _i, p=p, panel=panel: self.pasar_al_agente(p, panel, None))
             menu.append(item)
         if destinos and seleccion:
             menu.append(Gtk.SeparatorMenuItem())
             for p, panel in destinos:
-                item = Gtk.MenuItem(label=f"Pasar lo que marcaste a {nombre_agente(panel.agente)} en {self._nombre_proyecto(p)}")
+                item = Gtk.MenuItem(
+                    label=tr(
+                        "Pasar lo que marcaste a {nombre_agente} en {nombre_proyecto}",
+                        nombre_agente=nombre_agente(panel.agente),
+                        nombre_proyecto=self._nombre_proyecto(p),
+                    )
+                )
                 item.connect("activate", lambda _i, p=p, panel=panel: self.pasar_al_agente(p, panel, seleccion))
                 menu.append(item)
         menu.show_all()
@@ -2321,8 +2360,8 @@ class Notas:
         """Escribe @nota (o lo que marcaste, citado) en ese agente, sin enviarlo: tú agregas qué quieres que haga."""
         if panel.estado == "atencion":
             return self.app.aviso(
-                f"{nombre_agente(panel.agente)} está esperando que le des un permiso",
-                "Respóndele primero en su terminal y vuelve a intentar.",
+                tr("{nombre_agente} está esperando que le des un permiso", nombre_agente=nombre_agente(panel.agente)),
+                tr("Respóndele primero en su terminal y vuelve a intentar."),
             )
         ruta = self.boveda.ruta(rel or self.rel)
         referencia = f'@"{ruta}"' if " " in ruta else f"@{ruta}"
@@ -2351,11 +2390,11 @@ class Notas:
             return i
 
         nota = self.es_nota()
-        item("Abrir en Obsidian", self.abrir_en_obsidian, nota)
-        item("Mostrar en la carpeta", lambda: self.abrir_externo(Path(self._ruta()).parent.as_uri()), bool(self.rel))
-        item("Copiar la ruta", lambda: self._copiar(self._ruta()), bool(self.rel))
-        item("Copiar el enlace [[…]]", lambda: self._copiar(f"[[{os.path.basename(self.rel)[:-3]}]]"), nota)
-        item("Renombrar o mover…", lambda: self.dialogo_renombrar(), nota)
+        item(tr("Abrir en Obsidian"), self.abrir_en_obsidian, nota)
+        item(tr("Mostrar en la carpeta"), lambda: self.abrir_externo(Path(self._ruta()).parent.as_uri()), bool(self.rel))
+        item(tr("Copiar la ruta"), lambda: self._copiar(self._ruta()), bool(self.rel))
+        item(tr("Copiar el enlace [[…]]"), lambda: self._copiar(f"[[{os.path.basename(self.rel)[:-3]}]]"), nota)
+        item(tr("Renombrar o mover…"), lambda: self.dialogo_renombrar(), nota)
         menu.append(Gtk.SeparatorMenuItem())
         recientes = Gtk.Menu()
         for rel in [r for r in self.recientes if r != self.rel][:12]:
@@ -2365,17 +2404,17 @@ class Notas:
                 True,
                 recientes,
             )
-        item("Recientes", lambda: None, len(recientes.get_children()) > 0).set_submenu(recientes)
+        item(tr("Recientes"), lambda: None, len(recientes.get_children()) > 0).set_submenu(recientes)
         menu.append(Gtk.SeparatorMenuItem())
         for raiz in vaults_obsidian():
             actual = bool(self.boveda) and os.path.realpath(raiz) == self.boveda.raiz
             i = item(("● " if actual else "    ") + f"Vault {os.path.basename(raiz)}", lambda raiz=raiz: self.usar_vault(raiz))
             i.set_tooltip_text(bonita(raiz))
-        item("Elegir otra carpeta de notas…", self.elegir_vault)
-        item("Volver a leer el vault", self.escanear, bool(self.boveda))
-        item("Reparar enlaces a notas movidas…", self.dialogo_reparar, bool(self.boveda))
+        item(tr("Elegir otra carpeta de notas…"), self.elegir_vault)
+        item(tr("Volver a leer el vault"), self.escanear, bool(self.boveda))
+        item(tr("Reparar enlaces a notas movidas…"), self.dialogo_reparar, bool(self.boveda))
         menu.append(Gtk.SeparatorMenuItem())
-        item("Mover esta nota a la papelera…", lambda: self.borrar(), nota)
+        item(tr("Mover esta nota a la papelera…"), lambda: self.borrar(), nota)
         menu.show_all()
         menu.attach_to_widget(boton, None)
         menu.popup_at_widget(boton, Gdk.Gravity.SOUTH_EAST, Gdk.Gravity.NORTH_EAST, None)

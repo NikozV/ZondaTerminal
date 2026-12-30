@@ -1,6 +1,7 @@
 """El diálogo para elegir una carpeta o un archivo. Uno solo para toda la app, y el de cada sistema: en Mac es el del
 Finder, con sus favoritos y su búsqueda; en Linux, el de GTK."""
 
+from zonda.idioma import tr
 from zonda.ui.gtk import Gio, Gtk
 
 GUARDADO = "org.gtk.Settings.FileChooser"
@@ -17,7 +18,7 @@ def _mostrar_ocultas(d):
 
 
 def _elegir(titulo, ventana, accion, aceptar, desde, filtro=None, ocultas=False):
-    d = Gtk.FileChooserNative.new(titulo, ventana, accion, aceptar, "Cancelar")
+    d = Gtk.FileChooserNative.new(titulo, ventana, accion, aceptar, tr("Cancelar"))
     d.set_modal(True)
     d.set_create_folders(accion == Gtk.FileChooserAction.SELECT_FOLDER)
     restaurar = _mostrar_ocultas(d) if ocultas else None
@@ -34,12 +35,12 @@ def _elegir(titulo, ventana, accion, aceptar, desde, filtro=None, ocultas=False)
 
 def elegir_carpeta(titulo, ventana, desde=None, ocultas=False):
     """La ruta de la carpeta elegida, o None si cancelas. Con `ocultas` se ven también las que empiezan con un punto."""
-    return _elegir(titulo, ventana, Gtk.FileChooserAction.SELECT_FOLDER, "Usar esta carpeta", desde, ocultas=ocultas)
+    return _elegir(titulo, ventana, Gtk.FileChooserAction.SELECT_FOLDER, tr("Usar esta carpeta"), desde, ocultas=ocultas)
 
 
 def elegir_imagen(titulo, ventana, desde=None):
     """La ruta de la imagen elegida, o None si cancelas. Solo deja elegir las que Zonda sabe abrir."""
     filtro = Gtk.FileFilter()
-    filtro.set_name("Imágenes")
+    filtro.set_name(tr("Imágenes"))
     filtro.add_pixbuf_formats()
-    return _elegir(titulo, ventana, Gtk.FileChooserAction.OPEN, "Elegir", desde, filtro)
+    return _elegir(titulo, ventana, Gtk.FileChooserAction.OPEN, tr("Elegir"), desde, filtro)

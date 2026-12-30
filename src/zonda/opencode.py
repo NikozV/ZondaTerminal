@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from zonda.config import DIR, EVENTOS, HOME, escribir_json, leer_json
+from zonda.idioma import tr
 
 PLUGIN = Path(__file__).resolve().parent / "plugin_opencode"
 TUI = DIR / "opencode-tui.json"  # la versión 1 lee sus plugins de un archivo como este
@@ -101,7 +102,7 @@ def sesion_de(panel, pid):
 
 
 # Un agente propio, sin ninguna herramienta: el de siempre puede tener permisos que le diste tú, y mandan sobre los demás.
-_CONSIGNA = "Responde solo con lo que te piden, sin usar herramientas."
+_CONSIGNA = tr("Responde solo con lo que te piden, sin usar herramientas.")
 _AGENTE_1 = {"agent": {"zonda": {"mode": "primary", "prompt": _CONSIGNA, "permission": {"*": "deny"}}}}
 _AGENTE_2 = {
     "agents": {

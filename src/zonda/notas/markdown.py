@@ -9,6 +9,7 @@ from urllib.parse import unquote, urlencode, urlsplit
 from zonda.archivos import leer_texto
 from zonda.config import OPCIONES
 from zonda.enlaces import es_codigo, esquema, limpiar
+from zonda.idioma import tr
 from zonda.notas.texto import (
     ATRIBUTOS,
     CALLOUTS,
@@ -223,17 +224,23 @@ class Markdown:
 
             return Dataview(self).html(codigo)
         if lenguaje in ("dataviewjs", "tasks", "query", "base", "bases"):
-            return (
-                f'<div class="consulta"><div class="nota-consulta">Consulta de {_esc(lenguaje)}: el resultado se ve en '
-                f"Obsidian</div><pre><code>{_esc(codigo)}</code></pre></div>"
+            return tr(
+                '<div class="consulta"><div class="nota-consulta">Consulta de {lenguaje}: el resultado se ve en '
+                "Obsidian</div><pre><code>{codigo}</code></pre></div>",
+                lenguaje=_esc(lenguaje),
+                codigo=_esc(codigo),
             )
         self.tope.usa_codigo = True
         self.codigos.append(codigo)
         clase = f' class="language-{_attr(lenguaje)}"' if lenguaje else ""
         etiqueta = f'<span class="lang">{_esc(lenguaje)}</span>' if lenguaje else ""
-        return (
-            f'<pre class="codigo">{etiqueta}<a class="copiar" href="orq:copiar?i={len(self.codigos) - 1}">copiar</a>'
-            f"<code{clase}>{_esc(codigo)}</code></pre>"
+        return tr(
+            '<pre class="codigo">{etiqueta}<a class="copiar" '
+            'href="orq:copiar?i={n}">copiar</a><code{clase}>{codigo}</code></pre>',
+            etiqueta=etiqueta,
+            n=len(self.codigos) - 1,
+            clase=clase,
+            codigo=_esc(codigo),
         )
 
     def _cita(self, dentro):
@@ -353,7 +360,12 @@ class Markdown:
                 clase = ' class="tarea hecha"' if hecha else ' class="tarea"'
                 href = "orq:tarea?" + urlencode({"r": self.rel, "l": n})
                 simbolo = "✓" if hecha else ("" if marca == " " else _esc(marca))
-                caja = f'<a class="caja{" hecha" if hecha else ""}" href="{_attr(href)}" title="Marcar / desmarcar">{simbolo}</a>'
+                caja = tr(
+                    '<a class="caja{valor}" href="{href}" title="Marcar / desmarcar">{simbolo}</a>',
+                    valor=" hecha" if hecha else "",
+                    href=_attr(href),
+                    simbolo=simbolo,
+                )
             interior = "<br>\n".join(self.inline(c) for c in cabeza)
             debajo = self.bloques(resto) if any(s.strip() for _, s in resto) else ""
             partes.append(f'<li{clase}>{caja}<span class="t">{interior}</span>{debajo}</li>')
@@ -506,7 +518,11 @@ class Markdown:
             return f'<a class="wiki" href="{_attr(href)}" title="{_attr(rel[:-3])}">{_esc(texto)}</a>'
         if href.startswith("file:"):
             return f'<a class="adjunto" href="{_attr(href)}">{_esc(texto)}</a>'
-        return f'<a class="wiki falta" href="{_attr(href)}" title="Todavía no existe: clic para crearla">{_esc(texto)}</a>'
+        return tr(
+            '<a class="wiki falta" href="{href}" title="Todavía no existe: clic para crearla">{valor}</a>',
+            href=_attr(href),
+            valor=_esc(texto),
+        )
 
     def destino(self, tipo, valor):
         """A dónde lleva un enlace escrito en la nota (lo que da enlace_en), para seguirlo desde el editor: lo mismo que
@@ -559,9 +575,11 @@ class Markdown:
         if es_remota(url) and (not OPCIONES["imagenes_remotas"] or self.sin_remotas):
             # No se carga (avisaría al autor de la nota que la abriste): queda un enlace para verla si quieres
             texto = alt.strip() or urlsplit(limpiar(url)).netloc
-            return (
-                f'<a class="imagen-remota" href="{_attr(self._href(url))}" title="Imagen de internet: no se carga '
-                f'(☰ → Ajustes → Notas y recordatorios)">🖼 {_esc(texto)}</a>'
+            return tr(
+                '<a class="imagen-remota" href="{href}" title="Imagen de internet: no se carga (☰ → Ajustes → '
+                'Notas y recordatorios)">🖼 {valor}</a>',
+                href=_attr(self._href(url)),
+                valor=_esc(texto),
             )
         tam = f' width="{ancho.strip()}"' if ancho.strip().isdigit() else ""
         return f'<img src="{_attr(self._src(url))}" alt="{_attr(alt)}"{tam}>'

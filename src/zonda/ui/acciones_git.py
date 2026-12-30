@@ -6,6 +6,7 @@ from zonda import cuentas
 from zonda.agentes import carpeta_pedidos, nombre_agente, pedido_agente, ruta_agente
 from zonda.colores import tono
 from zonda.git import QUE_HACE, ErrorGit, en_conflicto, git, git_ok, rama_principal, salida_de
+from zonda.idioma import segun, tr
 from zonda.textos import plural
 from zonda.ui.explicacion import VentanaExplicacion
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
@@ -56,7 +57,7 @@ class AccionesGit:
             else:
                 conflictos = "\n".join(en_conflicto(raiz))
                 if conflictos:
-                    self.p.ofrecer_resolver(raiz, conflictos, abortar, QUE_HACE.get(argv[1], "La operación"))
+                    self.p.ofrecer_resolver(raiz, conflictos, abortar, QUE_HACE.get(argv[1], tr("La operación")))
                 else:
                     if abortar:
                         git_ok(raiz, *abortar)
@@ -77,13 +78,17 @@ class AccionesGit:
             if base and base != rama and git_ok(raiz, "merge-base", "--end-of-options", base, rama):
                 commits = git_ok(raiz, "log", "--no-merges", "--format=%h %s", "--end-of-options", f"{base}..{rama}") or ""
                 cambios = salida_de(["git", "-C", raiz, "diff", "--stat", "--patch", "--end-of-options", f"{base}...{rama}"])
-                que = f"la rama «{rama}» (lo que tiene que «{base}» no tiene)"
+                que = tr("la rama «{rama}» (lo que tiene que «{base}» no tiene)", rama=rama, base=base)
             else:
                 commits = git_ok(raiz, "log", "--no-merges", "-n", "20", "--format=%h %s", "--end-of-options", rama) or ""
                 cambios = ""
-                que = f"la rama «{rama}» (sus últimos commits)"
-            contenido = f"Commits:\n{commits or '(ninguno)'}\n\nCambios:\n{cambios[:60000] or '(sin diferencias)'}"
-            titulo = f"La rama «{rama}»"
+                que = tr("la rama «{rama}» (sus últimos commits)", rama=rama)
+            contenido = tr(
+                "Commits:\n{valor}\n\nCambios:\n{valor2}",
+                valor=commits or "(ninguno)",
+                valor2=cambios[:60000] or tr("(sin diferencias)"),
+            )
+            titulo = tr("La rama «{rama}»", rama=rama)
         else:
             info = self.info(ref)
             if not info:
@@ -91,14 +96,16 @@ class AccionesGit:
             contenido = salida_de(
                 ["git", "-C", raiz, "show", "--stat", "--patch", "--format=fuller", "--diff-merges=first-parent", info["hash"]]
             )[:60000]
-            que = "este commit"
+            que = tr("este commit")
             titulo = f"{info['corto']}  {info['asunto']}"
         prompt = (
-            f"Explícame {que} de git, en español, claro y breve, para alguien del equipo:\n"
-            "1. Qué hace, en una o dos frases.\n"
-            "2. Los cambios importantes, por archivo o por tema.\n"
-            "3. Riesgos o cosas que convendría revisar.\n"
-            "Usa Markdown simple. No inventes nada que no esté en lo que sigue.\n\n" + contenido
+            tr(
+                "Explícame {que} de git, en español, claro y breve, para alguien del equipo:\n1. Qué hace, en una "
+                "o dos frases.\n2. Los cambios importantes, por archivo o por tema.\n3. Riesgos o cosas que "
+                "convendría revisar.\nUsa Markdown simple. No inventes nada que no esté en lo que sigue.\n\n",
+                que=que,
+            )
+            + contenido
         )
         ventana = VentanaExplicacion(self.app, titulo, nombre_agente(agente))
         argv, entrada = pedido_agente(agente, prompt)
@@ -110,19 +117,21 @@ class AccionesGit:
     def guardar_aparte(self):
         raiz = self.raiz()
         if not git_ok(raiz, "status", "--porcelain"):
-            return self.app.aviso("No hay cambios para guardar aparte", "La carpeta está igual que el último commit.")
+            return self.app.aviso(tr("No hay cambios para guardar aparte"), tr("La carpeta está igual que el último commit."))
         marcados = bool(git_ok(raiz, "diff", "--cached", "--name-only"))
-        nombre = Gtk.Entry(activates_default=True, width_chars=34, placeholder_text="ej: login a medias")
-        nuevos = Gtk.CheckButton(label="Incluir los archivos nuevos (los que git todavía no sigue)", active=True)
-        solo = Gtk.CheckButton(label="Solo lo marcado para el commit", active=False, sensitive=marcados)
+        nombre = Gtk.Entry(activates_default=True, width_chars=34, placeholder_text=tr("ej: login a medias"))
+        nuevos = Gtk.CheckButton(label=tr("Incluir los archivos nuevos (los que git todavía no sigue)"), active=True)
+        solo = Gtk.CheckButton(label=tr("Solo lo marcado para el commit"), active=False, sensitive=marcados)
         solo.connect("toggled", lambda b: nuevos.set_sensitive(not b.get_active()))
         d, _, error = self._dialogo(
-            "Guardar aparte",
-            "Guardar aparte",
-            [("Nombre", nombre), (None, nuevos), (None, solo)],
-            "Saca tus cambios sin commitear y los guarda en una lista; la carpeta queda como el "
-            "último commit. Los recuperas cuando quieras en Cambios, en la columna de la derecha: "
-            "<b>Guardados aparte</b>.",
+            tr("Guardar aparte"),
+            tr("Guardar aparte"),
+            [(tr("Nombre"), nombre), (None, nuevos), (None, solo)],
+            tr(
+                "Saca tus cambios sin commitear y los guarda en una lista; la carpeta queda como el último "
+                "commit. Los recuperas cuando quieras en Cambios, en la columna de la derecha: <b>Guardados "
+                "aparte</b>."
+            ),
         )
         if d.run() != Gtk.ResponseType.OK:
             return d.destroy()
@@ -134,28 +143,28 @@ class AccionesGit:
         if nombre.get_text().strip():
             argv += ["-m", nombre.get_text().strip()]
         d.destroy()
-        self._correr(argv, "No se pudo guardar aparte")
+        self._correr(argv, tr("No se pudo guardar aparte"))
 
     def menu_guardado(self, g, widget):
         menu = Gtk.Menu()
         for texto, fn, ayuda in (
-            ("Ver los cambios", lambda: self.p.mostrar_commit(g["ref"]), None),
+            (tr("Ver los cambios"), lambda: self.p.mostrar_commit(g["ref"]), None),
             (
-                "Recuperar (y sacarlo de la lista)",
+                tr("Recuperar (y sacarlo de la lista)"),
                 lambda: self.recuperar(g, quitar=True),
-                "Vuelve a poner esos cambios en la carpeta (git stash pop)",
+                tr("Vuelve a poner esos cambios en la carpeta (git stash pop)"),
             ),
             (
-                "Aplicar (y dejarlo en la lista)",
+                tr("Aplicar (y dejarlo en la lista)"),
                 lambda: self.recuperar(g, quitar=False),
-                "Pone esos cambios en la carpeta y lo conserva guardado (git stash apply)",
+                tr("Pone esos cambios en la carpeta y lo conserva guardado (git stash apply)"),
             ),
             (
-                "Crear una rama con esto…",
+                tr("Crear una rama con esto…"),
                 lambda: self.rama_de_guardado(g),
-                "Una rama nueva desde donde lo guardaste, con esos cambios (git stash branch)",
+                tr("Una rama nueva desde donde lo guardaste, con esos cambios (git stash branch)"),
             ),
-            ("Borrar…", lambda: self.borrar_guardado(g), None),
+            (tr("Borrar…"), lambda: self.borrar_guardado(g), None),
         ):
             item = Gtk.MenuItem(label=texto)
             if ayuda:
@@ -168,16 +177,19 @@ class AccionesGit:
         self.menu = menu
 
     def recuperar(self, g, quitar=True):
-        self._correr(["git", "stash", "pop" if quitar else "apply", g["ref"]], "No se pudo recuperar lo guardado")
+        self._correr(["git", "stash", "pop" if quitar else "apply", g["ref"]], tr("No se pudo recuperar lo guardado"))
 
     def rama_de_guardado(self, g):
-        nombre = Gtk.Entry(activates_default=True, width_chars=32, placeholder_text="feature/nombre")
+        nombre = Gtk.Entry(activates_default=True, width_chars=32, placeholder_text=tr("feature/nombre"))
         d, _, error = self._dialogo(
-            "Crear una rama con lo guardado",
-            "Crear",
-            [("Nombre", nombre)],
-            f"Desde donde guardaste <b>{GLib.markup_escape_text(g['nombre'])}</b>, con esos cambios "
-            "puestos. Te cambias a esa rama y lo guardado sale de la lista.",
+            tr("Crear una rama con lo guardado"),
+            tr("Crear"),
+            [(tr("Nombre"), nombre)],
+            tr(
+                "Desde donde guardaste <b>{nombre}</b>, con esos cambios puestos. Te cambias a esa rama y lo "
+                "guardado sale de la lista.",
+                nombre=GLib.markup_escape_text(g["nombre"]),
+            ),
         )
         while d.run() == Gtk.ResponseType.OK:
             problema = self._nombre_rama_valido(nombre.get_text().strip())
@@ -186,14 +198,16 @@ class AccionesGit:
                 continue
             n = nombre.get_text().strip()
             d.destroy()
-            return self._correr(["git", "stash", "branch", n, g["ref"]], "No se pudo crear la rama")
+            return self._correr(["git", "stash", "branch", n, g["ref"]], tr("No se pudo crear la rama"))
         d.destroy()
 
     def borrar_guardado(self, g):
         if self.app.confirmar(
-            f"¿Borrar «{g['nombre']}»?", "Se pierden esos cambios guardados (no se puede deshacer desde Zonda).", "Borrar"
+            tr("¿Borrar «{nombre}»?", nombre=g["nombre"]),
+            tr("Se pierden esos cambios guardados (no se puede deshacer desde Zonda)."),
+            tr("Borrar"),
         ):
-            self._correr(["git", "stash", "drop", g["ref"]], "No se pudo borrar")
+            self._correr(["git", "stash", "drop", g["ref"]], tr("No se pudo borrar"))
 
     # --- un commit ---
     def menu_commit(self, ref, evento=None, widget=None, con_detalle=True):
@@ -212,39 +226,39 @@ class AccionesGit:
             menu.append(i)
 
         if con_detalle:
-            item("Ver el detalle", lambda: self.p.mostrar_commit(info["hash"]))
+            item(tr("Ver el detalle"), lambda: self.p.mostrar_commit(info["hash"]))
         item(
-            f"✨ Explícame este commit ({nombre_agente(self.p.agente)})",
+            tr("✨ Explícame este commit ({nombre_agente})", nombre_agente=nombre_agente(self.p.agente)),
             lambda: self.explicar(ref=info["hash"]),
-            ayuda="El agente del proyecto lee el commit y te cuenta qué hace, qué cambia y qué revisar",
+            ayuda=tr("El agente del proyecto lee el commit y te cuenta qué hace, qué cambia y qué revisar"),
         )
         menu.append(Gtk.SeparatorMenuItem())
-        item("Crear una rama acá…", lambda: self.crear_rama(info))
+        item(tr("Crear una rama acá…"), lambda: self.crear_rama(info))
         item(
-            f"Cherry-pick: traerlo a «{actual}»",
+            tr("Cherry-pick: traerlo a «{actual}»", actual=actual),
             lambda: self.cherry_pick(info),
             not en_rama and actual != "HEAD",
-            "Ya está en tu rama" if en_rama else "Crea en tu rama un commit nuevo con los mismos cambios",
+            tr("Ya está en tu rama") if en_rama else tr("Crea en tu rama un commit nuevo con los mismos cambios"),
         )
         item(
-            "Revert: deshacerlo con un commit nuevo",
+            tr("Revert: deshacerlo con un commit nuevo"),
             lambda: self.revertir(info),
             en_rama,
-            "Crea un commit que deshace sus cambios, sin borrar el historial (seguro en ramas compartidas)"
+            tr("Crea un commit que deshace sus cambios, sin borrar el historial (seguro en ramas compartidas)")
             if en_rama
-            else "Solo se puede revertir un commit que está en tu rama",
+            else tr("Solo se puede revertir un commit que está en tu rama"),
         )
-        item("Poner un tag…", lambda: self.poner_tag(info))
+        item(tr("Poner un tag…"), lambda: self.poner_tag(info))
         menu.append(Gtk.SeparatorMenuItem())
-        item("Copiar el hash", lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(info["hash"], -1))
+        item(tr("Copiar el hash"), lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(info["hash"], -1))
         item(
-            "Copiar el mensaje",
+            tr("Copiar el mensaje"),
             lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(
                 git_ok(self.raiz(), "show", "-s", "--format=%B", info["hash"]) or info["asunto"], -1
             ),
         )
         menu.append(Gtk.SeparatorMenuItem())
-        item(f"Llevar «{actual}» hasta este commit (reset)…", lambda: self.reset(info), actual != "HEAD")
+        item(tr("Llevar «{actual}» hasta este commit (reset)…", actual=actual), lambda: self.reset(info), actual != "HEAD")
         menu.show_all()
         if evento:
             menu.attach_to_widget(widget or self.app.win, None)
@@ -257,7 +271,7 @@ class AccionesGit:
     def _dialogo(self, titulo, accion, filas, texto=None):
         """Un diálogo chico con campos. filas = [(etiqueta, widget)]. Devuelve (diálogo, botón, etiqueta de error)."""
         d = Gtk.Dialog(title=titulo, transient_for=self.app.win, modal=True, use_header_bar=True)
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
         ok = d.add_button(accion, Gtk.ResponseType.OK)
         ok.get_style_context().add_class("suggested-action")
         d.set_default_response(Gtk.ResponseType.OK)
@@ -284,24 +298,24 @@ class AccionesGit:
 
     def _nombre_rama_valido(self, nombre):
         if not nombre:
-            return "Ponle un nombre."
+            return tr("Ponle un nombre.")
         if git_ok(self.raiz(), "check-ref-format", "--branch", nombre) is None:
-            return "Ese nombre no sirve para una rama (sin espacios, sin .. ni caracteres raros)."
+            return tr("Ese nombre no sirve para una rama (sin espacios, sin .. ni caracteres raros).")
         if git_ok(self.raiz(), "rev-parse", "--verify", "--quiet", f"refs/heads/{nombre}") is not None:
-            return f"Ya existe una rama «{nombre}»."
+            return tr("Ya existe una rama «{nombre}».", nombre=nombre)
         return None
 
     def crear_rama(self, info):
         esc = GLib.markup_escape_text
-        nombre = Gtk.Entry(placeholder_text="feature/nombre", activates_default=True, width_chars=32)
-        cambiar = Gtk.CheckButton(label="Cambiarme a esa rama", active=not self.p.padre, sensitive=not self.p.padre)
+        nombre = Gtk.Entry(placeholder_text=tr("feature/nombre"), activates_default=True, width_chars=32)
+        cambiar = Gtk.CheckButton(label=tr("Cambiarme a esa rama"), active=not self.p.padre, sensitive=not self.p.padre)
         if self.p.padre:
-            cambiar.set_tooltip_text("Las tareas trabajan siempre en su rama")
+            cambiar.set_tooltip_text(tr("Las tareas trabajan siempre en su rama"))
         d, _, error = self._dialogo(
-            "Crear una rama",
-            "Crear",
-            [("Nombre", nombre), (None, cambiar)],
-            f"Desde el commit <tt>{esc(info['corto'])}</tt> <b>{esc(info['asunto'])}</b>",
+            tr("Crear una rama"),
+            tr("Crear"),
+            [(tr("Nombre"), nombre), (None, cambiar)],
+            tr("Desde el commit <tt>{corto}</tt> <b>{asunto}</b>", corto=esc(info["corto"]), asunto=esc(info["asunto"])),
         )
         while d.run() == Gtk.ResponseType.OK:
             n = nombre.get_text().strip()
@@ -311,55 +325,66 @@ class AccionesGit:
                 continue
             argv = ["git", "switch", "-c", n, info["hash"]] if cambiar.get_active() else ["git", "branch", n, info["hash"]]
             d.destroy()
-            return self._correr(argv, "No se pudo crear la rama")
+            return self._correr(argv, tr("No se pudo crear la rama"))
         d.destroy()
 
     def cherry_pick(self, info):
         actual = self.actual()
         if not self.app.confirmar(
-            f"¿Traer «{info['asunto']}» a «{actual}»?",
-            f"Se crea en «{actual}» un commit nuevo con los mismos cambios de {info['corto']}. "
-            "Si algo choca, eliges: cancelar (no cambia nada) o resolverlo.",
+            tr("¿Traer «{asunto}» a «{actual}»?", asunto=info["asunto"], actual=actual),
+            tr(
+                "Se crea en «{actual}» un commit nuevo con los mismos cambios de {corto}. Si algo choca, eliges: "
+                "cancelar (no cambia nada) o resolverlo.",
+                actual=actual,
+                corto=info["corto"],
+            ),
             "Cherry-pick",
             destructivo=False,
         ):
             return
         merge = ["-m", "1"] if len(info["padres"]) > 1 else []
         self._correr(
-            ["git", "cherry-pick", *merge, info["hash"]], "No se pudo hacer el cherry-pick", abortar=["cherry-pick", "--abort"]
+            ["git", "cherry-pick", *merge, info["hash"]],
+            tr("No se pudo hacer el cherry-pick"),
+            abortar=["cherry-pick", "--abort"],
         )
 
     def revertir(self, info):
         if not self.app.confirmar(
-            f"¿Deshacer «{info['asunto']}»?",
-            f"Se crea un commit nuevo que deshace los cambios de {info['corto']}. El historial no "
-            "se borra: es la forma segura de deshacer en una rama compartida.",
+            tr("¿Deshacer «{asunto}»?", asunto=info["asunto"]),
+            tr(
+                "Se crea un commit nuevo que deshace los cambios de {corto}. El historial no se borra: es la "
+                "forma segura de deshacer en una rama compartida.",
+                corto=info["corto"],
+            ),
             "Revert",
             destructivo=False,
         ):
             return
         merge = ["-m", "1"] if len(info["padres"]) > 1 else []
-        self._correr(["git", "revert", "--no-edit", *merge, info["hash"]], "No se pudo revertir", abortar=["revert", "--abort"])
+        self._correr(
+            ["git", "revert", "--no-edit", *merge, info["hash"]], tr("No se pudo revertir"), abortar=["revert", "--abort"]
+        )
 
     def poner_tag(self, info):
         esc = GLib.markup_escape_text
         nombre = Gtk.Entry(placeholder_text="v1.2.0", activates_default=True, width_chars=24)
-        mensaje = Gtk.Entry(placeholder_text="(opcional) qué trae esta versión", activates_default=True, width_chars=40)
+        mensaje = Gtk.Entry(placeholder_text=tr("(opcional) qué trae esta versión"), activates_default=True, width_chars=40)
         hay_remoto = bool(git_ok(self.raiz(), "remote"))
-        subir = Gtk.CheckButton(label="Subirlo también al remoto", active=False, sensitive=hay_remoto)
+        subir = Gtk.CheckButton(label=tr("Subirlo también al remoto"), active=False, sensitive=hay_remoto)
         d, _, error = self._dialogo(
-            "Poner un tag",
-            "Crear tag",
-            [("Nombre", nombre), ("Mensaje", mensaje), (None, subir)],
-            f"En el commit <tt>{esc(info['corto'])}</tt> <b>{esc(info['asunto'])}</b>",
+            tr("Poner un tag"),
+            tr("Crear tag"),
+            [(tr("Nombre"), nombre), (tr("Mensaje"), mensaje), (None, subir)],
+            tr("En el commit <tt>{corto}</tt> <b>{asunto}</b>", corto=esc(info["corto"]), asunto=esc(info["asunto"])),
         )
         while d.run() == Gtk.ResponseType.OK:
             n = nombre.get_text().strip()
             if not n or git_ok(self.raiz(), "check-ref-format", f"refs/tags/{n}") is None:
-                error.set_text("Ese nombre no sirve para un tag.")
+                error.set_text(tr("Ese nombre no sirve para un tag."))
                 continue
             if git_ok(self.raiz(), "rev-parse", "--verify", "--quiet", f"refs/tags/{n}") is not None:
-                error.set_text(f"Ya existe el tag «{n}».")
+                error.set_text(tr("Ya existe el tag «{n}».", n=n))
                 continue
             texto = mensaje.get_text().strip()
             push = subir.get_active()
@@ -368,9 +393,9 @@ class AccionesGit:
             remoto = (git_ok(self.raiz(), "remote") or "origin").split()[0]
 
             def subir_tag(_salida, remoto=remoto, n=n):
-                self._correr(["git", "push", remoto, f"refs/tags/{n}"], "No se pudo subir el tag")
+                self._correr(["git", "push", remoto, f"refs/tags/{n}"], tr("No se pudo subir el tag"))
 
-            return self._correr(argv, "No se pudo crear el tag", subir_tag if push else None)
+            return self._correr(argv, tr("No se pudo crear el tag"), subir_tag if push else None)
         d.destroy()
 
     def reset(self, info):
@@ -384,31 +409,49 @@ class AccionesGit:
             subidos = salen - sin_subir
         cambios = self.sin_commitear()
         if not salen and not entran:
-            return self.app.aviso("No hay nada que mover", f"«{actual}» ya está en ese commit.")
-        texto = f"«{esc(actual)}» va a apuntar a <tt>{esc(info['corto'])}</tt> <b>{esc(info['asunto'])}</b>."
+            return self.app.aviso(tr("No hay nada que mover"), tr("«{actual}» ya está en ese commit.", actual=actual))
+        texto = tr(
+            "«{actual}» va a apuntar a <tt>{corto}</tt> <b>{asunto}</b>.",
+            actual=esc(actual),
+            corto=esc(info["corto"]),
+            asunto=esc(info["asunto"]),
+        )
         if salen:
-            texto += (
-                f"\n{plural(salen, 'commit')} sale{'n' if salen != 1 else ''} de la rama (git los guarda un tiempo en el reflog)."
+            texto += segun(
+                salen,
+                "\n{n} commit sale de la rama (git los guarda un tiempo en el reflog).",
+                "\n{n} commits salen de la rama (git los guarda un tiempo en el reflog).",
             )
         if entran:
-            texto += f"\nLa rama avanza {plural(entran, 'commit')}."
+            texto += tr("\nLa rama avanza {commits}.", commits=plural(entran, "commit"))
         if subidos:
-            texto += (
-                f"\n<span foreground='{tono('#f0883e')}'><b>{plural(subidos, 'commit')} "
-                f"ya está{'n' if subidos != 1 else ''} en el "
-                "remoto.</b> Para que el remoto quede igual habría que forzar el push (Zonda no lo hace). "
-                "Si la rama es compartida, mejor usa Revert.</span>"
+            texto += segun(
+                subidos,
+                "\n<span foreground='{color}'><b>{n} commit ya está en el remoto.</b> Para que el remoto quede igual "
+                "habría que forzar el push (Zonda no lo hace). Si la rama es compartida, mejor usa Revert.</span>",
+                "\n<span foreground='{color}'><b>{n} commits ya están en el remoto.</b> Para que el remoto quede igual "
+                "habría que forzar el push (Zonda no lo hace). Si la rama es compartida, mejor usa Revert.</span>",
+                color=tono("#f0883e"),
             )
-        mixto = Gtk.RadioButton(label="Conservar los cambios en la carpeta, sin marcar (recomendado)")
-        suave = Gtk.RadioButton(label="Conservar los cambios y dejarlos marcados para el próximo commit", group=mixto)
+        mixto = Gtk.RadioButton(label=tr("Conservar los cambios en la carpeta, sin marcar (recomendado)"))
+        suave = Gtk.RadioButton(label=tr("Conservar los cambios y dejarlos marcados para el próximo commit"), group=mixto)
         duro = Gtk.RadioButton(
-            label="Descartar todo: esos commits y "
-            + (plural(cambios, "cambio") + " sin commitear" if cambios else "los cambios sin commitear")
-            + " (los archivos nuevos que nunca agregaste a git se quedan)",
+            label=segun(
+                cambios,
+                "Descartar todo: esos commits y {n} cambio sin commitear (los archivos nuevos que nunca agregaste a git "
+                "se quedan)",
+                "Descartar todo: esos commits y {n} cambios sin commitear (los archivos nuevos que nunca agregaste a git "
+                "se quedan)",
+            )
+            if cambios
+            else tr(
+                "Descartar todo: esos commits y los cambios sin commitear (los archivos nuevos que nunca agregaste a git "
+                "se quedan)"
+            ),
             group=mixto,
         )
         d, ok, _ = self._dialogo(
-            "Llevar la rama a otro commit (reset)", "Hacer el reset", [(None, mixto), (None, suave), (None, duro)], texto
+            tr("Llevar la rama a otro commit (reset)"), tr("Hacer el reset"), [(None, mixto), (None, suave), (None, duro)], texto
         )
         ok.get_style_context().remove_class("suggested-action")
         ok.get_style_context().add_class("destructive-action")
@@ -418,16 +461,20 @@ class AccionesGit:
         if r != Gtk.ResponseType.OK:
             return
         if modo == "--hard" and not self.app.confirmar(
-            "¿Seguro que quieres descartar todo?",
-            (f"Se pierden {plural(cambios, 'cambio')} sin commitear, que no se pueden recuperar. " if cambios else "")
-            + (f"Y {plural(salen, 'commit')} sale{'n' if salen != 1 else ''} de la rama." if salen else ""),
-            "Descartar todo",
+            tr("¿Seguro que quieres descartar todo?"),
+            (
+                tr("Se pierden {cambios} sin commitear, que no se pueden recuperar. ", cambios=plural(cambios, "cambio"))
+                if cambios
+                else ""
+            )
+            + (segun(salen, "Y {n} commit sale de la rama.", "Y {n} commits salen de la rama.") if salen else ""),
+            tr("Descartar todo"),
         ):
             return
         try:
             git(raiz, "reset", modo, info["hash"])
         except ErrorGit as e:
-            self.app.aviso("No se pudo hacer el reset", str(e))
+            self.app.aviso(tr("No se pudo hacer el reset"), str(e))
         self._despues()
 
     # --- una rama ---
@@ -435,36 +482,44 @@ class AccionesGit:
         raiz, actual = self.raiz(), self.actual()
         n = int(git_ok(raiz, "rev-list", "--count", "--end-of-options", f"HEAD..{rama}") or 0)
         if not n:
-            return self.app.aviso("No hay nada para traer", f"«{actual}» ya tiene todos los commits de «{rama}».")
+            return self.app.aviso(
+                tr("No hay nada para traer"), tr("«{actual}» ya tiene todos los commits de «{rama}».", actual=actual, rama=rama)
+            )
         if self.sin_commitear():
             return self.app.aviso(
-                f"«{actual}» tiene cambios sin commitear",
-                "Commitéalos (o guárdalos aparte) antes de fusionar, así un choque no los mezcla.",
+                tr("«{actual}» tiene cambios sin commitear", actual=actual),
+                tr("Commitéalos (o guárdalos aparte) antes de fusionar, así un choque no los mezcla."),
             )
         if not self.app.confirmar(
-            f"¿Fusionar «{rama}» en «{actual}»?",
-            f"Trae {plural(n, 'commit')}. Si algo choca, eliges: cancelar (no cambia nada) o resolverlo.",
-            "Fusionar",
+            tr("¿Fusionar «{rama}» en «{actual}»?", rama=rama, actual=actual),
+            tr("Trae {commits}. Si algo choca, eliges: cancelar (no cambia nada) o resolverlo.", commits=plural(n, "commit")),
+            tr("Fusionar"),
             destructivo=False,
         ):
             return
-        self._correr(["git", "merge", "--no-edit", "--end-of-options", rama], "No se pudo fusionar", abortar=["merge", "--abort"])
+        self._correr(
+            ["git", "merge", "--no-edit", "--end-of-options", rama], tr("No se pudo fusionar"), abortar=["merge", "--abort"]
+        )
 
     def renombrar_rama(self, rama):
         tarea = self.rama_de_tarea(rama)
         if tarea:
             return self.app.aviso(
-                "Esa rama es de una tarea", f"La usa la tarea «{tarea.nombre}». Cambiar su nombre la desarmaría."
+                tr("Esa rama es de una tarea"),
+                tr("La usa la tarea «{nombre}». Cambiar su nombre la desarmaría.", nombre=tarea.nombre),
             )
         nombre = Gtk.Entry(text=rama, activates_default=True, width_chars=32)
         subida = git_ok(self.raiz(), "for-each-ref", "--format=%(upstream:short)", f"refs/heads/{rama}") or None
         texto = (
-            f"En el remoto sigue «{GLib.markup_escape_text(subida)}» con el nombre viejo. Con el nombre nuevo se publica la "
-            "próxima vez que hagas Push."
+            tr(
+                "En el remoto sigue «{subida}» con el nombre viejo. Con el nombre nuevo se publica la próxima "
+                "vez que hagas Push.",
+                subida=GLib.markup_escape_text(subida),
+            )
             if subida
             else None
         )
-        d, _, error = self._dialogo(f"Renombrar «{rama}»", "Renombrar", [("Nombre nuevo", nombre)], texto)
+        d, _, error = self._dialogo(tr("Renombrar «{rama}»", rama=rama), tr("Renombrar"), [(tr("Nombre nuevo"), nombre)], texto)
         while d.run() == Gtk.ResponseType.OK:
             n = nombre.get_text().strip()
             if n == rama:
@@ -487,10 +542,12 @@ class AccionesGit:
     def borrar_rama(self, rama):
         raiz, actual = self.raiz(), self.actual()
         if rama == actual:
-            return self.app.aviso("Es la rama en la que estás", "Cámbiate a otra rama antes de borrarla.")
+            return self.app.aviso(tr("Es la rama en la que estás"), tr("Cámbiate a otra rama antes de borrarla."))
         tarea = self.rama_de_tarea(rama)
         if tarea:
-            return self.app.aviso("Esa rama es de una tarea", f"La usa la tarea «{tarea.nombre}». Bórrala con «Borrar tarea».")
+            return self.app.aviso(
+                tr("Esa rama es de una tarea"), tr("La usa la tarea «{nombre}». Bórrala con «Borrar tarea».", nombre=tarea.nombre)
+            )
         # Con --branches, --exclude va sin "refs/heads/" (si no, la propia rama cuenta como "otra rama")
         solo_aca = int(
             git_ok(
@@ -508,22 +565,29 @@ class AccionesGit:
         )
         if solo_aca:
             ok = self.app.confirmar(
-                f"«{rama}» tiene {plural(solo_aca, 'commit')} que no está{'n' if solo_aca != 1 else ''} en ninguna otra rama",
-                "Si la borras, se pierde ese trabajo (git lo guarda un tiempo en el reflog, pero no aparece en ninguna rama).",
-                "Borrar igual",
+                segun(
+                    solo_aca,
+                    "«{rama}» tiene {n} commit que no está en ninguna otra rama",
+                    "«{rama}» tiene {n} commits que no están en ninguna otra rama",
+                    rama=rama,
+                ),
+                tr(
+                    "Si la borras, se pierde ese trabajo (git lo guarda un tiempo en el reflog, pero no aparece en ninguna rama)."
+                ),
+                tr("Borrar igual"),
             )
         else:
             ok = self.app.confirmar(
-                f"¿Borrar la rama «{rama}»?",
-                "Todos sus commits están en otras ramas: no se pierde nada. En el remoto no se toca.",
-                "Borrar",
+                tr("¿Borrar la rama «{rama}»?", rama=rama),
+                tr("Todos sus commits están en otras ramas: no se pierde nada. En el remoto no se toca."),
+                tr("Borrar"),
             )
         if not ok:
             return
         try:
             git(raiz, "branch", "-D", "--end-of-options", rama)
         except ErrorGit as e:
-            self.app.aviso("No se pudo borrar la rama", str(e))
+            self.app.aviso(tr("No se pudo borrar la rama"), str(e))
         self._despues()
 
     def comparar(self, rama):
@@ -533,23 +597,35 @@ class AccionesGit:
         al_reves = int(git_ok(raiz, "rev-list", "--count", "--end-of-options", f"{rama}..HEAD") or 0)
         commits = [renglon.split("\x1f") for renglon in salida.splitlines() if renglon.count("\x1f") == 3]
         d = Gtk.Dialog(
-            title=f"«{rama}» comparada con «{actual}»",
+            title=tr("«{rama}» comparada con «{actual}»", rama=rama, actual=actual),
             transient_for=self.app.win,
             modal=True,
             use_header_bar=True,
             default_width=720,
             default_height=460,
         )
-        d.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+        d.add_button(tr("Cerrar"), Gtk.ResponseType.CLOSE)
         caja = d.get_content_area()
         caja.set_spacing(6)
         caja.set_border_width(12)
         resumen = Gtk.Label(xalign=0, wrap=True)
         resumen.set_markup(
-            f"<b>«{GLib.markup_escape_text(rama)}» tiene {plural(len(commits), 'commit')} que «"
-            f"{GLib.markup_escape_text(actual)}» no tiene</b>"
-            + (f"\nY «{GLib.markup_escape_text(actual)}» tiene {plural(al_reves, 'commit')} que ella no." if al_reves else "")
-            + ("\nClic en un commit para ver su detalle." if commits else "")
+            tr(
+                "<b>«{rama}» tiene {commits} que «{actual}» no tiene</b>",
+                rama=GLib.markup_escape_text(rama),
+                commits=plural(len(commits), "commit"),
+                actual=GLib.markup_escape_text(actual),
+            )
+            + (
+                tr(
+                    "\nY «{actual}» tiene {commits} que ella no.",
+                    actual=GLib.markup_escape_text(actual),
+                    commits=plural(al_reves, "commit"),
+                )
+                if al_reves
+                else ""
+            )
+            + (tr("\nClic en un commit para ver su detalle.") if commits else "")
         )
         caja.add(resumen)
         lista = Gtk.ListBox(activate_on_single_click=True)

@@ -13,7 +13,8 @@ its panes, each agent picks up its conversation and each terminal returns to its
 It is a desktop app for Linux (GTK 3), written in Python. It used to be called Orquesta and then Zonda Terminal; the
 zonda is a wind that blows down from the Andes.
 
-**The interface and the manual are in Spanish for now.** The agents answer in whatever language you use.
+**The app is in English and Spanish** (☰ → **Settings** → General → Language); the manual is in Spanish for now. The
+agents answer in whatever language you use.
 
 **Website:** https://nikozv.github.io/ZondaTerminal/en/ (what it is, what it looks like and how to install it).
 
@@ -45,7 +46,7 @@ zonda is a wind that blows down from the Andes.
 - **Obsidian vault**, to read and edit: Markdown the way Obsidian shows it, Dataview (TABLE, LIST, TASK), links, renaming
   and moving notes with their links fixed, and search.
 - **Sticky notes** in colors, in a column on the right, per project or general, with reminders that notify you on the
-  desktop with a bell and a shake like the old Messenger (you can turn them off in ☰ → **Ajustes**, the settings).
+  desktop with a bell and a shake like the old Messenger (you can turn them off in ☰ → **Settings**).
 - **Custom commands**, like Terminator's (and yours are imported from there): right-click a terminal and they type
   themselves, grouped in submenus.
 - **Saved prompts** for the agents ("review my changes", "write tests"): pick one and it reaches them already written.
@@ -57,8 +58,8 @@ zonda is a wind that blows down from the Andes.
 - **Themes**: Rústico and Brisa, plus four retro ones: Solaris (CDE), Fósforo, Ámbar and Turbo (DOS). All in light and
   dark.
 
-The [user manual](src/zonda/manual/manual.md) (in Spanish, with screenshots) opens as a PDF from the app: ☰ → **Manual de
-uso** (or <kbd>F1</kbd>). **Acerca de Zonda**, in the same menu, shows the version.
+The [user manual](src/zonda/manual/manual.md) (in Spanish, with screenshots) opens as a PDF from the app: ☰ → **User
+manual** (or <kbd>F1</kbd>). **About Zonda**, in the same menu, shows the version.
 
 ## Requirements
 
@@ -100,7 +101,7 @@ cd zonda && ./instalar.sh
 
 It copies the package to `~/.local/share/zonda` and the commands `zonda` (the app) and `zt` (manage projects from the
 terminal) to `~/.local/bin`, plus the icon and the entry in the applications menu. To update, run it again and restart the
-app (or let Zonda update itself: ☰ → **Buscar actualizaciones**).
+app (or let Zonda update itself: ☰ → **Check for updates**).
 
 Before installing, it checks what Zonda needs from the system. If something is missing, it tells you what it is and what
 it is for, and on systems with apt it offers to install it with `sudo apt install` (it asks first; that is the only thing
@@ -140,7 +141,7 @@ In `~/.config/zonda/` (or `$ZONDA_DIR`):
 | `sesion.json` | What you had open: panes, folders, conversations, theme, your sessions. |
 | `sesiones/` | The images you chose for your sessions. |
 | `novedades.json` | Which version you last opened and which release notes you have seen. |
-| `scroll/` | What was on screen in each terminal (can be turned off in ☰ → **Ajustes** → Terminales). |
+| `scroll/` | What was on screen in each terminal (can be turned off in ☰ → **Settings** → Terminals). |
 | `eventos/` | What each agent reports (working, waiting for you, asking for permission). |
 | `zonda.log` | Errors that don't stop the app but are worth being able to see. |
 

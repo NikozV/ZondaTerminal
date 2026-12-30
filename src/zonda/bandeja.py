@@ -2,9 +2,15 @@
 
 from typing import NamedTuple
 
+from zonda.idioma import tr
+
 GRUPOS = ("permiso", "termino", "trabajando", "visto")
-TITULOS = {"permiso": "Piden permiso", "termino": "Terminaron", "trabajando": "Trabajando", "visto": "Ya los viste"}
-QUE_HACE = {"permiso": "necesita tu permiso", "termino": "terminó", "trabajando": "trabajando", "visto": "terminó"}
+TITULOS = {
+    "permiso": tr("Piden permiso"),
+    "termino": tr("Terminaron"),
+    "trabajando": tr("Trabajando"),
+    "visto": tr("Ya los viste"),
+}
 
 
 class Agente(NamedTuple):
@@ -33,19 +39,23 @@ def cuanto(segundos):
     """«ahora», «3 min», «2 h 5 min», «1 día»."""
     minutos = max(0, int(segundos // 60))  # el reloj de la PC pudo volver atrás
     if not minutos:
-        return "ahora"
+        return tr("ahora")
     if minutos < 60:
         return f"{minutos} min"
     horas, minutos = divmod(minutos, 60)
     if horas < 24:
         return f"{horas} h {minutos} min" if minutos else f"{horas} h"
     dias = horas // 24
-    return "1 día" if dias == 1 else f"{dias} días"
+    return tr("1 día") if dias == 1 else tr("{dias} días", dias=dias)
 
 
 def describir(grupo, segundos):
     """«necesita tu permiso hace 3 min», «trabajando desde hace 2 h», «terminó recién»."""
     hace = cuanto(segundos)
-    if hace == "ahora":
-        return f"{QUE_HACE[grupo]} recién" if grupo != "trabajando" else "empezó recién"
-    return f"{QUE_HACE[grupo]} {'desde hace' if grupo == 'trabajando' else 'hace'} {hace}"
+    if hace == tr("ahora"):
+        return {"permiso": tr("necesita tu permiso recién"), "trabajando": tr("empezó recién")}.get(grupo, tr("terminó recién"))
+    if grupo == "permiso":
+        return tr("necesita tu permiso hace {hace}", hace=hace)
+    if grupo == "trabajando":
+        return tr("trabajando desde hace {hace}", hace=hace)
+    return tr("terminó hace {hace}", hace=hace)

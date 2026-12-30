@@ -9,6 +9,7 @@ import time
 from re import _parser as _sre  # para revisar la forma de una expresión antes de usarla (ver regex_segura)
 from urllib.parse import urlencode
 
+from zonda.idioma import tr
 from zonda.notas.markdown import Markdown
 from zonda.notas.texto import _attr, _esc
 
@@ -32,11 +33,11 @@ def _repeticiones(sub, dentro=False):
             minimo, maximo, adentro = av
             variable = minimo != maximo
             if variable and dentro:
-                raise ValueError("tiene una repetición dentro de otra, como (a+)+")
+                raise ValueError(tr("tiene una repetición dentro de otra, como (a+)+"))
             total += variable + _repeticiones(adentro, dentro or maximo > 1)
         elif op is _sre.BRANCH:
             if dentro:
-                raise ValueError("tiene opciones con | dentro de una repetición, como (a|ab)+")
+                raise ValueError(tr("tiene opciones con | dentro de una repetición, como (a|ab)+"))
             total += max(_repeticiones(rama, dentro) for rama in av[1])
         elif op is _sre.SUBPATTERN:
             total += _repeticiones(av[-1], dentro)
@@ -45,7 +46,7 @@ def _repeticiones(sub, dentro=False):
         elif op is _sre.ATOMIC_GROUP:
             total += _repeticiones(av, dentro)
         elif op in (_sre.GROUPREF, _sre.GROUPREF_EXISTS):
-            raise ValueError("usa referencias a grupos, como \\1")
+            raise ValueError(tr("usa referencias a grupos, como \\1"))
     return total
 
 
@@ -53,17 +54,21 @@ def _repeticiones(sub, dentro=False):
 def regex_segura(patron):
     """La expresión compilada y hasta cuántos caracteres del texto mira. ErrorDataview si no sirve o puede colgar Zonda."""
     if len(patron) > TOPE_PATRON:
-        raise ErrorDataview(f"la expresión regular es muy larga (más de {TOPE_PATRON} caracteres)")
+        raise ErrorDataview(tr("la expresión regular es muy larga (más de {tope_patron} caracteres)", tope_patron=TOPE_PATRON))
     try:
         compilada = re.compile(patron)
         repeticiones = _repeticiones(_sre.parse(patron))
     except re.error as e:
-        raise ErrorDataview(f"la expresión regular «{patron}» no es válida: {e}") from None
+        raise ErrorDataview(tr("la expresión regular «{patron}» no es válida: {e}", patron=patron, e=e)) from None
     except (ValueError, RecursionError) as e:
-        raise ErrorDataview(f"la expresión regular «{patron}» puede tardar demasiado: {e}") from None
+        raise ErrorDataview(tr("la expresión regular «{patron}» puede tardar demasiado: {e}", patron=patron, e=e)) from None
     if repeticiones > TOPE_REPETICIONES:
         raise ErrorDataview(
-            f"la expresión regular «{patron}» puede tardar demasiado: tiene más de {TOPE_REPETICIONES} repeticiones"
+            tr(
+                "la expresión regular «{patron}» puede tardar demasiado: tiene más de {tope_repeticiones} repeticiones",
+                patron=patron,
+                tope_repeticiones=TOPE_REPETICIONES,
+            )
         )
     return compilada, TOPE_TEXTO_REGEX[repeticiones > 2]
 
@@ -364,7 +369,7 @@ class ParserDV:
         while pos < len(texto):
             m = RE_TOKEN_DV.match(texto, pos)
             if not m:
-                raise ErrorDataview(f"no entiendo «{texto[pos : pos + 12]}»")
+                raise ErrorDataview(tr("no entiendo «{valor}»", valor=texto[pos : pos + 12]))
             if m.lastgroup != "espacio":
                 self.t.append((m.lastgroup, m.group(), m.start(), m.end()))
             pos = m.end()
@@ -384,7 +389,9 @@ class ParserDV:
 
     def tomar(self, tipo, valor=None):
         if not self.es(tipo, valor):
-            raise ErrorDataview(f"esperaba {valor or tipo} y encontré «{self.ver()[1] or 'el final'}»")
+            raise ErrorDataview(
+                tr("esperaba {valor} y encontré «{valor2}»", valor=valor or tipo, valor2=self.ver()[1] or tr("el final"))
+            )
         self.i += 1
         return self.t[self.i - 1]
 
@@ -395,7 +402,7 @@ class ParserDV:
     def consulta(self):
         tipo = self.tomar("id")[1].upper()
         if tipo not in ("TABLE", "LIST", "TASK"):
-            raise ErrorDataview(f"las consultas {tipo} todavía no se pueden ver acá (sí en Obsidian)")
+            raise ErrorDataview(tr("las consultas {tipo} todavía no se pueden ver acá (sí en Obsidian)", tipo=tipo))
         q = {"tipo": tipo, "sin_id": False, "cols": [], "valor": None, "desde": None, "pasos": []}
         if self.es("id", "WITHOUT") and self.es("id", "ID", 1):
             self.i += 2
@@ -446,9 +453,9 @@ class ParserDV:
             elif palabra == "LIMIT":
                 q["pasos"].append(("limit", int(float(self.tomar("num")[1]))))
             elif palabra == "FLATTEN":
-                raise ErrorDataview("FLATTEN todavía no se puede ver acá (sí en Obsidian)")
+                raise ErrorDataview(tr("FLATTEN todavía no se puede ver acá (sí en Obsidian)"))
             else:
-                raise ErrorDataview(f"no entiendo «{palabra}»")
+                raise ErrorDataview(tr("no entiendo «{palabra}»", palabra=palabra))
         return q
 
     def fuente(self):
@@ -487,7 +494,7 @@ class ParserDV:
             destino = self.tomar("enlace")[1][2:-2]
             self.tomar("op", ")")
             return ("salientes", destino)
-        raise ErrorDataview(f"no entiendo el FROM «{tok[1]}»")
+        raise ErrorDataview(tr("no entiendo el FROM «{tok}»", tok=tok[1]))
 
     # --- expresiones ---
     def expr(self):
@@ -612,8 +619,8 @@ class ParserDV:
                 return ("lit", None)
             return ("var", nombre)
         if tok[0] == "fin":
-            raise ErrorDataview("la consulta se corta antes de tiempo: falta algo al final")
-        raise ErrorDataview(f"no entiendo «{tok[1]}»")
+            raise ErrorDataview(tr("la consulta se corta antes de tiempo: falta algo al final"))
+        raise ErrorDataview(tr("no entiendo «{tok}»", tok=tok[1]))
 
 
 def usa_variable(nodo, nombre):
@@ -649,10 +656,10 @@ class Dataview:
         except ErrorDataview as e:
             problema = str(e)
         except RecursionError:
-            problema = "la consulta es demasiado anidada"
+            problema = tr("la consulta es demasiado anidada")
         except Exception as e:  # una consulta rara no tiene que romper la nota
             log.debug("consulta de Dataview que no se pudo resolver", exc_info=True)
-            problema = f"no pude resolverla ({type(e).__name__}: {e})"
+            problema = tr("no pude resolverla ({name}: {e})", name=type(e).__name__, e=e)
         return f'<div class="dv-error"><b>Dataview:</b> {_esc(problema)}<pre><code>{_esc(codigo)}</code></pre></div>'
 
     # --- ejecutar ---
@@ -802,13 +809,13 @@ class Dataview:
         if tipo == "fn":
             return self._funcion(n[1], n[2], fila, local)
         if tipo == "lambda":
-            raise ErrorDataview("una función (x) => … solo va dentro de filter, map, any o all")
-        raise ErrorDataview(f"no sé resolver {tipo}")
+            raise ErrorDataview(tr("una función (x) => … solo va dentro de filter, map, any o all"))
+        raise ErrorDataview(tr("no sé resolver {tipo}", tipo=tipo))
 
     def _funcion(self, nombre, args, fila, local):
         if nombre in ("filter", "map", "any", "all", "none"):
             if len(args) != 2 or args[1][0] != "lambda":
-                raise ErrorDataview(f"{nombre}(lista, (x) => …)")
+                raise ErrorDataview(tr("{nombre}(lista, (x) => …)", nombre=nombre))
             lista = self.eval(args[0], fila, local)
             lista = lista if isinstance(lista, list) else ([] if lista is None else [lista])
             params, cuerpo = args[1][1], args[1][2]
@@ -832,7 +839,7 @@ class Dataview:
 
         if nombre in ("contains", "icontains", "econtains"):
             if len(v) != 2:
-                raise ErrorDataview(f"{nombre}(dónde, qué)")
+                raise ErrorDataview(tr("{nombre}(dónde, qué)", nombre=nombre))
             donde, que = v
             if isinstance(donde, Enlace):
                 donde = donde.rel or donde.nombre
@@ -935,7 +942,7 @@ class Dataview:
                 if isinstance(x, list)
                 else "string"
             )
-        raise ErrorDataview(f"la función {nombre}() todavía no se puede ver acá (sí en Obsidian)")
+        raise ErrorDataview(tr("la función {nombre}() todavía no se puede ver acá (sí en Obsidian)", nombre=nombre))
 
     # --- mostrar ---
     def _regex(self, nombre, patron, texto):
@@ -943,7 +950,7 @@ class Dataview:
         compilada, tope = regex_segura(patron)
         nota = self.md.tope
         if nota.segundos_regex > TOPE_SEGUNDOS_REGEX:
-            raise ErrorDataview("las expresiones regulares de esta nota ya tardaron demasiado")
+            raise ErrorDataview(tr("las expresiones regulares de esta nota ya tardaron demasiado"))
         texto = texto[:tope]
         inicio = time.monotonic()
         try:
@@ -988,7 +995,7 @@ class Dataview:
 
     def _tabla(self, q, filas, agrupado):
         cols = q["cols"]
-        cabeza = [] if q["sin_id"] else [("Grupo" if agrupado else "Nota") + f" ({len(filas)})"]
+        cabeza = [] if q["sin_id"] else [(tr("Grupo") if agrupado else tr("Nota")) + f" ({len(filas)})"]
         cabeza += [nombre for nombre, _ in cols]
         th = "".join(f"<th>{_esc(c)}</th>" for c in cabeza)
         filas_html = []
@@ -1011,7 +1018,7 @@ class Dataview:
             for f in filas:
                 filas_html.append(fila_html(f, self.valor_html(f.clave if isinstance(f, GrupoDV) else self._id(f))))
         if not filas:
-            return '<div class="dv-vacio">Sin resultados para esta tabla.</div>'
+            return tr('<div class="dv-vacio">Sin resultados para esta tabla.</div>')
         return f'<div class="tabla"><table><thead><tr>{th}</tr></thead><tbody>{"".join(filas_html)}</tbody></table></div>'
 
     @staticmethod
@@ -1030,7 +1037,7 @@ class Dataview:
             return valor if q["sin_id"] else f"{self.valor_html(self._id(f))}: {valor}"
 
         if not filas:
-            return '<div class="dv-vacio">Sin resultados para esta lista.</div>'
+            return tr('<div class="dv-vacio">Sin resultados para esta lista.</div>')
         if agrupado:
             return (
                 "<ul>"
@@ -1052,7 +1059,7 @@ class Dataview:
                 por_nota.setdefault(t.pagina.rel, []).append(t)
             grupos = [(self.valor_html(Enlace(rel)), ts) for rel, ts in por_nota.items()]
         if not grupos:
-            return '<div class="dv-vacio">Sin tareas para mostrar.</div>'
+            return tr('<div class="dv-vacio">Sin tareas para mostrar.</div>')
         partes = []
         for titulo, tareas in grupos:
             items = []
@@ -1063,9 +1070,14 @@ class Dataview:
                 href = "orq:tarea?" + urlencode({"r": t.pagina.rel, "l": t.linea})
                 simbolo = "✓" if hecha else ("" if t.estado == " " else _esc(t.estado))
                 items.append(
-                    f'<li class="tarea{" hecha" if hecha else ""}"><a class="caja{" hecha" if hecha else ""}" '
-                    f'href="{_attr(href)}" title="Marcar / desmarcar">{simbolo}</a>'
-                    f'<span class="t">{self._inline(t.texto, t.pagina.rel)}</span></li>'
+                    tr(
+                        '<li class="tarea{valor}"><a class="caja{valor}" href="{href}" title="Marcar / '
+                        'desmarcar">{simbolo}</a><span class="t">{inline}</span></li>',
+                        valor=" hecha" if hecha else "",
+                        href=_attr(href),
+                        simbolo=simbolo,
+                        inline=self._inline(t.texto, t.pagina.rel),
+                    )
                 )
             partes.append(
                 f'<div class="dv-titulo-grupo">{titulo} <span class="dv-cuenta">({len(items)})</span></div>'

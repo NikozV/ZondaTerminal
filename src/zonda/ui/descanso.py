@@ -9,7 +9,9 @@ import math
 import threading
 
 from zonda.colores import tono
+from zonda.idioma import decimal, tr
 from zonda.juegos import ahorcado, cazabugs, deploy, preguntas, records
+from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango, PangoCairo, cairo
 
 log = logging.getLogger(__name__)
@@ -63,11 +65,11 @@ def texto(cr, s, x, y, tam=14, c=TEXTO, mono=False, negrita=False, alinear=0.0, 
 
 
 def miles(n):
-    return f"{n:,}".replace(",", ".")
+    return decimal(f"{n:,}")
 
 
 def seguidas(n):
-    return f"{n} seguida" if n == 1 else f"{n} seguidas"
+    return plural(n, "seguida")
 
 
 # El logo de Paroz Labs en trazos, en las coordenadas de la imagen original (la cabeza ocupa x 40-370, y 15-360).
@@ -262,7 +264,7 @@ class VentanaJuego:
     def __init__(self, app):
         self.app = app
         w = self.win = Gtk.Window(title=self.TITULO, transient_for=app.win, destroy_with_parent=True)
-        w.set_titlebar(Gtk.HeaderBar(title=self.TITULO, subtitle="Tómate un descanso", show_close_button=True))
+        w.set_titlebar(Gtk.HeaderBar(title=self.TITULO, subtitle=tr("Tómate un descanso"), show_close_button=True))
         w.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
         w.set_default_size(round(self.ANCHO * 1.25), round(self.ALTO * 1.25))
         self.area = Gtk.DrawingArea()
@@ -313,7 +315,7 @@ class VentanaJuego:
         pass
 
     def cartel_fin(self):
-        return "Fin", ""
+        return tr("Fin"), ""
 
     # lo de todos
     @staticmethod
@@ -386,11 +388,15 @@ class VentanaJuego:
             if self.AYUDA and self.reloj < 4 and not self.pausa and not self.terminado():
                 texto(cr, self.AYUDA, self.ANCHO / 2, self.AYUDA_Y, 12, TENUE, alinear=0.5)
             if self.pausa:
-                self._cartel(cr, "En pausa", "P para seguir · Esc para salir")
+                self._cartel(cr, tr("En pausa"), tr("P para seguir · Esc para salir"))
             elif self.ANIMADO and self.terminado():
                 titulo, detalle = self.cartel_fin()
-                record = "¡Récord nuevo!" if self.record_nuevo else f"Récord {miles(self.record)}"
-                self._cartel(cr, titulo, f"{detalle}\n{record}\n\nEnter para jugar de nuevo · Esc para salir")
+                record = tr("¡Récord nuevo!") if self.record_nuevo else tr("Récord {record}", record=miles(self.record))
+                self._cartel(
+                    cr,
+                    titulo,
+                    tr("{detalle}\n{record}\n\nEnter para jugar de nuevo · Esc para salir", detalle=detalle, record=record),
+                )
         except Exception:
             log.exception("no se pudo dibujar el juego %s", self.CLAVE)
         return True
@@ -404,9 +410,9 @@ class VentanaJuego:
 
 
 class JuegoCazabugs(VentanaJuego):
-    TITULO, CLAVE = "Cazabugs", "cazabugs"
+    TITULO, CLAVE = tr("Cazabugs"), "cazabugs"
     ANCHO, ALTO = cazabugs.ANCHO, cazabugs.ALTO
-    AYUDA = "← → te mueves · Espacio dispara · P pausa · Esc sale"
+    AYUDA = tr("← → te mueves · Espacio dispara · P pausa · Esc sale")
     AYUDA_Y = 262  # entre los bugs y los tests
 
     def empezar(self):
@@ -420,8 +426,8 @@ class JuegoCazabugs(VentanaJuego):
         return self.juego.puntos
 
     def cartel_fin(self):
-        titulo = "Los bugs llegaron a producción" if self.juego.motivo == "produccion" else "Te quedaste sin vidas"
-        return titulo, f"Puntos {miles(self.juego.puntos)} · nivel {self.juego.nivel}"
+        titulo = tr("Los bugs llegaron a producción") if self.juego.motivo == "produccion" else tr("Te quedaste sin vidas")
+        return titulo, tr("Puntos {puntos} · nivel {nivel}", puntos=miles(self.juego.puntos), nivel=self.juego.nivel)
 
     def avanzar(self, dt):
         a = self.apretadas
@@ -429,11 +435,11 @@ class JuegoCazabugs(VentanaJuego):
 
     def dibujar(self, cr):
         j = self.juego
-        texto(cr, f"Nivel {j.nivel}", 16, 10, 13, TENUE)
-        texto(cr, f"Puntos {miles(j.puntos)}", self.ANCHO / 2, 10, 13, TEXTO, alinear=0.5)
+        texto(cr, tr("Nivel {nivel}", nivel=j.nivel), 16, 10, 13, TENUE)
+        texto(cr, tr("Puntos {puntos}", puntos=miles(j.puntos)), self.ANCHO / 2, 10, 13, TEXTO, alinear=0.5)
         for i in range(j.vidas):
             dibujar_logo(cr, self.ANCHO - 34 - i * 28, 6, 24, 24)
-        texto(cr, "Vidas", self.ANCHO - 34 - j.vidas * 28, 10, 13, TENUE, alinear=1)
+        texto(cr, tr("Vidas"), self.ANCHO - 34 - j.vidas * 28, 10, 13, TENUE, alinear=1)
         fase = int(self.reloj * 3) % 2
         for e in j.vivos:
             if e.tipo == "bug":
@@ -475,15 +481,15 @@ class JuegoCazabugs(VentanaJuego):
         cr.move_to(0, piso)
         cr.line_to(self.ANCHO, piso)
         cr.stroke()
-        texto(cr, "producción", self.ANCHO - 10, piso - 16, 10, APAGADO, alinear=1)
+        texto(cr, tr("producción"), self.ANCHO - 10, piso - 16, 10, APAGADO, alinear=1)
         if not (j.invulnerable and int(self.reloj * 10) % 2):  # recién tocado, titila
             dibujar_logo(cr, j.x, cazabugs.JUGADOR_Y, *cazabugs.JUGADOR)
 
 
 class JuegoDeploy(VentanaJuego):
-    TITULO, CLAVE = "Deploy del viernes", "deploy"
+    TITULO, CLAVE = tr("Deploy del viernes"), "deploy"
     ANCHO, ALTO = deploy.ANCHO, deploy.ALTO
-    AYUDA = "Espacio o ↑ saltas · ↓ te agachas · P pausa · Esc sale"
+    AYUDA = tr("Espacio o ↑ saltas · ↓ te agachas · P pausa · Esc sale")
 
     def empezar(self):
         super().empezar()
@@ -496,12 +502,12 @@ class JuegoDeploy(VentanaJuego):
         return self.juego.puntos
 
     def cartel_fin(self):
-        return "Se cayó producción", f"Puntos {miles(self.juego.puntos)} · {self.hora()}"
+        return tr("Se cayó producción"), tr("Puntos {puntos} · {hora}", puntos=miles(self.juego.puntos), hora=self.hora())
 
     def hora(self):
         """Viernes 17:59 y corriendo: cuanto más aguantas, más tarde se te hace."""
         minutos = 17 * 60 + 59 + self.juego.puntos // 40
-        return f"viernes {minutos // 60 % 24:02d}:{minutos % 60:02d}"
+        return tr("viernes {minutos:02d}:{minutos2:02d}", minutos=minutos // 60 % 24, minutos2=minutos % 60)
 
     def avanzar(self, dt):
         a = self.apretadas
@@ -510,7 +516,16 @@ class JuegoDeploy(VentanaJuego):
     def dibujar(self, cr):
         j = self.juego
         texto(cr, self.hora().capitalize(), 16, 10, 13, TENUE, mono=True)
-        texto(cr, f"Récord {self.record:05d}   {j.puntos:05d}", self.ANCHO - 16, 10, 13, TEXTO, mono=True, alinear=1)
+        texto(
+            cr,
+            tr("Récord {record:05d}   {puntos:05d}", record=self.record, puntos=j.puntos),
+            self.ANCHO - 16,
+            10,
+            13,
+            TEXTO,
+            mono=True,
+            alinear=1,
+        )
         color(cr, CASILLA)
         for base, alto in ((120, 58), (470, 46)):  # nubes, lejos: se mueven despacio
             x = (base - j.distancia * 0.08) % (self.ANCHO + 120) - 60
@@ -543,7 +558,7 @@ class JuegoDeploy(VentanaJuego):
 class JuegoFuncion(VentanaJuego):
     """El ahorcado: la pista es lo que hace una función de tu proyecto, y hay que adivinar cómo se llama."""
 
-    TITULO, CLAVE = "La función perdida", "funcion"
+    TITULO, CLAVE = tr("La función perdida"), "funcion"
     ANCHO, ALTO = 640, 380
     ANIMADO = False
     LETRAS = "abcdefghijklmnopqrstuvwxyz"
@@ -645,22 +660,37 @@ class JuegoFuncion(VentanaJuego):
 
     def dibujar(self, cr):
         if self.lista is None:
-            texto(cr, "Buscando funciones en tu proyecto…", self.ANCHO / 2, self.ALTO / 2 - 10, 15, TENUE, alinear=0.5)
+            texto(cr, tr("Buscando funciones en tu proyecto…"), self.ANCHO / 2, self.ALTO / 2 - 10, 15, TENUE, alinear=0.5)
             return
         r = self.ronda
         if self.propias:
-            origen = f"De tu proyecto: {self.proyecto}"
+            origen = tr("De tu proyecto: {proyecto}", proyecto=self.proyecto)
         elif self.proyecto:
-            origen = "Preguntas de siempre: tu proyecto casi no tiene funciones descritas"
+            origen = tr("Preguntas de siempre: tu proyecto casi no tiene funciones descritas")
         else:
-            origen = "Preguntas de siempre"
+            origen = tr("Preguntas de siempre")
         texto(cr, origen, 20, 14, 12, TENUE, ancho=400)
-        texto(cr, f"Seguidas {self.racha} · récord {self.record}", self.ANCHO - 20, 14, 12, TENUE, alinear=1)
+        texto(
+            cr,
+            tr("Seguidas {racha} · récord {record}", racha=self.racha, record=self.record),
+            self.ANCHO - 20,
+            14,
+            12,
+            TENUE,
+            alinear=1,
+        )
         self._horca(cr, r.errores, r.perdida)
-        texto(cr, f"Errores {r.errores} de {ahorcado.ERRORES}", 30, 318, 12, ROJO if r.errores else APAGADO)
+        texto(
+            cr,
+            tr("Errores {errores} de {errores2}", errores=r.errores, errores2=ahorcado.ERRORES),
+            30,
+            318,
+            12,
+            ROJO if r.errores else APAGADO,
+        )
 
         x = 210
-        texto(cr, "¿Cómo se llama la función?", x, 56, 13, TENUE)
+        texto(cr, tr("¿Cómo se llama la función?"), x, 56, 13, TENUE)
         _, alto = texto(cr, f"«{r.pregunta.pista}»", x, 78, 16, TEXTO, ancho=self.ANCHO - x - 20)
         donde = r.pregunta.donde
         texto(cr, donde if self.propias else f"En {donde}", x, 84 + alto, 12, APAGADO, mono=True, ancho=self.ANCHO - x - 20)
@@ -684,15 +714,19 @@ class JuegoFuncion(VentanaJuego):
                 texto(cr, c, cx + celda / 2, arriba + tam * 0.1, tam, TEXTO, mono=True, alinear=0.5)
 
         if self.arriesgando is not None:
-            texto(cr, f"¿Cuál es? {self.arriesgando}▏", x, 266, 16, ACENTO, mono=True)
-            texto(cr, "Enter confirma · Esc vuelve a las letras", x, 296, 12, APAGADO)
+            texto(cr, tr("¿Cuál es? {arriesgando}▏", arriesgando=self.arriesgando), x, 266, 16, ACENTO, mono=True)
+            texto(cr, tr("Enter confirma · Esc vuelve a las letras"), x, 296, 12, APAGADO)
         elif r.terminado:
             if r.ganada:
-                titulo = f"¡Récord nuevo: {seguidas(self.racha)}!" if self.record_nuevo and self.racha > 1 else "¡Esa era!"
+                titulo = (
+                    tr("¡Récord nuevo: {seguidas}!", seguidas=seguidas(self.racha))
+                    if self.record_nuevo and self.racha > 1
+                    else tr("¡Esa era!")
+                )
                 texto(cr, titulo, x, 262, 18, VERDE, negrita=True)
             else:
-                texto(cr, f"Era {r.nombre}", x, 262, 18, ROJO, negrita=True, mono=True)
-            texto(cr, "Enter para otra pregunta · Esc para salir", x, 294, 12, APAGADO)
+                texto(cr, tr("Era {nombre}", nombre=r.nombre), x, 262, 18, ROJO, negrita=True, mono=True)
+            texto(cr, tr("Enter para otra pregunta · Esc para salir"), x, 294, 12, APAGADO)
         else:
             for letra, (cx, cy, w, h) in self._casillas():
                 usada = letra in r.probadas
@@ -703,7 +737,7 @@ class JuegoFuncion(VentanaJuego):
                     cr.fill()
                 c = VERDE if acierto else APAGADO if usada else TEXTO
                 texto(cr, letra, cx + w / 2, cy + 5, 14, c, mono=True, alinear=0.5, alfa=0.5 if usada and not acierto else 1)
-        texto(cr, "Escribe una letra · Enter arriesga la palabra entera · Tab salta a otra", 20, self.ALTO - 26, 12, APAGADO)
+        texto(cr, tr("Escribe una letra · Enter arriesga la palabra entera · Tab salta a otra"), 20, self.ALTO - 26, 12, APAGADO)
 
     def _horca(self, cr, errores, perdida):
         cr.set_line_cap(cairo.LINE_CAP_ROUND)
@@ -735,16 +769,16 @@ class JuegoFuncion(VentanaJuego):
 # --- el menú ---
 
 JUEGOS = [
-    ("cazabugs", "Cazabugs", "Que ningún bug llegue a producción", JuegoCazabugs),
-    ("deploy", "Deploy del viernes", "Salta monitores, compus y bugs", JuegoDeploy),
-    ("funcion", "La función perdida", "Adivina funciones de tu proyecto", JuegoFuncion),
+    ("cazabugs", tr("Cazabugs"), tr("Que ningún bug llegue a producción"), JuegoCazabugs),
+    ("deploy", tr("Deploy del viernes"), tr("Salta monitores, compus y bugs"), JuegoDeploy),
+    ("funcion", tr("La función perdida"), tr("Adivina funciones de tu proyecto"), JuegoFuncion),
 ]
 
 
 def texto_record(clave, valor):
     if not valor:
         return ""
-    return f"Récord {seguidas(valor)}" if clave == "funcion" else f"Récord {miles(valor)}"
+    return tr("Récord {seguidas}", seguidas=seguidas(valor)) if clave == "funcion" else tr("Récord {valor}", valor=miles(valor))
 
 
 class MenuDescanso:
@@ -754,12 +788,12 @@ class MenuDescanso:
         self.app = app
         self.al_jugar = al_jugar
         self.juego = None
-        d = self.d = Gtk.Dialog(title="Tómate un descanso", transient_for=padre, modal=True)
+        d = self.d = Gtk.Dialog(title=tr("Tómate un descanso"), transient_for=padre, modal=True)
         d.set_default_size(420, -1)
         caja = d.get_content_area()
         caja.set_spacing(10)
         caja.set_border_width(16)
-        caja.pack_start(Gtk.Label(label="Un juego corto y vuelves al código.", xalign=0), False, False, 0)
+        caja.pack_start(Gtk.Label(label=tr("Un juego corto y vuelves al código."), xalign=0), False, False, 0)
         self.lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.lista.get_style_context().add_class("frame")
         guardados = records.leer()
@@ -786,7 +820,7 @@ class MenuDescanso:
             self.lista.add(fila)
         self.lista.connect("row-activated", lambda _l, fila: self.elegir(fila.clave))
         caja.pack_start(self.lista, False, False, 0)
-        d.add_button("Volver al trabajo", Gtk.ResponseType.CLOSE)
+        d.add_button(tr("Volver al trabajo"), Gtk.ResponseType.CLOSE)
         d.connect("response", lambda d, _r: d.destroy())
         d.show_all()
 

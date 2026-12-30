@@ -14,6 +14,7 @@ import zonda
 from zonda import NOMBRE, fiestas
 from zonda.agentes import AGENTES, ruta_agente
 from zonda.config import DIR
+from zonda.idioma import tr
 from zonda.textos import bonita
 from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Vte, WebKit2
 
@@ -61,15 +62,15 @@ def componentes():
         ("Python", platform.python_version()),
         ("GTK", v(Gtk)),
         ("VTE", v(Vte)),
-        ("WebKitGTK", v(WebKit2) if WebKit2 else "no está (las notas se abren para editar)"),
-        ("git", git.replace("git version ", "") if git else "no está"),
+        ("WebKitGTK", v(WebKit2) if WebKit2 else tr("no está (las notas se abren para editar)")),
+        ("git", git.replace("git version ", "") if git else tr("no está")),
     ]
 
 
 class VentanaAcerca:
     def __init__(self, app):
         self.app = app
-        d = self.d = Gtk.Dialog(title=f"Acerca de {NOMBRE}", transient_for=app.win, modal=True)
+        d = self.d = Gtk.Dialog(title=tr("Acerca de {nombre}", nombre=NOMBRE), transient_for=app.win, modal=True)
         d.set_default_size(460, -1)
         caja = d.get_content_area()
         caja.set_spacing(6)
@@ -83,20 +84,22 @@ class VentanaAcerca:
         self.descanso = None
         nombre = Gtk.Label()
         nombre.set_markup(f"<span size='xx-large' weight='bold'>{NOMBRE}</span>")
-        version = Gtk.Label(label=f"Versión {zonda.VERSION_VISIBLE}")
+        version = Gtk.Label(label=tr("Versión {version_visible}", version_visible=zonda.VERSION_VISIBLE))
         version.get_style_context().add_class("info-git")
         descripcion = Gtk.Label(
-            label="Tus proyectos, cada uno con sus terminales y su agente de código\n"
-            "(Claude Code, Codex, Gemini CLI u OpenCode), siempre como los dejaste.",
+            label=tr(
+                "Tus proyectos, cada uno con sus terminales y su agente de código\n(Claude Code, Codex, Gemini "
+                "CLI u OpenCode), siempre como los dejaste."
+            ),
             justify=Gtk.Justification.CENTER,
             wrap=True,
             margin_top=6,
         )
         self.cafecito = Gtk.Button(
-            label="☕ Invítame un cafecito",
+            label=tr("☕ Invítame un cafecito"),
             relief=Gtk.ReliefStyle.NONE,
             halign=Gtk.Align.CENTER,
-            tooltip_text=f"Zonda es gratis: si te sirve, puedes apoyarla. Abre {zonda.CAFECITO}",
+            tooltip_text=tr("Zonda es gratis: si te sirve, puedes apoyarla. Abre {cafecito}", cafecito=zonda.CAFECITO),
             margin_bottom=10,
         )
         self.cafecito.connect("clicked", lambda *_: self.app.abrir_enlace(zonda.CAFECITO))
@@ -107,14 +110,16 @@ class VentanaAcerca:
         # un problema.
         self.datos = dict(componentes())
         for clave, a in AGENTES.items():
-            self.datos[a["largo"]] = "buscando…" if ruta_agente(clave) else "no instalado"
-        self.datos["Tus datos"] = bonita(DIR)
-        self.datos["Registro"] = bonita(DIR / "zonda.log")
+            self.datos[a["largo"]] = tr("buscando…") if ruta_agente(clave) else tr("no instalado")
+        self.datos[tr("Tus datos")] = bonita(DIR)
+        self.datos[tr("Registro")] = bonita(DIR / "zonda.log")
 
-        copiar = d.add_button("Copiar información", 1)
-        copiar.set_tooltip_text("Copia la versión y la de lo que usa (Python, GTK, git, los agentes): para reportar un problema")
-        d.add_button("Manual de uso", 2)
-        d.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+        copiar = d.add_button(tr("Copiar información"), 1)
+        copiar.set_tooltip_text(
+            tr("Copia la versión y la de lo que usa (Python, GTK, git, los agentes): para reportar un problema")
+        )
+        d.add_button(tr("Manual de uso"), 2)
+        d.add_button(tr("Cerrar"), Gtk.ResponseType.CLOSE)
         d.connect("response", self._respuesta)
         d.show_all()
         threading.Thread(target=self._versiones_agentes, daemon=True).start()
@@ -129,7 +134,7 @@ class VentanaAcerca:
         for clave, a in AGENTES.items():
             ruta = ruta_agente(clave)
             if ruta:
-                version = version_agente(ruta) or "instalado (no dijo su versión)"
+                version = version_agente(ruta) or tr("instalado (no dijo su versión)")
                 GLib.idle_add(self.datos.__setitem__, a["largo"], version)
 
     def texto(self):

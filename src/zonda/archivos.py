@@ -7,17 +7,20 @@ import shutil
 import stat
 import tempfile
 
+from zonda.idioma import tr
+
 
 class NoEsUtf8(OSError):
     """El archivo no es texto UTF-8 (Latin-1, por ejemplo): reescribirlo cambiaría sus caracteres raros por �."""
 
     def __init__(self, ruta):
-        super().__init__(errno.EILSEQ, "no está en UTF-8", str(ruta))
+        super().__init__(errno.EILSEQ, tr("no está en UTF-8"), str(ruta))
 
     def __str__(self):
-        return (
-            f"«{nombre_visible(os.path.basename(self.filename))}» no está en UTF-8: Zonda no lo reescribe, para no "
-            "cambiarle los caracteres que no entiende. Ábrelo con tu editor."
+        return tr(
+            "«{filename}» no está en UTF-8: Zonda no lo reescribe, para no cambiarle los caracteres que no "
+            "entiende. Ábrelo con tu editor.",
+            filename=nombre_visible(os.path.basename(self.filename)),
         )
 
 
@@ -29,7 +32,7 @@ def leer_texto(ruta, tope=None, estricto=False):
     errores = "strict" if estricto else "replace"
     with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), encoding="utf-8", errors=errores, newline="") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
-            raise OSError(errno.EINVAL, "no es un archivo común", str(ruta))
+            raise OSError(errno.EINVAL, tr("no es un archivo común"), str(ruta))
         try:
             return f.read(tope if tope is not None else -1)
         except UnicodeDecodeError:
@@ -46,7 +49,7 @@ def leer_para_mostrar(ruta):
         pass
     with os.fdopen(os.open(ruta, os.O_RDONLY | os.O_NONBLOCK), "rb") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
-            raise OSError(errno.EINVAL, "no es un archivo común", str(ruta))
+            raise OSError(errno.EINVAL, tr("no es un archivo común"), str(ruta))
         return f.read().decode("cp1252", errors="replace"), "Latin-1"
 
 

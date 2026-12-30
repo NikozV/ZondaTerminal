@@ -16,6 +16,7 @@ from pathlib import Path
 
 from zonda import cuentas
 from zonda.config import HOME
+from zonda.idioma import decimal, tr
 
 # US$ por millón de tokens: (entrada, salida, lectura de caché). La escritura en caché cuesta 1,25× la entrada si dura
 # 5 minutos y 2× si dura 1 hora. Precios de la API de Anthropic de noviembre de 2026.
@@ -38,7 +39,7 @@ PRECIOS = {
     "claude-haiku-4-5": (1.0, 5.0, 0.10),
 }
 HAIKU_LARGO = (0.50, 2.50, 0.05)  # Haiku 5.5 con más de 100 mil tokens de entrada
-PRECIOS_DE = "noviembre de 2026"
+PRECIOS_DE = tr("noviembre de 2026")
 NOMBRES = {"fable": "Fable", "mythos": "Mythos", "opus": "Opus", "sonnet": "Sonnet", "haiku": "Haiku"}
 
 
@@ -212,4 +213,4 @@ class UsoDelDia:
 
 def dinero(valor):
     """3.4567 → «US$ 3,46»."""
-    return f"US$ {valor:,.2f}".replace(",", "§").replace(".", ",").replace("§", ".")
+    return "US$ " + decimal(f"{valor:,.2f}")

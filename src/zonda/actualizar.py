@@ -24,6 +24,7 @@ from pathlib import Path
 
 from zonda import BETA, COMMIT, NOMBRE, SUFIJO, __version__, config, fiestas, gestor
 from zonda.config import HOME
+from zonda.idioma import tr
 from zonda.plataforma import ES_MAC
 
 log = logging.getLogger(__name__)
@@ -83,9 +84,9 @@ def buscar(tope=20):
             env=_entorno(),
         )
     except subprocess.TimeoutExpired as e:
-        raise OSError("GitHub no respondió a tiempo") from e
+        raise OSError(tr("GitHub no respondió a tiempo")) from e
     if r.returncode:
-        raise OSError((r.stderr or r.stdout).strip() or "git ls-remote falló")
+        raise OSError((r.stderr or r.stdout).strip() or tr("git ls-remote falló"))
     return ultima(r.stdout)
 
 
@@ -115,9 +116,9 @@ def buscar_beta(tope=20):
             env=_entorno(),
         )
     except subprocess.TimeoutExpired as e:
-        raise OSError("GitHub no respondió a tiempo") from e
+        raise OSError(tr("GitHub no respondió a tiempo")) from e
     if r.returncode:
-        raise OSError((r.stderr or r.stdout).strip() or "git ls-remote falló")
+        raise OSError((r.stderr or r.stdout).strip() or tr("git ls-remote falló"))
     return ultimo_commit(r.stdout)
 
 
@@ -147,11 +148,13 @@ def instalar(version, entorno=None):
             env=_entorno(),
         )
         if r.returncode:
-            return False, f"No se pudo bajar la versión {version}:\n{(r.stderr or r.stdout).strip()}"
+            return False, tr(
+                "No se pudo bajar la versión {version}:\n{strip}", version=version, strip=(r.stderr or r.stdout).strip()
+            )
         init = carpeta / "src" / "zonda" / "__init__.py"
         trae = re.search(r'__version__ = "([^"]+)"', init.read_text(encoding="utf-8")) if init.is_file() else None
         if not trae or trae.group(1) != version or not (carpeta / "instalar.sh").is_file():
-            return False, f"El tag v{version} no trae la versión {version} de Zonda: no se instaló nada."
+            return False, tr("El tag v{version} no trae la versión {version} de Zonda: no se instaló nada.", version=version)
         r = subprocess.run(
             ["bash", str(carpeta / "instalar.sh")],
             cwd=carpeta,
@@ -161,9 +164,11 @@ def instalar(version, entorno=None):
             env=entorno,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
-        return False, f"No se pudo instalar la versión {version}: {e}"
+        return False, tr("No se pudo instalar la versión {version}: {e}", version=version, e=e)
     if r.returncode:
-        return False, f"El instalador de la versión {version} falló:\n{(r.stdout + r.stderr).strip()}"
+        return False, tr(
+            "El instalador de la versión {version} falló:\n{stdout}", version=version, stdout=(r.stdout + r.stderr).strip()
+        )
     log.info("instalada la versión %s", version)
     fiestas.poner_en_el_menu()  # instalar.sh deja el ícono original: el gorrito vuelve ya, no al reabrir Zonda
     return True, r.stdout.strip()
@@ -183,12 +188,16 @@ def instalar_beta(entorno=None):
             env=_entorno(),
         )
         if r.returncode:
-            return False, f"No se pudo bajar {RAMA_BETA}:\n{(r.stderr or r.stdout).strip()}", None
+            return (
+                False,
+                tr("No se pudo bajar {rama_beta}:\n{strip}", rama_beta=RAMA_BETA, strip=(r.stderr or r.stdout).strip()),
+                None,
+            )
         commit = subprocess.run(
             ["git", "-C", str(carpeta), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30, env=_entorno()
         ).stdout.strip()
         if not (carpeta / "instalar.sh").is_file() or not (carpeta / "src" / "zonda" / "__init__.py").is_file():
-            return False, f"{RAMA_BETA} no trae a Zonda: no se instaló nada.", None
+            return False, tr("{rama_beta} no trae a Zonda: no se instaló nada.", rama_beta=RAMA_BETA), None
         r = subprocess.run(
             ["bash", str(carpeta / "instalar.sh"), "--beta"],
             cwd=carpeta,
@@ -198,9 +207,13 @@ def instalar_beta(entorno=None):
             env=entorno,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
-        return False, f"No se pudo instalar lo último de {RAMA_BETA}: {e}", None
+        return False, tr("No se pudo instalar lo último de {rama_beta}: {e}", rama_beta=RAMA_BETA, e=e), None
     if r.returncode:
-        return False, f"El instalador de {RAMA_BETA} falló:\n{(r.stdout + r.stderr).strip()}", None
+        return (
+            False,
+            tr("El instalador de {rama_beta} falló:\n{stdout}", rama_beta=RAMA_BETA, stdout=(r.stdout + r.stderr).strip()),
+            None,
+        )
     log.info("instalado el commit %s de %s", commit, RAMA_BETA)
     fiestas.poner_en_el_menu()  # ídem
     return True, r.stdout.strip(), commit
