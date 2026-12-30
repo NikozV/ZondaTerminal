@@ -11,6 +11,8 @@ import cairo  # noqa: E402
 from apoyo import REPO, Escenario  # noqa: E402
 
 from zonda import comandos, idioma  # noqa: E402
+from zonda.manual import pdf  # noqa: E402
+from zonda.ui import novedades as ui_novedades  # noqa: E402
 from zonda.ui.gtk import Gtk  # noqa: E402
 
 INGLES = json.loads((REPO / "src" / "zonda" / "idiomas" / "en.json").read_text(encoding="utf-8"))
@@ -65,6 +67,17 @@ def pasos(e):
         ajustes.ir(seccion)
         e.bombear(0.2)
         en_ingles(e, ajustes.pila.get_child_by_name(seccion), seccion)
+
+    e.seccion("El manual y las novedades")
+    abiertos = []
+    app.abrir_con_el_sistema = abiertos.append  # no se abre tu visor de PDF: se anota qué abriría
+    app.abrir_manual()
+    e.verificar(abiertos == [pdf("en")] and pdf("en").is_file(), "se abre el manual en inglés", abiertos)
+    v = ui_novedades.todas(app)
+    e.bombear(0.5)
+    vistos = [w.get_text() for w in e.widgets(v.d, Gtk.Label)]
+    e.verificar(any(t.startswith("A search to go anywhere") for t in vistos), "las novedades, también", vistos[:12])
+    v.d.destroy()
 
     e.seccion("Cambiar el idioma")
     ajustes.ir("general")

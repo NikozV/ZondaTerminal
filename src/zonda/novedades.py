@@ -11,16 +11,18 @@ Sin novedades.json (la primera vez) no se cuenta nada si Zonda recién se instal
 versión de antes de este cartel: se cuenta lo de la versión que abriste.
 """
 
+import functools
 import hashlib
 import html
 import re
 from dataclasses import dataclass, field
 
-from zonda import AQUI
+from zonda import AQUI, idioma
 from zonda.config import DIR
 from zonda.idioma import tr
 
 FUENTE = AQUI / "novedades.md"
+EN_INGLES = AQUI / "novedades.en.md"
 VISTAS = DIR / "novedades.json"
 RE_VERSION = re.compile(r"(\d+\.\d+\.\d+)(?:\s*·\s*(\d{4})-(\d{2})-(\d{2}))?")
 RE_ITEM = re.compile(r"\s*[-*]\s+(.*)")
@@ -69,7 +71,7 @@ def leer(texto):
                 )
                 seccion = Seccion(m.group(1), fecha)
             else:
-                seccion = Seccion(None) if titulo.lower() == "sin publicar" else None  # otro título: se salta
+                seccion = Seccion(None) if titulo.lower() in ("sin publicar", "unreleased") else None  # otro título: se salta
             if seccion:
                 secciones.append(seccion)
             grupo, sigue = None, False
@@ -98,6 +100,27 @@ def leer_fuente():
         return leer(FUENTE.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return []
+
+
+@functools.cache
+def _traducciones():
+    """{línea en español: la misma en inglés}: novedades.en.md tiene las mismas líneas, en el mismo orden, de cada versión
+    que está traducida."""
+    try:
+        ingles = {s.version: s.lineas() for s in leer(EN_INGLES.read_text(encoding="utf-8"))}
+    except (OSError, UnicodeDecodeError):
+        return {}
+    pares = {}
+    for s in leer_fuente():
+        if len(ingles.get(s.version, ())) == len(s.lineas()):  # si no coinciden no se sabe cuál es cuál
+            pares.update(zip(s.lineas(), ingles[s.version], strict=True))
+    return pares
+
+
+def en_tu_idioma(linea):
+    """La línea como se muestra. Todo lo demás (qué viste y qué falta contarte) va siempre con las líneas en español: así
+    cambiar de idioma no te cuenta todo otra vez."""
+    return _traducciones().get(linea, linea) if idioma.ACTUAL == "en" else linea
 
 
 def huella(linea):

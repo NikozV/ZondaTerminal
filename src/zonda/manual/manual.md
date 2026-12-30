@@ -530,6 +530,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
+| `idioma` | El idioma que elegiste en Ajustes, si no es el del sistema. |
 | `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Ajustes** → Terminales). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |

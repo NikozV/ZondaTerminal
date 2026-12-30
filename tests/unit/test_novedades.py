@@ -67,6 +67,26 @@ def test_el_archivo_del_paquete_tiene_la_version_actual():
     assert all(linea.strip() for x in s for linea in x.lineas())
 
 
+def test_las_novedades_estan_tambien_en_ingles(monkeypatch):
+    """Desde la 0.22.0. Cada versión, con los mismos grupos y las mismas líneas, en el mismo orden."""
+    ingles = {s.version: s for s in novedades.leer(novedades.EN_INGLES.read_text(encoding="utf-8"))}
+    grupos = {"Nuevo": "New", "Mejoras": "Improvements", "Arreglos": "Fixes", "Seguridad": "Security", "Cambios": "Changes"}
+    for s in novedades.leer_fuente():
+        if s.version and novedades.tupla(s.version) < (0, 22, 0):
+            continue
+        cual = s.version or "sin publicar"
+        assert s.version in ingles, f"falta la {cual} en novedades.en.md"
+        esperado = [(grupos[t], len(lineas)) for t, lineas in s.grupos]
+        assert [(t, len(lineas)) for t, lineas in ingles[s.version].grupos] == esperado, f"no coincide la {cual}"
+        for es, en in zip(s.lineas(), ingles[s.version].lineas(), strict=True):
+            assert novedades.re.findall(r"`[^`]+`", es) == novedades.re.findall(r"`[^`]+`", en), f"no parece la misma: {en}"
+    linea = novedades.leer_fuente()[0].lineas()[0]
+    assert novedades.en_tu_idioma(linea) == linea
+    monkeypatch.setattr(novedades.idioma, "ACTUAL", "en")
+    assert novedades.en_tu_idioma(linea) != linea
+    assert novedades.en_tu_idioma("de una versión vieja") == "de una versión vieja"
+
+
 def test_recien_instalada_no_cuenta_nada():
     contar, guardado = novedades.pendientes(secciones(), None, "0.3.0")
     assert contar == []

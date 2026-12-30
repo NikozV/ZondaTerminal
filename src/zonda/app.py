@@ -1600,14 +1600,14 @@ class Zonda(Gtk.Application):
 
     def abrir_manual(self):
         """El manual de uso, en PDF, con tu visor de PDF."""
-        from zonda.manual import FUENTE, PDF
+        from zonda import idioma, manual
 
-        if not PDF.is_file():
+        if not manual.pdf(idioma.ACTUAL).is_file():
             return self.aviso(
                 tr("Falta el manual en PDF"),
-                tr("Se arma con herramientas/manual/pdf.py. Mientras, está en:\n{fuente}", fuente=FUENTE),
+                tr("Se arma con herramientas/manual/pdf.py. Mientras, está en:\n{fuente}", fuente=manual.fuente(idioma.ACTUAL)),
             )
-        self.abrir_con_el_sistema(PDF)
+        self.abrir_con_el_sistema(manual.pdf(idioma.ACTUAL))
 
     def abrir_con_el_sistema(self, ruta):
         """Abre un archivo o carpeta con la aplicación que tengas elegida para eso (el visor de PDF, el de archivos…)."""
