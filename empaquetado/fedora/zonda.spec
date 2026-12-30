@@ -1,6 +1,6 @@
 Name:           zonda
 Version:        0.23.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Projects, terminals and coding agents in one window
 License:        MIT
 URL:            https://nikozv.github.io/ZondaTerminal/
@@ -11,6 +11,8 @@ BuildRequires:  desktop-file-utils
 Requires:       python3 >= 3.11
 Requires:       python3-gobject
 Requires:       python3-cairo
+# Trae cairo-1.0.typelib, que GTK necesita desde Python: en Fedora 44 nadie más la pide y Zonda no abría
+Requires:       gobject-introspection
 Requires:       gtk3
 Requires:       vte291
 Requires:       librsvg2
@@ -44,3 +46,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/ar.zonda.Terminal.des
 %{_datadir}/zonda/
 %{_datadir}/applications/ar.zonda.Terminal.desktop
 %{_datadir}/icons/hicolor/scalable/apps/ar.zonda.Terminal.svg
+
+%changelog
+* Wed Dec 30 2026 NikozV <NikozV@users.noreply.github.com> - 0.23.0-2
+- Require gobject-introspection: without it, Zonda did not open on Fedora 44
+
+* Wed Dec 30 2026 NikozV <NikozV@users.noreply.github.com> - 0.23.0-1
+- Release notes: https://github.com/NikozV/ZondaTerminal/blob/main/src/zonda/novedades.en.md

@@ -92,6 +92,16 @@ sudo apt install zonda
 Agrega el repo de Zonda, firmado, e instala todo lo que necesita. Desde ahí, apt la actualiza con el resto del sistema.
 En la [web](https://nikozv.github.io/ZondaTerminal/#instalar) están los mismos pasos a mano.
 
+### Fedora 44 o más nuevo
+
+```bash
+sudo dnf copr enable elaltillo/zonda
+sudo dnf install zonda
+```
+
+Agrega el repo de Zonda en [COPR](https://copr.fedorainfracloud.org/coprs/elaltillo/zonda/), el servicio de Fedora para
+paquetes de la comunidad. Desde ahí, dnf la actualiza con el resto del sistema.
+
 ### Cualquier otro Linux
 
 ```bash

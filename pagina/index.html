@@ -229,6 +229,7 @@
         <div class="elegir" role="group" aria-label="¿Qué Linux usas?">
           <b>¿Qué Linux usas?</b>
           <button type="button" data-opcion="apt" aria-pressed="true">Ubuntu, Debian, Mint</button>
+          <button type="button" data-opcion="fedora" aria-pressed="false">Fedora</button>
           <button type="button" data-opcion="otro" aria-pressed="false">Otro Linux</button>
         </div>
         <div class="opcion" data-para="apt">
@@ -252,6 +253,17 @@ echo "deb [signed-by=/etc/apt/keyrings/zonda.asc] {{URL}}<wbr>apt estable main" 
 sudo apt update &amp;&amp; sudo apt install zonda</code></pre>
             </div>
           </details>
+        </div>
+        <div class="opcion" data-para="fedora">
+          <div class="comando">
+            <div class="comando-barra"><span></span><span></span><span></span><b>terminal</b><button class="copiar" type="button">Copiar</button></div>
+            <pre><code>sudo dnf copr enable elaltillo/zonda
+sudo dnf install zonda</code></pre>
+          </div>
+          <ul class="puntos">
+            <li>Desde Fedora 44. Agrega el repo de Zonda en COPR, el servicio de Fedora para paquetes de la comunidad, y se instala con lo que necesita.</li>
+            <li>Se actualiza con dnf, junto con el resto del sistema. Zonda te avisa cuando hay una versión nueva.</li>
+          </ul>
         </div>
         <!-- fin apt -->
         <div class="opcion" data-para="otro">

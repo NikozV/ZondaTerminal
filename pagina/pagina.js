@@ -28,5 +28,6 @@ function elegir(cual) {
 }
 if (opciones.length) {
   for (const boton of opciones) boton.addEventListener("click", () => elegir(boton.dataset.opcion));
-  elegir(/Fedora|Arch|Manjaro|SUSE/i.test(navigator.userAgent) ? "otro" : "apt");
+  const sistema = navigator.userAgent;
+  elegir(/Fedora/i.test(sistema) ? "fedora" : /Arch|Manjaro|SUSE/i.test(sistema) ? "otro" : "apt");
 }
