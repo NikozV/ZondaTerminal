@@ -112,3 +112,9 @@ def test_los_paquetes_dicen_la_version_de_zonda():
     assert re.search(r"^Version:\s+(\S+)$", spec, re.M)[1] == __version__
     assert re.search(r"^%changelog\n\*.* - (\S+)-\d+$", spec, re.M)[1] == __version__
     assert re.search(r"^pkgver=(\S+)$", (repo / "aur" / "PKGBUILD").read_text(encoding="utf-8"), re.M)[1] == __version__
+
+
+def test_el_paquete_de_fedora_pide_gobject_introspection():
+    """Trae cairo-1.0.typelib: en Fedora 44 nadie más la pide, y sin ella Zonda no abre."""
+    spec = (REPO / "empaquetado" / "fedora" / "zonda.spec").read_text(encoding="utf-8")
+    assert "gobject-introspection" in re.findall(r"^Requires:\s+(\S+)", spec, re.M)
