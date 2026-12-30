@@ -1,5 +1,5 @@
 Name:           zonda
-Version:        0.22.0
+Version:        0.23.0
 Release:        1%{?dist}
 Summary:        Projects, terminals and coding agents in one window
 License:        MIT
