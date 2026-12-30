@@ -11,7 +11,7 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
-## Sin publicar
+## 0.23.1 · 2026-12-30
 
 ### Nuevo
 
