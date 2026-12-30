@@ -24,7 +24,7 @@ PAQUETE = RAIZ / "src" / "zonda"
 NOVEDADES = PAQUETE / "novedades.md"
 URL = "https://nikozv.github.io/ZondaTerminal/"
 REPO = "https://github.com/NikozV/ZondaTerminal"
-PAGINAS = ("index.html", "en/index.html")  # en español y en inglés (sin las novedades, que solo están en español)
+PAGINAS = ("index.html", "en/index.html")  # en español y en inglés (sin las novedades)
 FOTOS = ("ventana", "tarea", "cambios", "vault", "adhesivas", "temas-retro")
 ICONOS = ("zonda.svg", "zonda-beta.svg")
 CLASES = {"Nuevo": "nuevo", "Mejoras": "mejoras", "Arreglos": "arreglos", "Seguridad": "seguridad"}
@@ -86,8 +86,10 @@ def armar(destino, repo_apt=None):
     if repo_apt:
         shutil.copytree(repo_apt, destino / "apt")
     (destino / "img").mkdir()
+    (destino / "en" / "img").mkdir()  # las mismas fotos, con la app en inglés
     for foto in FOTOS:
         shutil.copy2(PAQUETE / "manual" / "img" / f"{foto}.png", destino / "img")
+        shutil.copy2(PAQUETE / "manual" / "img" / "en" / f"{foto}.png", destino / "en" / "img")
     for icono in ICONOS:
         shutil.copy2(PAQUETE / "icono" / icono, destino / "img")
     numero = version()

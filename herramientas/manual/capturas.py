@@ -6,6 +6,7 @@
   y tu Zonda, tus proyectos y tu configuración no se tocan. Las notificaciones del escritorio quedan apagadas.
 
 Uso (desde la raíz del repo):  .venv/bin/python herramientas/manual/capturas.py
+Las del manual en inglés (img/en/, con el mundo de Ana en inglés):  ZONDA_IDIOMA=en .venv/bin/python …/capturas.py
 """
 
 import json
@@ -18,15 +19,22 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from mundo_ingles import INGLES, demo, nota, traducir_vault
+
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parent.parent
 DESTINO = REPO / "src" / "zonda" / "manual" / "img"
+if INGLES:
+    DESTINO /= "en"
+if os.environ.get("ZONDA_CAPTURAS"):  # a otra carpeta y sin rehacer el PDF: para mirar la app
+    DESTINO = Path(os.environ["ZONDA_CAPTURAS"]).resolve()
 ANA = {
     "GIT_AUTHOR_NAME": "Ana Prueba",
     "GIT_AUTHOR_EMAIL": "ana@ejemplo.test",
     "GIT_COMMITTER_NAME": "Ana Prueba",
     "GIT_COMMITTER_EMAIL": "ana@ejemplo.test",
 }
+ANA = {clave: demo(valor) for clave, valor in ANA.items()}
 IDS = {
     "web-claude": "a1a1a1a1a1a1",
     "web-terminal": "a2a2a2a2a2a2",
@@ -41,7 +49,7 @@ IDS = {
 # ------------------------------------------------------------------ el mundo de demo
 class Repo:
     def __init__(self, ruta, casa):
-        self.ruta, self.casa, self.dia = Path(ruta), casa, 0
+        self.ruta, self.casa, self.dia = Path(demo(str(ruta))), casa, 0
         self.ruta.mkdir(parents=True)
         self.git("init", "-q", "-b", "main")
 
@@ -49,13 +57,15 @@ class Repo:
         entorno = dict(os.environ, HOME=str(self.casa), **ANA)
         fecha = f"2026-11-{10 + self.dia:02d}T10:{self.dia:02d}:00"
         entorno.update(GIT_AUTHOR_DATE=fecha, GIT_COMMITTER_DATE=fecha)
-        return subprocess.run(["git", *args], cwd=self.ruta, env=entorno, check=True, capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["git", *map(demo, args)], cwd=self.ruta, env=entorno, check=True, capture_output=True, text=True
+        ).stdout
 
     def escribir(self, archivos):
         for rel, texto in archivos.items():
-            p = self.ruta / rel
+            p = self.ruta / demo(rel)
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(texto)
+            p.write_text(demo(texto))
 
     def commit(self, mensaje, archivos):
         self.escribir(archivos)
@@ -89,7 +99,7 @@ def armar_mundo(base):
         "gtk-font-name=Ubuntu Sans 11\ngtk-application-prefer-dark-theme=1\ngtk-xft-dpi=98304\n"
     )
     (casa / ".config" / "terminator").mkdir(parents=True)
-    demo = [
+    demo_comandos = [
         ("VPN", "nmcli connection up oficina"),
         ("deploy/pull", "ssh tienda 'cd app && git pull'"),
         ("deploy/build", "ssh tienda 'cd app && pnpm run build'"),
@@ -98,18 +108,21 @@ def armar_mundo(base):
         ("node/instalar", "pnpm install"),
         ("node/dev", "pnpm run dev"),
     ]
+    demo_comandos = [(demo(n), demo(c)) for n, c in demo_comandos]
     (casa / ".config" / "terminator" / "config").write_text(
         "[plugins]\n  [[CustomCommandsMenu]]\n"
         + "".join(
             f'    [[[{n}]]]\n      command = "{c}"\n      enabled = True\n      name = {n}\n      name_parse = True\n      position = {i}\n'
-            for i, (n, c) in enumerate(demo)
+            for i, (n, c) in enumerate(demo_comandos)
         )
     )
     (casa / ".bashrc").write_text(
         "PS1='\\[\\e[1;36m\\]\\W\\[\\e[0m\\] \\[\\e[2m\\]›\\[\\e[0m\\] '\nexport PAGER=cat GIT_PAGER=cat\n"
     )
-    (casa / ".gitconfig").write_text("[user]\n\tname = Ana Prueba\n\temail = ana@ejemplo.test\n[init]\n\tdefaultBranch = main\n")
-    proyectos = casa / "proyectos"
+    (casa / ".gitconfig").write_text(
+        demo("[user]\n\tname = Ana Prueba\n\temail = ana@ejemplo.test\n[init]\n\tdefaultBranch = main\n")
+    )
+    proyectos = casa / ("projects" if INGLES else "proyectos")
 
     web = Repo(proyectos / "tienda-web", casa)
     web.commit(
@@ -169,7 +182,7 @@ def armar_mundo(base):
         }
     )
     tareas = casa / "zonda-tareas"
-    worktree = tareas / "tienda-web" / "login-google"
+    worktree = tareas / demo("tienda-web") / "login-google"
     worktree.parent.mkdir(parents=True)
     web.git("worktree", "add", "-q", str(worktree), "feature/login-google")
 
@@ -194,62 +207,66 @@ def armar_mundo(base):
         r = Repo(proyectos / nombre, casa)
         r.commit("chore: proyecto inicial", {"README.md": f"# {nombre}\n"})
 
-    shutil.copytree(REPO / "tests" / "datos" / "vault", casa / "notas")
+    carpeta_notas = "notes" if INGLES else "notas"
+    shutil.copytree(REPO / "tests" / "datos" / "vault", casa / carpeta_notas)
+    traducir_vault(casa / carpeta_notas)
 
     cfg = casa / ".config" / "zonda"
     cfg.mkdir(parents=True)
     (cfg / "proyectos.json").write_text(
-        json.dumps(
-            {
-                "proyectos": [
-                    {
-                        "nombre": "tienda-web",
-                        "ruta": str(web.ruta),
-                        "sesion": "Trabajo",
-                        "paneles": ["claude", ""],
-                        "color": "#986ee2",
-                        "tareas": [
-                            {
-                                "nombre": "login-google",
-                                "ruta": str(worktree),
-                                "paneles": ["claude", ""],
-                                "rama": "feature/login-google",
-                                "base": "main",
-                                "worktree": str(worktree),
-                            }
-                        ],
-                    },
-                    {
-                        "nombre": "tienda-api",
-                        "ruta": str(api.ruta),
-                        "paneles": ["claude", ""],
-                        "color": "#39c5cf",
-                        "sesion": "Trabajo",
-                    },
-                    {
-                        "nombre": "landing",
-                        "ruta": str(proyectos / "landing"),
-                        "paneles": ["claude"],
-                        "color": "#f0883e",
-                        "sesion": "Trabajo",
-                    },
-                    {
-                        "nombre": "app-movil",
-                        "ruta": str(proyectos / "app-movil"),
-                        "paneles": ["claude"],
-                        "color": "#e275ad",
-                        "sesion": "Trabajo",
-                    },
-                    {
-                        "nombre": "blog",
-                        "ruta": str(proyectos / "blog"),
-                        "paneles": ["claude"],
-                        "color": "#57e389",
-                        "sesion": "Personal",
-                    },
-                ]
-            },
-            indent=2,
+        demo(
+            json.dumps(
+                {
+                    "proyectos": [
+                        {
+                            "nombre": "tienda-web",
+                            "ruta": str(web.ruta),
+                            "sesion": "Trabajo",
+                            "paneles": ["claude", ""],
+                            "color": "#986ee2",
+                            "tareas": [
+                                {
+                                    "nombre": "login-google",
+                                    "ruta": str(worktree),
+                                    "paneles": ["claude", ""],
+                                    "rama": "feature/login-google",
+                                    "base": "main",
+                                    "worktree": str(worktree),
+                                }
+                            ],
+                        },
+                        {
+                            "nombre": "tienda-api",
+                            "ruta": str(api.ruta),
+                            "paneles": ["claude", ""],
+                            "color": "#39c5cf",
+                            "sesion": "Trabajo",
+                        },
+                        {
+                            "nombre": "landing",
+                            "ruta": str(proyectos / "landing"),
+                            "paneles": ["claude"],
+                            "color": "#f0883e",
+                            "sesion": "Trabajo",
+                        },
+                        {
+                            "nombre": "app-movil",
+                            "ruta": str(proyectos / demo("app-movil")),
+                            "paneles": ["claude"],
+                            "color": "#e275ad",
+                            "sesion": "Trabajo",
+                        },
+                        {
+                            "nombre": "blog",
+                            "ruta": str(proyectos / "blog"),
+                            "paneles": ["claude"],
+                            "color": "#57e389",
+                            "sesion": "Personal",
+                        },
+                    ]
+                },
+                indent=2,
+            )
         )
     )
 
@@ -263,39 +280,41 @@ def armar_mundo(base):
 
     lado = {"division": "h", "ratio": 0.56}
     (cfg / "sesion.json").write_text(
-        json.dumps(
-            {
-                "version": 1,
-                "seleccionado": "tienda-web",
-                "sesiones": {"orden": ["Trabajo", "Personal"], "actual": "Trabajo", "elegidos": {"Personal": "blog"}},
-                "ventana": {
-                    "tema": "brisa",
-                    "modo": "oscuro",
-                    "ancho": 1440,
-                    "alto": 860,
-                    "barra": 230,
-                    "explorador": {"visible": True, "ancho": 290},
-                    "notas": {"vault": str(casa / "notas")},
-                },
-                "proyectos": {
-                    "tienda-web": {
-                        "abierto": True,
-                        "vista": "terminales",
-                        "paneles": [panel("web-claude", "claude"), panel("web-terminal", "", "git log --oneline --graph -7")],
-                        "disposicion": {**lado, "a": {"panel": IDS["web-claude"]}, "b": {"panel": IDS["web-terminal"]}},
+        demo(
+            json.dumps(
+                {
+                    "version": 1,
+                    "seleccionado": "tienda-web",
+                    "sesiones": {"orden": ["Trabajo", "Personal"], "actual": "Trabajo", "elegidos": {"Personal": "blog"}},
+                    "ventana": {
+                        "tema": "brisa",
+                        "modo": "oscuro",
+                        "ancho": 1440,
+                        "alto": 860,
+                        "barra": 230,
+                        "explorador": {"visible": True, "ancho": 290},
+                        "notas": {"vault": str(casa / carpeta_notas)},
                     },
-                    "tienda-api": {
-                        "abierto": True,
-                        "vista": "terminales",
-                        "paneles": [panel("api-claude", "claude"), panel("api-terminal", "", "ls")],
-                        "disposicion": {**lado, "a": {"panel": IDS["api-claude"]}, "b": {"panel": IDS["api-terminal"]}},
+                    "proyectos": {
+                        "tienda-web": {
+                            "abierto": True,
+                            "vista": "terminales",
+                            "paneles": [panel("web-claude", "claude"), panel("web-terminal", "", "git log --oneline --graph -7")],
+                            "disposicion": {**lado, "a": {"panel": IDS["web-claude"]}, "b": {"panel": IDS["web-terminal"]}},
+                        },
+                        "tienda-api": {
+                            "abierto": True,
+                            "vista": "terminales",
+                            "paneles": [panel("api-claude", "claude"), panel("api-terminal", "", "ls")],
+                            "disposicion": {**lado, "a": {"panel": IDS["api-claude"]}, "b": {"panel": IDS["api-terminal"]}},
+                        },
+                        "landing": {"abierto": True, "vista": "terminales", "paneles": [panel("landing-claude", "claude")]},
+                        "app-movil": {"abierto": True, "vista": "terminales", "paneles": [panel("movil-claude", "claude")]},
+                        "blog": {"abierto": True, "vista": "terminales", "paneles": [panel("blog-claude", "claude")]},
                     },
-                    "landing": {"abierto": True, "vista": "terminales", "paneles": [panel("landing-claude", "claude")]},
-                    "app-movil": {"abierto": True, "vista": "terminales", "paneles": [panel("movil-claude", "claude")]},
-                    "blog": {"abierto": True, "vista": "terminales", "paneles": [panel("blog-claude", "claude")]},
                 },
-            },
-            indent=2,
+                indent=2,
+            )
         )
     )
     # Conversaciones de Claude Code de hoy (de mentira), para la cifra «Hoy US$ …» de arriba
@@ -370,6 +389,7 @@ def escenas():
     modulo_proyecto.avisar = lambda *a, **k: None  # sin notificaciones en tu escritorio
     from zonda import colores
     from zonda.app import Zonda
+    from zonda.idioma import tr
     from zonda.ui.gtk import Gdk, GLib, Gtk
 
     Gdk.Screen.get_default().set_resolution(96.0)  # Broadway no informa la resolución: sin esto WebKit dibuja diminuto
@@ -492,7 +512,7 @@ def escenas():
         bombear(1.4)
 
     def proyecto(nombre):
-        return next(p for p in app.todos() if p.clave == nombre)
+        return next(p for p in app.todos() if p.clave == demo(nombre))
 
     def pasos():
         web = proyecto("tienda-web")
@@ -502,7 +522,7 @@ def escenas():
         print("— la ventana y los avisos", flush=True)
         evento("api-claude", "UserPromptSubmit")
         evento("api-claude", "Stop")
-        evento("landing-claude", "Notification", tipo="permission_prompt", mensaje="Claude quiere correr: npm install")
+        evento("landing-claude", "Notification", tipo="permission_prompt", mensaje=demo("Claude quiere correr: npm install"))
         evento("movil-claude", "UserPromptSubmit")
         evento("web-claude", "Stop")
         evento("blog-claude", "UserPromptSubmit")
@@ -526,7 +546,7 @@ def escenas():
         bombear(0.6)
         foto_ventana(buscador.win, "buscador.png")
         buscador.cerrar()
-        app.buscar_texto("cupon")
+        app.buscar_texto(demo("cupon"))
         esperar(lambda: app.busqueda.total and not app.busqueda.en_curso, "busca el texto")
         bombear(0.6)
         foto_ventana(app.busqueda.win, "busqueda.png")
@@ -548,18 +568,18 @@ def escenas():
             foto_ventana(d, "agregar-proyecto.png")
             d.response(Gtk.ResponseType.CANCEL)
 
-        manejadores.append(("Agregar proyecto", agregar))
+        manejadores.append((tr("Agregar proyecto"), agregar))
         app.dialogo_agregar()
 
         def tarea(d):
-            nombre = next(w for w in _todos(d) if isinstance(w, Gtk.Entry) and w.get_placeholder_text() == "login-con-google")
-            nombre.set_text("pago-con-qr")
+            nombre = next(w for w in _todos(d) if isinstance(w, Gtk.Entry) and w.get_placeholder_text() == tr("login-con-google"))
+            nombre.set_text(demo("pago-con-qr"))
             vistas = [w for w in _todos(d) if isinstance(w, Gtk.TextView)]
-            vistas[0].get_buffer().set_text("Agrega el pago con QR en el checkout, con su prueba.")
+            vistas[0].get_buffer().set_text(demo("Agrega el pago con QR en el checkout, con su prueba."))
             foto_ventana(d, "nueva-tarea.png")
             d.response(Gtk.ResponseType.CANCEL)
 
-        manejadores.append(("Nueva tarea", tarea))
+        manejadores.append((tr("Nueva tarea en {nombre}", nombre=""), tarea))
         app.dialogo_nueva_tarea(web)
 
         print("— tareas", flush=True)
@@ -577,21 +597,21 @@ def escenas():
         esperar(lambda: web.revisor, "se abre Cambios")
         rv = web.revisor
         esperar(lambda: rv.firma is not None, "lee los cambios")
-        fila = next(f for f in rv.lista.get_children() if f.archivo["ruta"].endswith("Carrito.tsx"))
+        fila = next(f for f in rv.lista.get_children() if f.archivo["ruta"].endswith(demo("Carrito.tsx")))
         rv.lista.select_row(fila)
         bombear(0.5)
         web.comentarios.append(
             {
-                "archivo": "src/components/Carrito.tsx",
+                "archivo": demo("src/components/Carrito.tsx"),
                 "nuevos": [5],
                 "viejos": [],
-                "codigo": ["  const descuento = cupon ? subtotal * 0.1 : 0;"],
-                "texto": "El 10 % tendría que salir de la configuración, no estar fijo.",
+                "codigo": [demo("  const descuento = cupon ? subtotal * 0.1 : 0;")],
+                "texto": demo("El 10 % tendría que salir de la configuración, no estar fijo."),
             }
         )
         rv.refrescar_comentarios()
         rv.marcar_comentadas()
-        rv.mensaje.get_buffer().set_text("feat(carrito): cupones de descuento")
+        rv.mensaje.get_buffer().set_text(demo("feat(carrito): cupones de descuento"))
         esperar(lambda: rv.panel_git.renglones, "se dibuja el historial")
         foto("cambios.png")
         x, y, w, h = rect(rv.panel_git.caja)
@@ -610,11 +630,11 @@ def escenas():
             return subprocess.run(["git", "stash", "list"], cwd=web.ruta, capture_output=True, text=True).stdout.count("\n")
 
         antes = guardados()
-        subprocess.run(["git", "stash", "push", "-q", "-u", "-m", "para la foto"], cwd=web.ruta)
+        subprocess.run(["git", "stash", "push", "-q", "-u", "-m", demo("para la foto")], cwd=web.ruta)
         respuestas.extend([Gtk.ResponseType.OK, 1])
-        web.acciones.fusionar_rama("fix/precio-envio")
+        web.acciones.fusionar_rama(demo("fix/precio-envio"))
         esperar(lambda: rv.aviso_conflicto.get_visible(), "aparece el aviso de conflicto")
-        fila = next((f for f in rv.lista.get_children() if f.archivo["ruta"].endswith("Carrito.tsx")), None)
+        fila = next((f for f in rv.lista.get_children() if f.archivo["ruta"].endswith(demo("Carrito.tsx"))), None)
         if fila:
             rv.lista.select_row(fila)
         bombear(0.8)
@@ -632,7 +652,7 @@ def escenas():
         bombear(1)
         abrir_carpetas(ex, "src", "components")
         foto("explorador-archivos.png", rect(ex.caja))
-        web.abrir_archivo(os.path.join(web.ruta, "src", "components", "Carrito.tsx"))
+        web.abrir_archivo(os.path.join(web.ruta, "src", "components", demo("Carrito.tsx")))
         bombear(2)
         foto("visor.png")
         web.visor.cerrar()
@@ -653,14 +673,14 @@ def escenas():
         n.poner_modo("completo")
         esperar(lambda: n.boveda and getattr(n.boveda, "i", None) and n.filas and not n.escaneando, "lee el vault")
         antes = getattr(n, "cargas", 0)
-        n.abrir("proyectos/alfa/alfa.md")
+        n.abrir(nota("proyectos/alfa/alfa.md"))
         esperar(lambda: getattr(n, "cargas", 0) > antes, "dibuja la nota")
         bombear(1.5)
         foto("vault.png")
         app.explorador.poner_visible(False)
         n.poner_modo("costado")
         antes = getattr(n, "cargas", 0)
-        n.abrir("Inicio.md")
+        n.abrir(nota("Inicio.md"))
         esperar(lambda: getattr(n, "cargas", 0) > antes, "dibuja la nota")
         bombear(1.5)
         foto("vault-costado.png")
@@ -676,8 +696,8 @@ def escenas():
             ("Cupones: probar con uno vencido antes de subir", "rosa", "tienda-web", manana),
             ("Avisarle a Marta que ya está el pago con QR", "amarillo", "tienda-web", datetime.now() - timedelta(minutes=5)),
         ):
-            nota = tablero.crear(de)
-            nota.texto, nota.color, nota.cuando, nota.avisada = texto, color, cuando, True
+            papel = tablero.crear(de and demo(de))
+            papel.texto, papel.color, papel.cuando, papel.avisada = demo(texto), color, cuando, True
         app.adhesivas.alternar()
         bombear(1.5)
         foto("adhesivas.png")
@@ -725,7 +745,7 @@ def escenas():
 
         cuentas.guardar(
             [
-                cuentas.armar("Claude - Trabajo", "claude", "~/.claude", "trabajo"),
+                cuentas.armar(demo("Claude - Trabajo"), "claude", "~/.claude", "trabajo"),
                 cuentas.armar("Claude - Personal", "claude", "~/.claude-personal", "personal"),
             ]
         )
@@ -739,7 +759,7 @@ def escenas():
 
         print("— acerca de", flush=True)
         acerca = app.acerca_de()
-        esperar(lambda: "buscando" not in acerca.texto(), "las versiones de los agentes", 15)
+        esperar(lambda: tr("buscando…") not in acerca.texto(), "las versiones de los agentes", 15)
         foto_ventana(acerca.d, "acerca.png")
         acerca.d.destroy()
 
@@ -822,11 +842,11 @@ def escenas():
 
         datos = {  # armados: con un remoto en el repo de Ana, Zonda saldría a internet a consultarlo
             "remoto": "origin",
-            "sitio": pull_request.Sitio("github", "GitHub", "https://github.com/ana/tienda"),
+            "sitio": pull_request.Sitio("github", "GitHub", demo("https://github.com/ana/tienda")),
             "commits": [
-                ("feat: entrar con Google", ""),
-                ("test: el login con una cuenta nueva", ""),
-                ("docs: cómo probarlo", ""),
+                (demo("feat: entrar con Google"), ""),
+                (demo("test: el login con una cuenta nueva"), ""),
+                (demo("docs: cómo probarlo"), ""),
             ],
             "base_subida": True,
         }
@@ -883,6 +903,7 @@ def main():
             XDG_CACHE_HOME=str(casa / ".cache"),
             XDG_DATA_HOME=str(casa / ".local/share"),
             ZONDA_DIR=str(cfg),
+            ZONDA_IDIOMA=os.environ.get("ZONDA_IDIOMA", "es"),
             CLAUDE_CONFIG_DIR=str(casa / ".claude"),
             ZONDA_TAREAS=str(tareas),
             ZONDA_BROADWAYD_PID=str(broadway.pid),  # la app lo cierra antes de irse: ver pantalla.py
@@ -894,8 +915,10 @@ def main():
             broadway.terminate()
     finally:
         shutil.rmtree(base, ignore_errors=True)
+    if os.environ.get("ZONDA_CAPTURAS"):
+        return
     print(f"\nCapturas en {DESTINO.relative_to(REPO)}. Ahora, el PDF del manual:", flush=True)
-    subprocess.run([sys.executable, str(AQUI / "pdf.py")], check=False)
+    subprocess.run([sys.executable, str(AQUI / "pdf.py"), "en" if INGLES else "es"], check=False)
 
 
 if __name__ == "__main__":

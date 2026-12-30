@@ -13,11 +13,12 @@ its panes, each agent picks up its conversation and each terminal returns to its
 It is a desktop app for Linux (GTK 3), written in Python. It used to be called Orquesta and then Zonda Terminal; the
 zonda is a wind that blows down from the Andes.
 
-**The interface and the manual are in Spanish for now.** The agents answer in whatever language you use.
+**The app and its manual are in English and Spanish** (☰ → **Settings** → General → Language). The agents answer in
+whatever language you use.
 
 **Website:** https://nikozv.github.io/ZondaTerminal/en/ (what it is, what it looks like and how to install it).
 
-![Zonda with a project open: its terminals, its agent and its files](src/zonda/manual/img/ventana.png)
+![Zonda with a project open: its terminals, its agent and its files](src/zonda/manual/img/en/ventana.png)
 
 ## What it does
 
@@ -45,7 +46,7 @@ zonda is a wind that blows down from the Andes.
 - **Obsidian vault**, to read and edit: Markdown the way Obsidian shows it, Dataview (TABLE, LIST, TASK), links, renaming
   and moving notes with their links fixed, and search.
 - **Sticky notes** in colors, in a column on the right, per project or general, with reminders that notify you on the
-  desktop with a bell and a shake like the old Messenger (you can turn them off in ☰ → **Ajustes**, the settings).
+  desktop with a bell and a shake like the old Messenger (you can turn them off in ☰ → **Settings**).
 - **Custom commands**, like Terminator's (and yours are imported from there): right-click a terminal and they type
   themselves, grouped in submenus.
 - **Saved prompts** for the agents ("review my changes", "write tests"): pick one and it reaches them already written.
@@ -53,12 +54,12 @@ zonda is a wind that blows down from the Andes.
   account. With an API key, today's usage at API prices instead.
 - **Each agent's context**, as a ring next to the pane's magnifying glass, like in Claude desktop.
 - **It updates itself**: it tells you when there is a new version on GitHub and installs it in one click. When it reopens,
-  it tells you what changed ([release notes](src/zonda/novedades.md), in Spanish).
+  it tells you what changed ([release notes](src/zonda/novedades.en.md)).
 - **Themes**: Rústico and Brisa, plus four retro ones: Solaris (CDE), Fósforo, Ámbar and Turbo (DOS). All in light and
   dark.
 
-The [user manual](src/zonda/manual/manual.md) (in Spanish, with screenshots) opens as a PDF from the app: ☰ → **Manual de
-uso** (or <kbd>F1</kbd>). **Acerca de Zonda**, in the same menu, shows the version.
+The [user manual](src/zonda/manual/manual.en.md), with screenshots, opens as a PDF from the app: ☰ → **User
+manual** (or <kbd>F1</kbd>). **About Zonda**, in the same menu, shows the version.
 
 ## Requirements
 
@@ -100,7 +101,7 @@ cd zonda && ./instalar.sh
 
 It copies the package to `~/.local/share/zonda` and the commands `zonda` (the app) and `zt` (manage projects from the
 terminal) to `~/.local/bin`, plus the icon and the entry in the applications menu. To update, run it again and restart the
-app (or let Zonda update itself: ☰ → **Buscar actualizaciones**).
+app (or let Zonda update itself: ☰ → **Check for updates**).
 
 Before installing, it checks what Zonda needs from the system. If something is missing, it tells you what it is and what
 it is for, and on systems with apt it offers to install it with `sudo apt install` (it asks first; that is the only thing
@@ -140,7 +141,7 @@ In `~/.config/zonda/` (or `$ZONDA_DIR`):
 | `sesion.json` | What you had open: panes, folders, conversations, theme, your sessions. |
 | `sesiones/` | The images you chose for your sessions. |
 | `novedades.json` | Which version you last opened and which release notes you have seen. |
-| `scroll/` | What was on screen in each terminal (can be turned off in ☰ → **Ajustes** → Terminales). |
+| `scroll/` | What was on screen in each terminal (can be turned off in ☰ → **Settings** → Terminals). |
 | `eventos/` | What each agent reports (working, waiting for you, asking for permission). |
 | `zonda.log` | Errors that don't stop the app but are worth being able to see. |
 
@@ -186,7 +187,7 @@ src/zonda/
   app.py              the main window, the session and the shortcuts
   icono/              the icon (SVG)
   sonidos/            the reminders' bell (made by herramientas/sonido.py)
-  manual/             the user manual: manual.md (the one to edit), its screenshots and manual.pdf
+  manual/             the user manual: manual.en.md (manual.md in Spanish), its screenshots and the PDFs
 herramientas/manual/  generates the manual's screenshots (with demo data) and PDF
 tests/
   unit/               the logic, without a screen
@@ -218,8 +219,9 @@ and fake agents and notifications (`tests/integracion/falsos/`). Each scenario l
 interface scenarios open the real app, but on an invisible screen (`broadwayd`, from the `libgtk-3-bin` package), so you
 can keep working while they run. To see them on your screen: `ZONDA_PRUEBAS_VISIBLES=1 .venv/bin/pytest`.
 
-The manual is written in `src/zonda/manual/manual.md`; the app opens `manual.pdf`, which is made from that Markdown. After
-changing the text, rebuild the PDF and commit both (a test tells you if they don't match):
+The manual is written in `src/zonda/manual/manual.md` (Spanish) and `manual.en.md` (English); the app opens `manual.pdf` or
+`manual.en.pdf`, made from that Markdown. After changing the text in both, rebuild the PDFs and commit everything (a test
+tells you if something doesn't match):
 
 ```bash
 .venv/bin/python herramientas/manual/pdf.py
@@ -232,11 +234,12 @@ of contents and bookmarks.
 When the interface changes, redo the screenshots too (it rebuilds the PDF at the end):
 
 ```bash
-.venv/bin/python herramientas/manual/capturas.py
+.venv/bin/python herramientas/manual/capturas.py                     # the Spanish ones
+ZONDA_IDIOMA=en .venv/bin/python herramientas/manual/capturas.py     # the English ones
 ```
 
 It sets up a demo user in a temporary folder with projects, repos, tasks and notes, opens Zonda on an invisible screen,
-drives it and saves the screenshots in `src/zonda/manual/img/`. It doesn't use or show anything of yours, and doesn't
+drives it and saves the screenshots in `src/zonda/manual/img/` (`img/en/`). It doesn't use or show anything of yours, and doesn't
 disturb a Zonda you have open.
 
 Style:

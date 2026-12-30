@@ -4,16 +4,19 @@ import os
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mundo_ingles import demo  # noqa: E402
+
 AZUL, GRIS, VERDE, NARANJA, NEGRITA, FIN = "\033[38;5;111m", "\033[2m", "\033[32m", "\033[38;5;214m", "\033[1m", "\033[0m"
 
 if "--version" in sys.argv:
-    print("2.1.0 (Claude Code de demo)")
+    print(demo("2.1.0 (Claude Code de demo)"))
     sys.exit(0)
 
 if "-p" in sys.argv:
     pedido = sys.stdin.read()
-    if "Explícame" in pedido:
-        print("""## Qué hace
+    if "Explícame" in pedido or "Explain" in pedido:
+        print(demo("""## Qué hace
 Agrega el **inicio de sesión con Google** a la tienda: un botón nuevo en la pantalla de login y el flujo para volver a la página donde estabas.
 
 ## Cambios importantes
@@ -23,9 +26,9 @@ Agrega el **inicio de sesión con Google** a la tienda: un botón nuevo en la pa
 
 ## Para revisar
 - Si el token vence, hoy el usuario queda en un error: convendría volver al login.
-- No hay pruebas para `/login/callback`.""")
+- No hay pruebas para `/login/callback`."""))
     else:
-        print("feat(login): valida el email y la contraseña antes de enviar")
+        print(demo("feat(login): valida el email y la contraseña antes de enviar"))
     sys.exit(0)
 
 proyecto = os.path.basename(os.getcwd())
@@ -54,6 +57,7 @@ charlas = {
         "con estado «nuevo».",
     ],
 }
+charlas = {demo(nombre): lineas for nombre, lineas in charlas.items()}
 lineas = charlas.get(proyecto, [
     f"{GRIS}Claude (demo) · {proyecto}{FIN}", "",
     f"{NEGRITA}> Agrega validación al login{FIN}", "",
@@ -65,7 +69,7 @@ lineas = charlas.get(proyecto, [
     "menos de 8 caracteres.",
 ])
 for linea in lineas + ["", f"{GRIS}>{FIN} "]:
-    print(linea, flush=True)
+    print(demo(linea), flush=True)
     time.sleep(0.02)
 for _ in sys.stdin:
     pass

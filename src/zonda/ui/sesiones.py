@@ -8,6 +8,7 @@ import uuid
 from zonda import config, sesiones
 from zonda.archivos import escribir_bytes
 from zonda.colores import COLORES_PROYECTO, tono
+from zonda.idioma import tr
 from zonda.plataforma import teclas
 from zonda.textos import plural
 from zonda.ui.elegir import elegir_imagen
@@ -168,8 +169,8 @@ class BarraSesiones:
         self.etiqueta.set_text(app.sesion_actual)
         self.cantidad.set_text(plural(cantidad, "proyecto"))
         self.boton.set_tooltip_text(
-            f"Sesión «{app.sesion_actual}»: cada sesión tiene sus proyectos. "
-            + teclas("Clic para cambiar de sesión, crear otra o editarla (Ctrl+Shift+S pasa a la siguiente).")
+            tr("Sesión «{sesion_actual}»: cada sesión tiene sus proyectos. ", sesion_actual=app.sesion_actual)
+            + teclas(tr("Clic para cambiar de sesión, crear otra o editarla (Ctrl+Shift+S pasa a la siguiente)."))
         )
         for hijo in self.otras.get_children():
             hijo.destroy()
@@ -200,8 +201,12 @@ class BarraSesiones:
         otras = [(s, pendientes[s]) for s in app.sesiones if pendientes.get(s)]  # en el orden de las sesiones
         que = "".join(f"\n{s}: {sesiones.describir(lista)}." for s, lista in otras)
         boton.set_tooltip_text(
-            f"Sesión «{nombre}» · {plural(cantidad, 'proyecto')}. Clic para cambiar de sesión, crear otra o editarla "
-            + teclas("(Ctrl+Shift+S pasa a la siguiente).")
+            tr(
+                "Sesión «{nombre}» · {proyectos}. Clic para cambiar de sesión, crear otra o editarla ",
+                nombre=nombre,
+                proyectos=plural(cantidad, "proyecto"),
+            )
+            + teclas(tr("(Ctrl+Shift+S pasa a la siguiente)."))
             + que
         )
         boton.connect("clicked", lambda b: self.abrir_menu(junto_a=b, posicion=Gtk.PositionType.RIGHT))
@@ -233,7 +238,9 @@ class BarraSesiones:
         fila.pack_start(que, True, True, 0)
         fila.pack_start(Gtk.Image.new_from_icon_name("go-next-symbolic", Gtk.IconSize.MENU), False, False, 0)
         boton.add(fila)
-        boton.set_tooltip_text(f"En «{nombre}»: {sesiones.describir(lista)}. Clic para ir.")
+        boton.set_tooltip_text(
+            tr("En «{nombre}»: {describir}. Clic para ir.", nombre=nombre, describir=sesiones.describir(lista))
+        )
         boton.connect("clicked", lambda *_: self.app.cambiar_sesion(nombre))
         return boton
 
@@ -250,7 +257,7 @@ class BarraSesiones:
             # Primero se cierra el globo y después se hace lo pedido (que puede abrir un diálogo)
             return lambda *_: (pop.popdown(), GLib.idle_add(lambda: fn() and False))
 
-        caja.pack_start(_tenue(Gtk.Label(label="Sesiones", xalign=0, margin_start=8, margin_bottom=2)), False, False, 0)
+        caja.pack_start(_tenue(Gtk.Label(label=tr("Sesiones"), xalign=0, margin_start=8, margin_bottom=2)), False, False, 0)
         self.filas = {}
         for nombre in app.sesiones:
             boton = Gtk.Button(relief=Gtk.ReliefStyle.NONE)
@@ -277,9 +284,9 @@ class BarraSesiones:
         actual = app.sesion_actual
         self.acciones = []
         for texto, fn, activo in (
-            ("Nueva sesión…", app.dialogo_sesion, True),
-            (f"Editar «{actual}»…", lambda: app.dialogo_sesion(editar=actual), True),
-            (f"Borrar «{actual}»…", lambda: app.borrar_sesion(actual), len(app.sesiones) > 1),
+            (tr("Nueva sesión…"), app.dialogo_sesion, True),
+            (tr("Editar «{actual}»…", actual=actual), lambda: app.dialogo_sesion(editar=actual), True),
+            (tr("Borrar «{actual}»…", actual=actual), lambda: app.borrar_sesion(actual), len(app.sesiones) > 1),
         ):
             boton = Gtk.ModelButton(text=texto)
             boton.set_sensitive(activo)
@@ -309,9 +316,9 @@ class ElegirApariencia:
             self.muestras[hexa] = boton
         self.caja_imagen = Gtk.Box(spacing=10)
         self.vista = Avatar(44)
-        elegir = Gtk.Button(label="Elegir imagen…")
+        elegir = Gtk.Button(label=tr("Elegir imagen…"))
         elegir.connect("clicked", lambda *_: self.elegir_imagen())
-        self.quitar = Gtk.Button(label="Quitar")
+        self.quitar = Gtk.Button(label=tr("Quitar"))
         self.quitar.connect("clicked", lambda *_: self.poner_imagen(None))
         self.caja_imagen.pack_start(self.vista, False, False, 0)
         self.caja_imagen.pack_start(elegir, False, False, 0)
@@ -336,11 +343,11 @@ class ElegirApariencia:
             self.poner_imagen(imagen_cuadrada(ruta))
             self.error.set_text("")
         except GLib.Error:
-            self.error.set_text("No se pudo abrir esa imagen.")
+            self.error.set_text(tr("No se pudo abrir esa imagen."))
 
     def elegir_imagen(self):
         fotos = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
-        if ruta := elegir_imagen("Elegir una imagen para la sesión", self.ventana, fotos):
+        if ruta := elegir_imagen(tr("Elegir una imagen para la sesión"), self.ventana, fotos):
             self.cargar(ruta)
 
     def _pintar(self):

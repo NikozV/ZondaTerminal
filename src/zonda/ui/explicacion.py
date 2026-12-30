@@ -2,6 +2,7 @@
 
 import re
 
+from zonda.idioma import tr
 from zonda.ui.gtk import Gdk, Gtk, Pango
 from zonda.ui.tema import etiqueta_color
 
@@ -38,9 +39,9 @@ class VentanaExplicacion:
         self.app, self.cerrada, self.salida = app, False, ""
         d = self.d = Gtk.Dialog(title=f"✨ {titulo}", transient_for=app.win, modal=False, use_header_bar=True)
         d.set_default_size(720, 560)
-        self.btn_copiar = d.add_button("Copiar", 1)
+        self.btn_copiar = d.add_button(tr("Copiar"), 1)
         self.btn_copiar.set_sensitive(False)
-        d.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+        d.add_button(tr("Cerrar"), Gtk.ResponseType.CLOSE)
         d.connect("response", self._respuesta)
         d.connect("destroy", lambda *_: setattr(self, "cerrada", True))
         caja = d.get_content_area()
@@ -48,7 +49,7 @@ class VentanaExplicacion:
         spinner = Gtk.Spinner()
         spinner.start()
         self.cargando.pack_start(spinner, False, False, 0)
-        self.cargando.pack_start(Gtk.Label(label=f"{agente} lo está leyendo…", xalign=0), False, False, 0)
+        self.cargando.pack_start(Gtk.Label(label=tr("{agente} lo está leyendo…", agente=agente), xalign=0), False, False, 0)
         self.texto = Gtk.TextView(
             editable=False,
             cursor_visible=False,
@@ -76,7 +77,7 @@ class VentanaExplicacion:
         buf.set_text("")
         texto = (salida or "").strip()
         if not ok or not texto:
-            buf.insert(buf.get_end_iter(), "No se pudo obtener la explicación.\n\n" + (texto or "Sin respuesta."))
+            buf.insert(buf.get_end_iter(), tr("No se pudo obtener la explicación.\n\n") + (texto or tr("Sin respuesta.")))
             return
         self.salida = texto
         markdown_simple(buf, texto)

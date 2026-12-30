@@ -15,6 +15,7 @@ import subprocess
 import threading
 
 from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, actualizar, gestor
+from zonda.idioma import tr
 from zonda.sistema import avisar
 from zonda.ui.gtk import Gdk, GLib, Gtk
 
@@ -42,12 +43,12 @@ class Actualizaciones:
         caja.pack_start(self.texto, True, True, 0)
         b.get_content_area().add(caja)
         caja.show_all()
-        self.b_cambios = b.add_button("Ver qué cambió", 1)
-        self.b_instalar = b.add_button("Instalar", 2)
+        self.b_cambios = b.add_button(tr("Ver qué cambió"), 1)
+        self.b_instalar = b.add_button(tr("Instalar"), 2)
         self.b_instalar.get_style_context().add_class("suggested-action")
-        self.b_copiar = b.add_button("Copiar el comando", 4)
+        self.b_copiar = b.add_button(tr("Copiar el comando"), 4)
         self.b_copiar.get_style_context().add_class("suggested-action")
-        self.b_reiniciar = b.add_button("Reiniciar ahora", 3)
+        self.b_reiniciar = b.add_button(tr("Reiniciar ahora"), 3)
         self.b_reiniciar.get_style_context().add_class("suggested-action")
         self.botones = (self.b_cambios, self.b_instalar, self.b_copiar, self.b_reiniciar)
         for boton in self.botones:
@@ -80,7 +81,10 @@ class Actualizaciones:
         if not self._se_consulta():
             if a_mano:
                 nombre = gestor.INSTALADO.nombre
-                self.app.aviso(f"De actualizarla se encarga {nombre}", f"La instalaste con {nombre}, que la actualiza solo.")
+                self.app.aviso(
+                    tr("De actualizarla se encarga {nombre}", nombre=nombre),
+                    tr("La instalaste con {nombre}, que la actualiza solo.", nombre=nombre),
+                )
             return
         self.buscando = True
 
@@ -98,15 +102,20 @@ class Actualizaciones:
         if error:
             log.info("no se pudo consultar si hay una versión nueva: %s", error)
             if a_mano:
-                self.app.aviso("No se pudo consultar si hay una versión nueva", error)
+                self.app.aviso(tr("No se pudo consultar si hay una versión nueva"), error)
             return False
         if version and (actualizar.commit_nuevo(version) if BETA else actualizar.es_nueva(version)):
             if not self.instalada_lista:
                 self.ofrecer(version)
         elif a_mano and BETA:
-            self.app.aviso("Tienes lo último de develop", f"{NOMBRE} {VERSION_VISIBLE} es lo más nuevo.")
+            self.app.aviso(
+                tr("Tienes lo último de develop"),
+                tr("{nombre} {version_visible} es lo más nuevo.", nombre=NOMBRE, version_visible=VERSION_VISIBLE),
+            )
         elif a_mano:
-            self.app.aviso("Tienes la última versión", f"{NOMBRE} {__version__} es la más nueva.")
+            self.app.aviso(
+                tr("Tienes la última versión"), tr("{nombre} {version} es la más nueva.", nombre=NOMBRE, version=__version__)
+            )
         return False
 
     # --- la barra ---
@@ -115,24 +124,33 @@ class Actualizaciones:
         if BETA:
             self._ofrecer_beta(version)
             return
-        como = "Abre Zonda para instalarla."
+        como = tr("Abre Zonda para instalarla.")
         if gestor.INSTALADO:
-            como = "Abre Zonda para ver cómo actualizarla."
+            como = tr("Abre Zonda para ver cómo actualizarla.")
             self._ofrecer_con_gestor(version)
         elif actualizar.instalada():
             self._mostrar(
-                f"Hay una versión nueva de {NOMBRE}: <b>{version}</b> (tienes la {__version__}). ¿La instalas?",
+                tr(
+                    "Hay una versión nueva de {nombre}: <b>{version}</b> (tienes la {version2}). ¿La instalas?",
+                    nombre=NOMBRE,
+                    version=version,
+                    version2=__version__,
+                ),
                 (self.b_cambios, self.b_instalar),
             )
         else:  # corriendo desde el repo: no se instala nada encima de lo que estás desarrollando
             self._mostrar(
-                f"Hay una versión nueva de {NOMBRE} en GitHub: <b>{version}</b>. "
-                "Estás usando Zonda desde su repo: actualízala con git.",
+                tr(
+                    "Hay una versión nueva de {nombre} en GitHub: <b>{version}</b>. Estás usando Zonda desde su "
+                    "repo: actualízala con git.",
+                    nombre=NOMBRE,
+                    version=version,
+                ),
                 (self.b_cambios,),
             )
         if version not in self.avisadas and not self.app.win.is_active():
             self.avisadas.add(version)
-            avisar(f"{NOMBRE} {version}", f"Hay una versión nueva. {como}", grupo="actualizacion")
+            avisar(f"{NOMBRE} {version}", tr("Hay una versión nueva. {como}", como=como), grupo="actualizacion")
 
     def _ofrecer_con_gestor(self, version):
         nueva = gestor.en_disco()
@@ -141,8 +159,15 @@ class Actualizaciones:
             return
         g = gestor.INSTALADO
         self._mostrar(
-            f"Hay una versión nueva de {NOMBRE}: <b>{version}</b> (tienes la {__version__}). La instalaste con {g.nombre}; "
-            f"para actualizarla, en una terminal: <tt>{GLib.markup_escape_text(g.comando)}</tt>",
+            tr(
+                "Hay una versión nueva de {nombre}: <b>{version}</b> (tienes la {version2}). La instalaste con "
+                "{nombre2}; para actualizarla, en una terminal: <tt>{comando}</tt>",
+                nombre=NOMBRE,
+                version=version,
+                version2=__version__,
+                nombre2=g.nombre,
+                comando=GLib.markup_escape_text(g.comando),
+            ),
             (self.b_cambios, self.b_copiar),
         )
         if not self.esperando:
@@ -158,17 +183,24 @@ class Actualizaciones:
         return self._instalada(nueva, True, "")
 
     def _ofrecer_beta(self, commit):
-        tienes = f" (tienes {COMMIT[:7]})" if COMMIT else ""
+        tienes = tr(" (tienes {commit})", commit=COMMIT[:7]) if COMMIT else ""
         if actualizar.instalada():
             self._mostrar(
-                f"Hay cambios nuevos en develop: <b>{commit[:7]}</b>{tienes}. ¿Los instalas en {NOMBRE}?",
+                tr(
+                    "Hay cambios nuevos en develop: <b>{commit}</b>{tienes}. ¿Los instalas en {nombre}?",
+                    commit=commit[:7],
+                    tienes=tienes,
+                    nombre=NOMBRE,
+                ),
                 (self.b_cambios, self.b_instalar),
             )
         else:
-            self._mostrar(f"Hay cambios nuevos en develop: <b>{commit[:7]}</b>. Actualiza con git.", (self.b_cambios,))
+            self._mostrar(
+                tr("Hay cambios nuevos en develop: <b>{commit}</b>. Actualiza con git.", commit=commit[:7]), (self.b_cambios,)
+            )
         if commit not in self.avisadas and not self.app.win.is_active():
             self.avisadas.add(commit)
-            avisar(NOMBRE, "Hay cambios nuevos en develop. Abre la Beta para instalarlos.", grupo="actualizacion")
+            avisar(NOMBRE, tr("Hay cambios nuevos en develop. Abre la Beta para instalarlos."), grupo="actualizacion")
 
     def _mostrar(self, markup, botones, ocupado=False):
         self.texto.set_markup(markup)
@@ -189,8 +221,8 @@ class Actualizaciones:
             self.reiniciar()
         elif respuesta == 4:
             Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(gestor.INSTALADO.comando, -1)
-            self.b_copiar.set_label("Copiado")
-            GLib.timeout_add(1800, lambda: self.b_copiar.set_label("Copiar el comando"))
+            self.b_copiar.set_label(tr("Copiado"))
+            GLib.timeout_add(1800, lambda: self.b_copiar.set_label(tr("Copiar el comando")))
         elif respuesta in (Gtk.ResponseType.CLOSE, Gtk.ResponseType.CANCEL):
             self.barra.hide()  # hasta la próxima vez que abras Zonda
 
@@ -205,8 +237,8 @@ class Actualizaciones:
     # --- instalar y reiniciar ---
     def instalar(self):
         version = self.version
-        que = f"lo último de develop ({version[:7]})" if BETA else version
-        self._mostrar(f"Instalando {NOMBRE} {que}…", (self.b_cambios, self.b_instalar), ocupado=True)
+        que = tr("lo último de develop ({version})", version=version[:7]) if BETA else version
+        self._mostrar(tr("Instalando {nombre} {que}…", nombre=NOMBRE, que=que), (self.b_cambios, self.b_instalar), ocupado=True)
 
         def trabajo():
             if BETA:
@@ -221,24 +253,26 @@ class Actualizaciones:
     def _instalada(self, version, ok, mensaje):
         if not ok:
             self.ofrecer(self.version)
-            self.app.aviso_salida(f"No se pudo instalar {NOMBRE} {version}", mensaje)
+            self.app.aviso_salida(tr("No se pudo instalar {nombre} {version}", nombre=NOMBRE, version=version), mensaje)
             return False
         self.instalada_lista = True
         self._mostrar(
-            f"Listo: {NOMBRE} {version} quedó instalada. Se usa al reiniciar Zonda.",
+            tr("Listo: {nombre} {version} quedó instalada. Se usa al reiniciar Zonda.", nombre=NOMBRE, version=version),
             (self.b_reiniciar,),
         )
         return False
 
     def reiniciar(self):
         trabajando = [p.clave for p in self.app.todos() if any(x.estado == "trabajando" for x in p.paneles)]
-        detalle = (
-            "Se cierran las terminales y vuelven a abrirse como estaban; los agentes retoman su conversación. "
-            "Lo que esté corriendo en una terminal se corta."
+        detalle = tr(
+            "Se cierran las terminales y vuelven a abrirse como estaban; los agentes retoman su "
+            "conversación. Lo que esté corriendo en una terminal se corta."
         )
         if trabajando:
-            detalle = "Hay agentes trabajando en: " + ", ".join(trabajando) + ". " + detalle
-        if not self.app.confirmar(f"¿Reiniciar {NOMBRE}?", detalle, "Reiniciar", destructivo=bool(trabajando)):
+            detalle = tr("Hay agentes trabajando en: ") + ", ".join(trabajando) + ". " + detalle
+        if not self.app.confirmar(
+            tr("¿Reiniciar {nombre}?", nombre=NOMBRE), detalle, tr("Reiniciar"), destructivo=bool(trabajando)
+        ):
             return
         subprocess.Popen(
             actualizar.comando_reinicio(os.getpid(), actualizar.como_abrir()),

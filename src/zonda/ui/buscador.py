@@ -11,6 +11,7 @@ import threading
 from zonda import NOMBRE, buscador, pedidos
 from zonda.archivos import nombre_visible
 from zonda.colores import MODO
+from zonda.idioma import tr
 from zonda.plataforma import teclas
 from zonda.textos import bonita, plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
@@ -24,7 +25,7 @@ ICONOS = {
     "nota": "text-x-generic-symbolic",
     "archivo": "text-x-generic-symbolic",
 }
-QUE_ES = {"proyecto": "Proyecto", "sesion": "Sesión", "accion": "Acción", "nota": "Nota", "archivo": ""}
+QUE_ES = {"proyecto": tr("Proyecto"), "sesion": tr("Sesión"), "accion": tr("Acción"), "nota": tr("Nota"), "archivo": ""}
 
 
 def marcado(texto, palabras):
@@ -53,12 +54,12 @@ class VentanaBuscador:
         self.leidos = []  # archivos y notas: llegan del hilo
         self.leyendo = True
 
-        self.win = Gtk.Window(title="Buscar", transient_for=app.win, modal=True, destroy_with_parent=True)
+        self.win = Gtk.Window(title=tr("Buscar"), transient_for=app.win, modal=True, destroy_with_parent=True)
         self.win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         self.win.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
         self.win.set_default_size(640, 460)
         cabecera = Gtk.HeaderBar(show_close_button=True)
-        self.entrada = Gtk.SearchEntry(placeholder_text="Un proyecto, un archivo, una nota o una acción", width_chars=48)
+        self.entrada = Gtk.SearchEntry(placeholder_text=tr("Un proyecto, un archivo, una nota o una acción"), width_chars=48)
         cabecera.set_custom_title(self.entrada)
         self.win.set_titlebar(cabecera)
 
@@ -94,7 +95,7 @@ class VentanaBuscador:
         # Primero los de esta sesión, y el que ya estás viendo al final
         proyectos = sorted(app.todos(), key=lambda p: (p is self.p, app.sesion_de(p) != app.sesion_actual))
         for p in proyectos:
-            detalle = f"tarea de {p.padre.nombre}" if p.padre else bonita(p.ruta)
+            detalle = tr("tarea de {nombre}", nombre=p.padre.nombre) if p.padre else bonita(p.ruta)
             if varias and app.sesion_de(p) != app.sesion_actual:
                 detalle += f"  ·  {app.sesion_de(p)}"
             salen.append(buscador.hallable("proyecto", p.nombre, detalle, lambda p=p: self._ir_a(p)))
@@ -113,43 +114,61 @@ class VentanaBuscador:
         panel = app._panel_enfocado()
         abierto = p is not None and p.abierto
         todas = (
-            (bool(p), "Nueva terminal", "Ctrl+Shift+T", lambda: p.agregar_panel(""), "abrir panel"),
-            (abierto, "Dividir: terminal al lado", "Ctrl+Shift+E", lambda: p.agregar_panel("", "h", junto_a=panel), "panel"),
-            (abierto, "Dividir: terminal abajo", "Ctrl+Shift+O", lambda: p.agregar_panel("", "v", junto_a=panel), "panel"),
-            (abierto, "Maximizar / restaurar el panel", "Ctrl+Shift+X", lambda: p.alternar_zoom(panel), "zoom"),
-            (app.se_puede_reabrir(), "Reabrir el último panel cerrado", "Ctrl+Shift+R", app.reabrir_panel, "recuperar"),
-            (bool(p), "Ver las terminales", "Ctrl+Shift+D", lambda: self._vista("terminales"), ""),
-            (bool(p), "Ver los cambios", "Ctrl+Shift+D", lambda: self._vista("cambios"), "git diff commit"),
-            (bool(p), "Nueva tarea", "Ctrl+Shift+B", lambda: app.dialogo_nueva_tarea(p.padre or p), "rama worktree"),
-            (bool(p and p.padre), "Crear pull request", "", lambda: p.pull_request(), "merge request github gitlab tarea"),
-            (bool(p), "Buscar en el proyecto", "Ctrl+Shift+G", app.buscar_texto, "texto archivos grep"),
+            (bool(p), tr("Nueva terminal"), "Ctrl+Shift+T", lambda: p.agregar_panel(""), tr("abrir panel")),
+            (abierto, tr("Dividir: terminal al lado"), "Ctrl+Shift+E", lambda: p.agregar_panel("", "h", junto_a=panel), "panel"),
+            (abierto, tr("Dividir: terminal abajo"), "Ctrl+Shift+O", lambda: p.agregar_panel("", "v", junto_a=panel), "panel"),
+            (abierto, tr("Maximizar / restaurar el panel"), "Ctrl+Shift+X", lambda: p.alternar_zoom(panel), "zoom"),
+            (app.se_puede_reabrir(), tr("Reabrir el último panel cerrado"), "Ctrl+Shift+R", app.reabrir_panel, "recuperar"),
+            (bool(p), tr("Ver las terminales"), "Ctrl+Shift+D", lambda: self._vista("terminales"), ""),
+            (bool(p), tr("Ver los cambios"), "Ctrl+Shift+D", lambda: self._vista("cambios"), "git diff commit"),
+            (bool(p), tr("Nueva tarea"), "Ctrl+Shift+B", lambda: app.dialogo_nueva_tarea(p.padre or p), tr("rama worktree")),
+            (
+                bool(p and p.padre),
+                tr("Crear pull request"),
+                "",
+                lambda: p.pull_request(),
+                tr("merge request github gitlab tarea"),
+            ),
+            (bool(p), tr("Buscar en el proyecto"), "Ctrl+Shift+G", app.buscar_texto, tr("texto archivos grep")),
             (
                 bool(app.bandeja.agentes()),
-                "Tus agentes",
+                tr("Tus agentes"),
                 "Ctrl+Shift+J",
                 app.bandeja.alternar,
-                "bandeja permiso claude codex",
+                tr("bandeja permiso claude codex"),
             ),
-            (True, "Agregar proyecto", "Ctrl+Shift+N", app.dialogo_agregar, "nuevo carpeta"),
-            (True, "Mostrar / ocultar el explorador", "Ctrl+Shift+L", self._explorador, "archivos arbol"),
-            (True, "Vault", "Ctrl+Shift+M", app.notas.alternar, "notas obsidian"),
-            (True, "Notas adhesivas", "Ctrl+Shift+A", app.adhesivas.alternar, "recordatorios"),
-            (True, "Pasar a modo claro" if MODO["actual"] != "claro" else "Pasar a modo oscuro", "", app.alternar_modo, "tema"),
-            (True, "Comandos personalizados", "", app.editar_comandos, ""),
-            (True, "Pedidos guardados", "", app.editar_pedidos, "prompts agente"),
-            (True, "Ajustes", "Ctrl+,", app.abrir_ajustes, "opciones configuracion preferencias tema"),
-            (True, "Atajos de teclado", "Ctrl+?", lambda: app.abrir_ajustes("atajos"), ""),
-            (True, "Manual de uso", "F1", app.abrir_manual, "ayuda pdf"),
-            (True, "Novedades", "", app.ver_novedades, "version"),
-            (True, "Buscar actualizaciones", "", lambda: app.actualizaciones.buscar(a_mano=True), "version"),
-            (True, f"Acerca de {NOMBRE}", "", app.acerca_de, "version"),
+            (True, tr("Agregar proyecto"), "Ctrl+Shift+N", app.dialogo_agregar, tr("nuevo carpeta")),
+            (True, tr("Mostrar / ocultar el explorador"), "Ctrl+Shift+L", self._explorador, tr("archivos arbol")),
+            (True, "Vault", "Ctrl+Shift+M", app.notas.alternar, tr("notas obsidian")),
+            (True, tr("Notas adhesivas"), "Ctrl+Shift+A", app.adhesivas.alternar, "recordatorios"),
+            (
+                True,
+                tr("Pasar a modo claro") if MODO["actual"] != "claro" else tr("Pasar a modo oscuro"),
+                "",
+                app.alternar_modo,
+                "tema",
+            ),
+            (True, tr("Comandos personalizados"), "", app.editar_comandos, ""),
+            (True, tr("Pedidos guardados"), "", app.editar_pedidos, tr("prompts agente")),
+            (True, tr("Ajustes"), "Ctrl+,", app.abrir_ajustes, tr("opciones configuracion preferencias tema")),
+            (True, tr("Atajos de teclado"), "Ctrl+?", lambda: app.abrir_ajustes("atajos"), ""),
+            (True, tr("Manual de uso"), "F1", app.abrir_manual, tr("ayuda pdf")),
+            (True, tr("Novedades"), "", app.ver_novedades, "version"),
+            (True, tr("Buscar actualizaciones"), "", lambda: app.actualizaciones.buscar(a_mano=True), "version"),
+            (True, tr("Acerca de {nombre}", nombre=NOMBRE), "", app.acerca_de, "version"),
         )
         salen = [
             buscador.hallable("accion", nombre, teclas(atajo), fn, claves) for hay, nombre, atajo, fn, claves in todas if hay
         ]
         if p:
             salen += [
-                buscador.hallable("accion", f"Pedir: {x['nombre']}", "", lambda x=x: pedir(p, x, panel), "pedido prompt agente")
+                buscador.hallable(
+                    "accion",
+                    tr("Pedir: {nombre}", nombre=x["nombre"]),
+                    "",
+                    lambda x=x: pedir(p, x, panel),
+                    tr("pedido prompt agente"),
+                )
                 for x in pedidos.cargar()
                 if x["activo"]
             ]
@@ -187,7 +206,7 @@ class VentanaBuscador:
             salen = buscador.buscar(self.fijos + self.leidos, consulta)
             if self.p:  # al final: por si lo que buscas no es un nombre
                 texto = self.entrada.get_text().strip()
-                que = f"Buscar «{texto}» en los archivos de {self.p.nombre}"
+                que = tr("Buscar «{valor}» en los archivos de {nombre}", valor=texto, nombre=self.p.nombre)
                 salen.append(buscador.hallable("accion", que, "", lambda: self.app.buscar_texto(texto)))
         else:
             salen = [h for h in self.fijos if h.tipo != "accion"] + [h for h in self.fijos if h.tipo == "accion"]
@@ -195,7 +214,7 @@ class VentanaBuscador:
             fila.destroy()
         for h in salen:
             self.lista.add(self._fila(h, palabras))
-        self.vacio.set_text("Leyendo los archivos…" if self.leyendo else "No hay nada con ese nombre.")
+        self.vacio.set_text(tr("Leyendo los archivos…") if self.leyendo else tr("No hay nada con ese nombre."))
         self.lista.show_all()
         filas = self.lista.get_children()
         if filas:
@@ -204,10 +223,10 @@ class VentanaBuscador:
 
     def _pie(self):
         if self.leyendo:
-            return "Leyendo los archivos…"
+            return tr("Leyendo los archivos…")
         n = sum(h.tipo == "archivo" for h in self.leidos)
-        donde = f"{plural(n, 'archivo')} en {self.p.nombre}  ·  " if self.p else ""
-        return f"{donde}Enter: abrir  ·  Esc: cerrar  ·  «archivo:120» va a esa línea"
+        donde = tr("{archivos} en {nombre}  ·  ", archivos=plural(n, "archivo"), nombre=self.p.nombre) if self.p else ""
+        return tr("{donde}Enter: abrir  ·  Esc: cerrar  ·  «archivo:120» va a esa línea", donde=donde)
 
     def _fila(self, h, palabras):
         fila = Gtk.ListBoxRow()

@@ -7,6 +7,7 @@ No aparece en Linux, ni si ya se pidió (después se cambia en ☰ → Ajustes �
 import threading
 
 from zonda import NOMBRE, avisos_mac
+from zonda.idioma import tr
 from zonda.ui.gtk import GLib, Gtk
 
 AL_ABRIR = 4  # segundos: que primero se arme la ventana
@@ -27,9 +28,9 @@ class PermisoAvisos:
         self.texto.get_style_context().add_class("texto-aviso")
         self.texto.show()
         b.get_content_area().add(self.texto)
-        self.b_pedir = b.add_button("Pedir permiso", PEDIR)
+        self.b_pedir = b.add_button(tr("Pedir permiso"), PEDIR)
         self.b_pedir.get_style_context().add_class("suggested-action")
-        self.b_ajustes = b.add_button("Abrir los Ajustes de macOS", ABRIR_AJUSTES)
+        self.b_ajustes = b.add_button(tr("Abrir los Ajustes de macOS"), ABRIR_AJUSTES)
         for boton in (self.b_pedir, self.b_ajustes):
             boton.set_no_show_all(True)
         b.connect("response", self._respuesta)
@@ -49,8 +50,11 @@ class PermisoAvisos:
     def _al_abrir(self, estado):
         if estado == avisos_mac.SIN_PEDIR and not self.esperando:
             self._mostrar(
-                f"{NOMBRE} te puede avisar cuando un agente termina o necesita tu permiso, y llevarte a su proyecto al tocar "
-                "el aviso. macOS te lo va a preguntar arriba a la derecha.",
+                tr(
+                    "{nombre} te puede avisar cuando un agente termina o necesita tu permiso, y llevarte a su "
+                    "proyecto al tocar el aviso. macOS te lo va a preguntar arriba a la derecha.",
+                    nombre=NOMBRE,
+                ),
                 self.b_pedir,
             )
 
@@ -76,8 +80,11 @@ class PermisoAvisos:
         self.pedido = avisos_mac.pedir_permiso()
         self.esperando = True
         self._mostrar(
-            f"Mira arriba a la derecha: pasa el mouse por el pedido de «{NOMBRE}» y elige Opciones → Permitir. Si ya se fue, "
-            "permítelo en los Ajustes de macOS.",
+            tr(
+                "Mira arriba a la derecha: pasa el mouse por el pedido de «{nombre}» y elige Opciones → "
+                "Permitir. Si ya se fue, permítelo en los Ajustes de macOS.",
+                nombre=NOMBRE,
+            ),
             self.b_ajustes,
         )
         self._esperar(TOPE // CADA, self.pedido)
@@ -97,11 +104,11 @@ class PermisoAvisos:
                 return  # se volvió a pedir, y ese ya se está esperando
             if estado == avisos_mac.PERMITIDO:
                 self._terminar()
-                self._mostrar("Listo: al tocar un aviso, vas al proyecto que te avisó.")
+                self._mostrar(tr("Listo: al tocar un aviso, vas al proyecto que te avisó."))
                 GLib.timeout_add_seconds(6, lambda: self.barra.hide() and False)
             elif estado == avisos_mac.APAGADO:  # elegiste «No permitir»
                 self._terminar()
-                self._mostrar("No te van a llegar avisos. Si cambias de idea: ☰ → Ajustes → General.")
+                self._mostrar(tr("No te van a llegar avisos. Si cambias de idea: ☰ → Ajustes → General."))
                 GLib.timeout_add_seconds(6, lambda: self.barra.hide() and False)
             elif (quedan or self._sin_contestar()) and not self.app.saliendo:
                 GLib.timeout_add_seconds(CADA if quedan else DESPUES, lambda: self._esperar(max(quedan - 1, 0), pedido) and False)

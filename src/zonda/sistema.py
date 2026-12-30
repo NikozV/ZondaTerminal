@@ -9,6 +9,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 from zonda import ID_APP, NOMBRE, avisos_mac, config, fiestas
+from zonda.idioma import para_programas, tr
 from zonda.plataforma import BANDERA_SHELL, ES_MAC, comando_de, contenido_autoarranque, mover_icono_dock
 
 SHELL = os.environ.get("SHELL") or "/bin/bash"
@@ -47,7 +48,7 @@ def mensaje_aviso(titulo, texto, reemplaza=0, sonido=None, se_toca=False):
     pistas = {"desktop-entry": GLib.Variant("s", ID_APP)}
     if sonido:
         pistas["sound-file"] = GLib.Variant("s", str(sonido))
-    acciones = ["default", "Abrir"] if se_toca else []
+    acciones = ["default", tr("Abrir")] if se_toca else []
     return GLib.Variant("(susssasa{sv}i)", (NOMBRE, reemplaza, str(fiestas.icono()), titulo, texto, acciones, pistas, -1))
 
 
@@ -267,5 +268,6 @@ def entorno_sin_preguntas(extra=None):
     entorno = dict(entorno_interactivo())
     entorno["GIT_TERMINAL_PROMPT"] = "0"
     entorno.setdefault("SSH_ASKPASS_REQUIRE", "force")
+    entorno.update(para_programas())
     entorno.update(extra or {})
     return entorno

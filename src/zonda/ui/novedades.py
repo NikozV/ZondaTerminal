@@ -11,6 +11,7 @@ import os
 from zonda import BETA, COMMIT, NOMBRE, VERSION_VISIBLE, __version__, fiestas, novedades
 from zonda.colores import tono
 from zonda.config import PROYECTOS, SESION, escribir_json, leer_json
+from zonda.idioma import tr
 from zonda.plataforma import teclas
 from zonda.ui.gtk import GdkPixbuf, Gtk
 
@@ -29,15 +30,19 @@ def encabezado(guardado):
     guardado = guardado if isinstance(guardado, dict) else {}
     if BETA:
         antes = guardado.get("commit") if isinstance(guardado.get("commit"), str) else ""
-        detalle = f"Ahora tienes lo de develop hasta {COMMIT[:7]}" if COMMIT else "Ahora tienes lo último de develop"
+        detalle = (
+            tr("Ahora tienes lo de develop hasta {commit}", commit=COMMIT[:7])
+            if COMMIT
+            else tr("Ahora tienes lo último de develop")
+        )
         if antes[:7] and antes != COMMIT:
-            detalle += f" (tenías {antes[:7]})"
-        return f"{NOMBRE} se actualizó", detalle + ". Esto es lo nuevo:"
+            detalle += tr(" (tenías {antes})", antes=antes[:7])
+        return tr("{nombre} se actualizó", nombre=NOMBRE), detalle + tr(". Esto es lo nuevo:")
     previa = guardado.get("version") if isinstance(guardado.get("version"), str) else None
-    titulo = f"{NOMBRE} se actualizó a la versión {__version__}"
+    titulo = tr("{nombre} se actualizó a la versión {version}", nombre=NOMBRE, version=__version__)
     if novedades.tupla(previa) and novedades.tupla(previa) < novedades.tupla(__version__):
-        return titulo, f"Tenías la {previa}. Esto es lo que cambió:"
-    return titulo, "Esto es lo nuevo:"
+        return titulo, tr("Tenías la {previa}. Esto es lo que cambió:", previa=previa)
+    return titulo, tr("Esto es lo nuevo:")
 
 
 def al_abrir(app, habia):
@@ -56,14 +61,19 @@ def al_abrir(app, habia):
 
 def todas(app):
     """☰ → Novedades: el historial entero de lo que trae esta Zonda."""
-    return VentanaNovedades(app, None, f"Novedades de {NOMBRE}", f"Tienes la versión {VERSION_VISIBLE}.")
+    return VentanaNovedades(
+        app,
+        None,
+        tr("Novedades de {nombre}", nombre=NOMBRE),
+        tr("Tienes la versión {version_visible}.", version_visible=VERSION_VISIBLE),
+    )
 
 
 class VentanaNovedades:
     def __init__(self, app, secciones, titulo, detalle):
         """secciones None: todas las versiones."""
         self.app = app
-        d = self.d = Gtk.Dialog(title=f"Novedades de {NOMBRE}", transient_for=app.win, modal=True)
+        d = self.d = Gtk.Dialog(title=tr("Novedades de {nombre}", nombre=NOMBRE), transient_for=app.win, modal=True)
         d.set_default_size(620, 580)
         caja = d.get_content_area()
 
@@ -85,8 +95,8 @@ class VentanaNovedades:
         caja.pack_start(Gtk.Separator(), False, False, 0)
         caja.pack_start(scroll, True, True, 0)
 
-        self.b_todas = d.add_button("Ver todas las versiones", VER_TODAS)
-        listo = d.add_button("Listo", Gtk.ResponseType.CLOSE)
+        self.b_todas = d.add_button(tr("Ver todas las versiones"), VER_TODAS)
+        listo = d.add_button(tr("Listo"), Gtk.ResponseType.CLOSE)
         listo.get_style_context().add_class("suggested-action")
         listo.set_can_default(True)
         d.set_default_response(Gtk.ResponseType.CLOSE)
@@ -107,12 +117,14 @@ class VentanaNovedades:
         for s in secciones:
             self.lista.pack_start(self._seccion(s), False, False, 0)
         if not secciones:
-            self.lista.pack_start(Gtk.Label(label="No hay novedades anotadas.", xalign=0), False, False, 0)
+            self.lista.pack_start(Gtk.Label(label=tr("No hay novedades anotadas."), xalign=0), False, False, 0)
         self.lista.show_all()
 
     def _seccion(self, s):
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        nombre, cuando = (f"Versión {s.version}", s.fecha) if s.version else ("En develop", "todavía sin publicar")
+        nombre, cuando = (
+            (tr("Versión {version}", version=s.version), s.fecha) if s.version else (tr("En develop"), tr("todavía sin publicar"))
+        )
         cabeza = Gtk.Label(xalign=0, margin_bottom=2)
         cuando = f"   <span alpha='60%'>{html.escape(cuando, quote=False)}</span>" if cuando else ""
         cabeza.set_markup(f"<span size='large' weight='bold'>{nombre}</span>{cuando}")
@@ -122,7 +134,7 @@ class VentanaNovedades:
             grupo = Gtk.Label(xalign=0, margin_top=6)
             grupo.set_markup(
                 f"<span foreground='{color}' weight='bold' size='small' letter_spacing='800'>"
-                f"{html.escape(titulo.upper(), quote=False)}</span>"
+                f"{html.escape(novedades.TITULOS.get(titulo, titulo).upper(), quote=False)}</span>"
             )
             caja.pack_start(grupo, False, False, 0)
             for linea in lineas:
@@ -130,7 +142,7 @@ class VentanaNovedades:
                 punto = Gtk.Label(valign=Gtk.Align.START)
                 punto.set_markup(f"<span foreground='{color}'>•</span>")
                 texto = Gtk.Label(xalign=0, wrap=True, max_width_chars=64)
-                texto.set_markup(novedades.markup(teclas(linea)))
+                texto.set_markup(novedades.markup(teclas(novedades.en_tu_idioma(linea))))
                 fila.pack_start(punto, False, False, 0)
                 fila.pack_start(texto, True, True, 0)
                 caja.pack_start(fila, False, False, 0)
@@ -138,7 +150,11 @@ class VentanaNovedades:
 
     def _respuesta(self, d, respuesta):
         if respuesta == VER_TODAS:
-            self.poner(None, f"Novedades de {NOMBRE}", f"Tienes la versión {VERSION_VISIBLE}.")
+            self.poner(
+                None,
+                tr("Novedades de {nombre}", nombre=NOMBRE),
+                tr("Tienes la versión {version_visible}.", version_visible=VERSION_VISIBLE),
+            )
             self.b_todas.hide()
             return
         d.destroy()

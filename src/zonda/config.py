@@ -9,13 +9,10 @@ from pathlib import Path
 
 from zonda import BETA, ID_APP, SUFIJO
 from zonda.archivos import escribir_texto, leer_texto
+from zonda.carpeta import DIR, HOME
+from zonda.idioma import tr
 from zonda.plataforma import ES_MAC, archivo_autoarranque
 
-HOME = Path.home()
-# Las terminales de Zonda les pasan su carpeta a los hooks como ZONDA_DATOS, que solo lee el modo hook: como ZONDA_DIR,
-# una Zonda abierta desde esa terminal (o la Beta desde la estable) se abría aparte sobre los mismos datos.
-_DATOS_DEL_PANEL = os.environ.get("ZONDA_DATOS") if sys.argv[1:2] == ["--hook"] else None
-DIR = Path(os.environ.get("ZONDA_DIR") or _DATOS_DEL_PANEL or HOME / ".config" / f"zonda{SUFIJO}")
 PROYECTOS = DIR / "proyectos.json"
 SESION = DIR / "sesion.json"
 EVENTOS = DIR / "eventos"
@@ -50,13 +47,13 @@ LARGO_NOMBRE = 64
 def problema_con_nombre(nombre):
     """Por qué no sirve un nombre de proyecto o de tarea, o None si sirve."""
     if not nombre:
-        return "Escribe un nombre."
+        return tr("Escribe un nombre.")
     if len(nombre) > LARGO_NOMBRE:
-        return f"El nombre puede tener hasta {LARGO_NOMBRE} caracteres."
+        return tr("El nombre puede tener hasta {largo_nombre} caracteres.", largo_nombre=LARGO_NOMBRE)
     if nombre[0] in ".-":
-        return "El nombre no puede empezar con «.» ni con «-»."
+        return tr("El nombre no puede empezar con «.» ni con «-».")
     if not NOMBRE_VALIDO.match(nombre):
-        return "El nombre solo puede tener letras, números, '.', '-' y '_'."
+        return tr("El nombre solo puede tener letras, números, '.', '-' y '_'.")
     return None
 
 

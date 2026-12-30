@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Zonda
-GenericName=Terminales y agentes de código
-Comment=Tus proyectos con sus terminales y su agente (Claude Code, Codex, Gemini u OpenCode), siempre como los dejaste
-Keywords=terminal;claude;codex;gemini;opencode;agente;git;
+GenericName=Terminals and coding agents
+GenericName[es]=Terminales y agentes de código
+Comment=Your projects with their terminals and their agent (Claude Code, Codex, Gemini or OpenCode), always as you left them
+Comment[es]=Tus proyectos con sus terminales y su agente (Claude Code, Codex, Gemini u OpenCode), siempre como los dejaste
+Keywords=terminal;claude;codex;gemini;opencode;agente;agent;git;
 Exec=/usr/bin/zonda
 Icon=ar.zonda.Terminal
 Terminal=false

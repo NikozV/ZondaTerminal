@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Arma el manual en PDF (src/zonda/manual/manual.pdf) desde manual.md y sus capturas.
+"""Arma el manual en PDF (src/zonda/manual/manual.pdf y manual.en.pdf) desde manual.md, manual.en.md y sus capturas.
 
 Dibuja el Markdown con el mismo motor que las notas del Vault, en WebKitGTK, y lo imprime a PDF (A4, en claro).
 Corre en una pantalla invisible (Broadway): no se abre ninguna ventana. Si cambias manual.md o las capturas,
 vuelve a correrlo y commitea el PDF junto con el resto.
 
-Uso (desde la raíz del repo):  .venv/bin/python herramientas/manual/pdf.py
+Uso (desde la raíz del repo):  .venv/bin/python herramientas/manual/pdf.py [es|en]   (sin idioma, los dos)
 """
 
 import html
@@ -25,7 +25,7 @@ sys.path.insert(0, str(REPO / "src"))
 MARGEN_MM = {"arriba": 16, "abajo": 16, "izquierda": 17, "derecha": 17}
 
 
-def imprimir(destino):
+def imprimir(destino, idioma):
     """Dentro de la pantalla invisible: imprime el manual dos veces. La primera, para saber en qué página cae cada
     sección; la segunda, con esos números en el índice (el índice va en la portada, así no corre las páginas).
     Después, si está Ghostscript, lo pule: letras sin repetir, números de página, índice que se puede tocar y
@@ -34,18 +34,18 @@ def imprimir(destino):
 
     with tempfile.TemporaryDirectory(prefix="zonda-pdf-") as tmp:
         tmp = Path(tmp)
-        planas = capturas_planas(tmp)
-        titulos = secciones(html_manual())
+        planas = capturas_planas(tmp, idioma)
+        titulos = secciones(html_manual(idioma=idioma))
         borrador = tmp / "borrador.pdf"
-        a_pdf(con_capturas(html_manual(), planas), tmp, borrador)
+        a_pdf(con_capturas(html_manual(idioma=idioma), planas), tmp, borrador)
         paginas = {ancla: pag for ancla, (pag, _y) in ubicar(borrador, titulos)[0].items()}
         for ancla, titulo in titulos:
             if ancla not in paginas:
                 print(f"  ¡no encontré «{titulo}» en el PDF!", flush=True)
         impreso = tmp / "impreso.pdf"
-        a_pdf(con_capturas(html_manual(paginas=paginas), planas), tmp, impreso)
+        a_pdf(con_capturas(html_manual(paginas=paginas, idioma=idioma), planas), tmp, impreso)
         print(f"  índice: {len(paginas)} de {len(titulos)} secciones con su página", flush=True)
-        if not pulir(impreso, destino, titulos):
+        if not pulir(impreso, destino, titulos, idioma):
             shutil.copy(impreso, destino)
 
 
@@ -87,10 +87,11 @@ def utf16(texto):
     return "<FEFF" + texto.encode("utf-16-be").hex().upper() + ">"
 
 
-def pulir(impreso, destino, titulos):
+def pulir(impreso, destino, titulos, idioma):
     """Lo pasa por Ghostscript: las letras quedan una sola vez (WebKit las repite en cada hoja), números de página al
     pie (menos en la portada), el índice lleva a cada sección y el visor muestra los marcadores. Sin gs, no hace nada."""
     import zonda
+    from zonda.manual import titulo as titulo_manual
 
     if not shutil.which("gs"):
         print("  (sin Ghostscript: el PDF queda sin números de página ni marcadores)", flush=True)
@@ -98,8 +99,8 @@ def pulir(impreso, destino, titulos):
     secciones, indice = ubicar(impreso, titulos)
     alto = 842
     marcas = [
-        f"[/Title {utf16(f'Manual de {zonda.NOMBRE} {zonda.__version__}')} /Author {utf16(zonda.NOMBRE)} "
-        f"/Subject {utf16('Manual de uso')} /DOCINFO pdfmark",
+        f"[/Title {utf16(titulo_manual(idioma))} /Author {utf16(zonda.NOMBRE)} "
+        f"/Subject {utf16('Manual de uso' if idioma == 'es' else 'User manual')} /DOCINFO pdfmark",
         "[/PageMode /UseOutlines /DOCVIEW pdfmark",
     ]
     for ancla, titulo in titulos:
@@ -139,14 +140,14 @@ def pulir(impreso, destino, titulos):
     return True
 
 
-def capturas_planas(carpeta):
+def capturas_planas(carpeta, idioma):
     """Las capturas sobre blanco, sin transparencia: en papel no hace falta y así el PDF pesa menos."""
     import cairo
 
-    from zonda.manual import CARPETA
+    from zonda.manual import capturas
 
     nombres = {}
-    for png in sorted((CARPETA / "img").glob("*.png")):
+    for png in capturas(idioma):
         imagen = cairo.ImageSurface.create_from_png(str(png))
         plano = cairo.ImageSurface(cairo.FORMAT_RGB24, imagen.get_width(), imagen.get_height())
         ctx = cairo.Context(plano)
@@ -221,11 +222,21 @@ def main():
     if sys.argv[1:2] == ["--imprimir"]:
         from pantalla import correr_y_terminar
 
-        return correr_y_terminar(imprimir, Path(sys.argv[2]))
-    from zonda.manual import HUELLA, PDF, huella
+        return correr_y_terminar(imprimir, Path(sys.argv[2]), sys.argv[3])
+    from zonda.manual import IDIOMAS
 
+    pedidos = sys.argv[1:] or IDIOMAS
+    if not set(pedidos) <= set(IDIOMAS):
+        sys.exit(__doc__)
     if not shutil.which("broadwayd"):
         sys.exit("Hace falta broadwayd (viene con GTK 3: paquete libgtk-3-bin).")
+    for idioma in pedidos:
+        armar(idioma)
+
+
+def armar(idioma):
+    from zonda.manual import archivo_huella, huella, pdf
+
     with tempfile.TemporaryDirectory(prefix="zonda-pdf-") as tmp:
         nuevo = Path(tmp) / "manual.pdf"
         for n in range(70, 99):  # un número de pantalla libre
@@ -234,17 +245,24 @@ def main():
             if broadway.poll() is None:
                 break
         entorno = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
-        entorno.update(GDK_BACKEND="broadway", BROADWAY_DISPLAY=f":{n}", NO_AT_BRIDGE="1", LC_ALL="C.UTF-8", LANGUAGE="C")
+        entorno.update(
+            GDK_BACKEND="broadway",
+            BROADWAY_DISPLAY=f":{n}",
+            NO_AT_BRIDGE="1",
+            LC_ALL="C.UTF-8",
+            LANGUAGE="C",
+            ZONDA_IDIOMA=idioma,
+        )
         entorno["ZONDA_BROADWAYD_PID"] = str(broadway.pid)  # la app lo cierra antes de irse: ver pantalla.py
         try:
-            r = subprocess.run([sys.executable, __file__, "--imprimir", str(nuevo)], env=entorno, timeout=300)
+            r = subprocess.run([sys.executable, __file__, "--imprimir", str(nuevo), idioma], env=entorno, timeout=300)
         finally:
             broadway.terminate()
         if r.returncode != 0 or not nuevo.is_file():
             sys.exit("No se pudo armar el PDF.")
-        shutil.move(nuevo, PDF)
-    HUELLA.write_text(huella() + "\n")
-    print(f"Listo: {PDF.relative_to(REPO)} ({PDF.stat().st_size // 1024} KB)")
+        shutil.move(nuevo, pdf(idioma))
+    archivo_huella(idioma).write_text(huella(idioma) + "\n")
+    print(f"Listo: {pdf(idioma).relative_to(REPO)} ({pdf(idioma).stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":

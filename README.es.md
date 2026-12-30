@@ -13,6 +13,8 @@ paneles, cada agente retoma su conversación y cada terminal vuelve a su carpeta
 Es una app de escritorio para Linux (GTK 3), hecha en Python. Se llamó Orquesta y después Zonda Terminal; el zonda es
 el viento de la cordillera.
 
+**La app y su manual están en español y en inglés** (☰ → **Ajustes** → General → Idioma).
+
 **Página web:** https://nikozv.github.io/ZondaTerminal/ (qué es, cómo se ve y cómo instalarla).
 
 ![Zonda con un proyecto abierto: sus terminales, su agente y sus archivos](src/zonda/manual/img/ventana.png)
@@ -183,7 +185,7 @@ src/zonda/
   app.py              la ventana principal, la sesión y los atajos
   icono/              el ícono (SVG)
   sonidos/            la campanita de los recordatorios (la arma herramientas/sonido.py)
-  manual/             el manual de uso: manual.md (lo que se edita), sus capturas y manual.pdf
+  manual/             el manual de uso: manual.md (manual.en.md en inglés), sus capturas y los PDF
 herramientas/manual/  genera las capturas (con datos de demo) y el PDF del manual
 tests/
   unit/               la lógica, sin pantalla
@@ -216,8 +218,9 @@ Los escenarios de interfaz abren la app de verdad, pero en una pantalla invisibl
 `libgtk-3-bin`): puedes seguir trabajando mientras corren. Para verlos en tu pantalla:
 `ZONDA_PRUEBAS_VISIBLES=1 .venv/bin/pytest`.
 
-El manual se escribe en `src/zonda/manual/manual.md`; la app abre `manual.pdf`, que sale de ese Markdown. Después
-de cambiar el texto, rehaz el PDF y commitea los dos (una prueba avisa si quedaron distintos):
+El manual se escribe en `src/zonda/manual/manual.md` (español) y `manual.en.md` (inglés); la app abre `manual.pdf` o
+`manual.en.pdf`, que salen de ese Markdown. Después de cambiar el texto en los dos, rehaz los PDF y commitea todo (una
+prueba avisa si algo no coincide):
 
 ```bash
 .venv/bin/python herramientas/manual/pdf.py
@@ -230,11 +233,12 @@ enlaces y marcadores.
 Cuando cambie la interfaz, rehaz también las capturas (al terminar rehace el PDF solo):
 
 ```bash
-.venv/bin/python herramientas/manual/capturas.py
+.venv/bin/python herramientas/manual/capturas.py                     # las de siempre
+ZONDA_IDIOMA=en .venv/bin/python herramientas/manual/capturas.py     # las del manual en inglés
 ```
 
 Arma en una carpeta temporal una usuaria de demo con sus proyectos, repos, tareas y notas, abre Zonda en una
-pantalla invisible, la maneja y guarda las capturas en `src/zonda/manual/img/`. No usa ni muestra nada tuyo, y no
+pantalla invisible, la maneja y guarda las capturas en `src/zonda/manual/img/` (`img/en/`). No usa ni muestra nada tuyo, y no
 molesta a la Zonda que tengas abierta.
 
 Estilo:

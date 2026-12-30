@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 from zonda.archivos import escribir_texto
 from zonda.config import DIR
+from zonda.idioma import tr
 
 log = logging.getLogger(__name__)
 
@@ -23,8 +24,8 @@ COLORES = {  # el primero es el de una nota nueva
     "celeste": "#a8d8ff",
     "lila": "#d9c2ff",
 }
-DIAS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
-MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+DIAS = (tr("lun"), tr("mar"), tr("mié"), tr("jue"), tr("vie"), tr("sáb"), tr("dom"))
+MESES = tr("ene feb mar abr may jun jul ago sep oct nov dic").split()
 
 
 @dataclass
@@ -77,7 +78,7 @@ class Tablero:
             datos = json.loads(self.ruta.read_text(encoding="utf-8"))
             notas = datos["notas"] if isinstance(datos, dict) else None
             if not isinstance(notas, list):
-                raise ValueError("no tiene la lista de notas")
+                raise ValueError(tr("no tiene la lista de notas"))
         except FileNotFoundError:
             return
         except (OSError, ValueError, KeyError):
@@ -140,13 +141,13 @@ def _a_las(dia, hora):
 def opciones(ahora):
     """Lo que ofrece la campanita: [(texto, hora), …]."""
     ahora = ahora.replace(second=0, microsecond=0)
-    salida = [("En 30 minutos", ahora + timedelta(minutes=30)), ("En 1 hora", ahora + timedelta(hours=1))]
+    salida = [(tr("En 30 minutos"), ahora + timedelta(minutes=30)), (tr("En 1 hora"), ahora + timedelta(hours=1))]
     if ahora < _a_las(ahora, 17):
-        salida.append(("Hoy a las 18:00", _a_las(ahora, 18)))
-    salida.append(("Mañana a las 9:00", _a_las(ahora + timedelta(days=1), 9)))
+        salida.append((tr("Hoy a las 18:00"), _a_las(ahora, 18)))
+    salida.append((tr("Mañana a las 9:00"), _a_las(ahora + timedelta(days=1), 9)))
     hasta_el_lunes = 7 - ahora.weekday()
     if hasta_el_lunes > 1:  # un domingo, el lunes es mañana
-        salida.append(("El lunes a las 9:00", _a_las(ahora + timedelta(days=hasta_el_lunes), 9)))
+        salida.append((tr("El lunes a las 9:00"), _a_las(ahora + timedelta(days=hasta_el_lunes), 9)))
     return salida
 
 
@@ -158,10 +159,10 @@ def describir(cuando, ahora):
     if cuando <= ahora:
         minutos = int((ahora - cuando).total_seconds() // 60)
         if minutos < 60:
-            return f"hace {minutos} min" if minutos else "ahora"
+            return tr("hace {minutos} min", minutos=minutos) if minutos else tr("ahora")
         if dias == 0:
-            return f"hace {minutos // 60} h"
-        return f"ayer {hora}" if dias == -1 else f"{fecha} {hora}"
+            return tr("hace {minutos} h", minutos=minutos // 60)
+        return tr("ayer {hora}", hora=hora) if dias == -1 else f"{fecha} {hora}"
     if dias < 2:
-        return f"{'mañana' if dias else 'hoy'} {hora}"
+        return f"{tr('mañana') if dias else tr('hoy')} {hora}"
     return f"{DIAS[cuando.weekday()] if dias < 7 else fecha} {hora}"

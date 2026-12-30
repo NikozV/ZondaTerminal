@@ -96,8 +96,8 @@ def test_lo_que_te_espera_en_las_otras_sesiones():
     assert sesiones.describir(pendientes["Trabajo"]) == "api te espera, api/login necesita tu permiso"
 
 
-def zt(carpeta, *args):
-    entorno = dict(os.environ, ZONDA_DIR=str(carpeta))
+def zt(carpeta, *args, **variables):
+    entorno = dict(os.environ, ZONDA_DIR=str(carpeta)) | variables
     return subprocess.run([sys.executable, str(REPO / "bin" / "zt"), *args], env=entorno, capture_output=True, text=True)
 
 
@@ -113,6 +113,34 @@ def test_zt_agrega_en_una_sesion(tmp_path):
     assert "[la abierta]" in lista and "[Mi trabajo]" in lista
     r = zt(cfg, "agregar", "otro", str(tmp_path / "web"), "-s", "   ")
     assert r.returncode == 1 and "entre 1 y 30" in r.stderr + r.stdout
+
+
+def test_zt_en_ingles(tmp_path):
+    """Los comandos andan con sus dos nombres en cualquier idioma, y habla en el que elegiste en Zonda."""
+    (tmp_path / "web").mkdir()
+    cfg = tmp_path / "cfg"
+    cfg.mkdir()
+    (cfg / "idioma").write_text("en\n")
+    elegido = {"ZONDA_IDIOMA": ""}  # sin forzarlo: el del archivo
+    r = zt(cfg, "add", "web", str(tmp_path / "web"), "--session", "Work", **elegido)
+    assert r.returncode == 0 and r.stdout.startswith("Saved 'web' →") and "(session “Work”)" in r.stdout
+    assert zt(cfg, "agregar", "api", str(tmp_path / "web"), "--sesion", "Work", ZONDA_IDIOMA="es").stdout.startswith("Guardado")
+    assert zt(cfg, "list", **elegido).stdout == zt(cfg, "lista", **elegido).stdout
+    ayuda = zt(cfg, "-h", **elegido).stdout
+    assert "add (agregar)" in ayuda and "save a project" in ayuda and "SUPPRESS" not in ayuda
+    assert "Removed 'web'" in zt(cfg, "rm", "web", **elegido).stdout
+    r = zt(cfg, "quitar", "nada", ZONDA_IDIOMA="en")
+    assert r.returncode == 1 and r.stderr == "There is no project 'nada'. See the list with: zt list\n"
+
+
+def test_zt_anda_sin_el_paquete(tmp_path):
+    """Copiado solo, sin Zonda instalada: habla en español."""
+    suelto = tmp_path / "bin" / "zt"
+    suelto.parent.mkdir()
+    suelto.write_text((REPO / "bin" / "zt").read_text(encoding="utf-8"), encoding="utf-8")
+    entorno = {"HOME": str(tmp_path), "PATH": os.environ["PATH"], "LANG": "en_US.UTF-8"}
+    r = subprocess.run([sys.executable, str(suelto), "lista"], env=entorno, capture_output=True, text=True)
+    assert r.returncode == 0 and "No hay proyectos guardados" in r.stdout
 
 
 def test_nombres_que_no_sirven_para_un_proyecto(tmp_path):

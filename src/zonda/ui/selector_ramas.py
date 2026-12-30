@@ -4,6 +4,7 @@ import os
 
 from zonda.colores import tono
 from zonda.git import git_ok, rama_actual
+from zonda.idioma import tr
 from zonda.ui.arriba import prestar_globo
 from zonda.ui.gtk import GLib, Gtk, Pango
 
@@ -17,7 +18,7 @@ class SelectorRamas:
     def __init__(self, proyecto, ancho=26):
         self.p = proyecto
         self.app = proyecto.app
-        self.boton = Gtk.MenuButton(tooltip_text="Rama actual. Clic para cambiar de rama o crear una nueva.")
+        self.boton = Gtk.MenuButton(tooltip_text=tr("Rama actual. Clic para cambiar de rama o crear una nueva."))
         caja = Gtk.Box(spacing=4)
         self.etiqueta = Gtk.Label(max_width_chars=ancho)
         self.etiqueta.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
@@ -31,7 +32,7 @@ class SelectorRamas:
 
         contenido = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.aviso_tarea = Gtk.Label(xalign=0, wrap=True, max_width_chars=40)
-        self.buscar = Gtk.SearchEntry(placeholder_text="Buscar rama…")
+        self.buscar = Gtk.SearchEntry(placeholder_text=tr("Buscar rama…"))
         self.buscar.connect("search-changed", lambda *_: self.lista.invalidate_filter())
         self.buscar.connect("activate", lambda *_: self._elegir_primera())
         self.lista = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -45,15 +46,15 @@ class SelectorRamas:
             propagate_natural_height=True,
         )
         desplazable.add(self.lista)
-        self.nueva = Gtk.Entry(placeholder_text="Nombre de la rama nueva (ej: fix/login)")
+        self.nueva = Gtk.Entry(placeholder_text=tr("Nombre de la rama nueva (ej: fix/login)"))
         self.nueva.connect("activate", lambda *_: self._crear())
-        crear = Gtk.Button(label="Crear")
+        crear = Gtk.Button(label=tr("Crear"))
         crear.connect("clicked", lambda *_: self._crear())
         fila_nueva = Gtk.Box(spacing=6)
         fila_nueva.pack_start(self.nueva, True, True, 0)
         fila_nueva.pack_start(crear, False, False, 0)
         self.lbl_nueva = Gtk.Label(xalign=0)
-        self.lbl_nueva.set_markup("<small><b>+ Nueva rama</b> desde donde estás (se llevan tus cambios)</small>")
+        self.lbl_nueva.set_markup(tr("<small><b>+ Nueva rama</b> desde donde estás (se llevan tus cambios)</small>"))
         self.zona_ramas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         for w in (self.buscar, desplazable, Gtk.Separator(), self.lbl_nueva, fila_nueva):
             self.zona_ramas.pack_start(w, False, False, 0)
@@ -87,8 +88,10 @@ class SelectorRamas:
         actual = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
         if self.p.padre:
             self.aviso_tarea.set_markup(
-                f"Esta tarea trabaja siempre en su rama <b>{GLib.markup_escape_text(actual or '')}</b>.\n"
-                "Para trabajar en otra rama, crea otra tarea."
+                tr(
+                    "Esta tarea trabaja siempre en su rama <b>{valor}</b>.\nPara trabajar en otra rama, crea otra tarea.",
+                    valor=GLib.markup_escape_text(actual or ""),
+                )
             )
             self.aviso_tarea.show()
             self.zona_ramas.hide()
@@ -119,7 +122,7 @@ class SelectorRamas:
             titulo = Gtk.ListBoxRow(activatable=False, selectable=False)
             titulo.rama = None
             lbl = Gtk.Label(xalign=0, margin_top=6, margin_start=4)
-            lbl.set_markup("<small><b>Remotas</b> (al elegir una se crea la rama local vinculada)</small>")
+            lbl.set_markup(tr("<small><b>Remotas</b> (al elegir una se crea la rama local vinculada)</small>"))
             titulo.add(lbl)
             self.lista.add(titulo)
             for nombre, *resto in remotas[:80]:
@@ -142,13 +145,13 @@ class SelectorRamas:
             etiqueta.set_markup(f"<span alpha='75%'>☁ {esc}</span>")
         else:
             etiqueta.set_markup(f"  {esc}")
-        detalle = Gtk.Label(label=f"tarea {tarea}" if tarea else cuando)
+        detalle = Gtk.Label(label=tr("tarea {tarea}", tarea=tarea) if tarea else cuando)
         detalle.get_style_context().add_class("info-git")
         caja.pack_start(etiqueta, True, True, 0)
         caja.pack_end(detalle, False, False, 0)
         fila.add(caja)
         if tarea:
-            fila.set_tooltip_text(f"La usa la tarea «{tarea}»: ábrela desde la lista de la izquierda")
+            fila.set_tooltip_text(tr("La usa la tarea «{tarea}»: ábrela desde la lista de la izquierda", tarea=tarea))
         return fila
 
     def _filtrar(self, fila):
@@ -182,14 +185,20 @@ class SelectorRamas:
         raiz = self.p.raiz_repo()
         if git_ok(raiz, "check-ref-format", "--branch", nombre) is None:
             self.lbl_nueva.set_markup(
-                f"<small><span foreground='{tono('#ffa348')}'>«{GLib.markup_escape_text(nombre)}» "
-                "no sirve como nombre de rama</span></small>"
+                tr(
+                    "<small><span foreground='{tono}'>«{nombre}» no sirve como nombre de rama</span></small>",
+                    tono=tono("#ffa348"),
+                    nombre=GLib.markup_escape_text(nombre),
+                )
             )
             return
         if git_ok(raiz, "rev-parse", "--verify", "--quiet", f"refs/heads/{nombre}") is not None:
             self.lbl_nueva.set_markup(
-                f"<small><span foreground='{tono('#ffa348')}'>"
-                f"Ya existe la rama «{GLib.markup_escape_text(nombre)}»</span></small>"
+                tr(
+                    "<small><span foreground='{tono}'>Ya existe la rama «{nombre}»</span></small>",
+                    tono=tono("#ffa348"),
+                    nombre=GLib.markup_escape_text(nombre),
+                )
             )
             return
         self.pop.popdown()

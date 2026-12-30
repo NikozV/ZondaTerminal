@@ -19,6 +19,7 @@ from zonda import codigo
 from zonda.archivos import leer_para_mostrar
 from zonda.colores import MODO, TEMA, TEMAS, color_notas, tono_css
 from zonda.config import OPCIONES
+from zonda.idioma import tr
 from zonda.notas.markdown import CSS_NOTA, Markdown, politica_nota
 from zonda.textos import bonita, plural
 from zonda.ui.gtk import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, WebKit2
@@ -63,16 +64,16 @@ class Visor:
         cabecera.pack_start(self.nombre, True, True, 0)
         cabecera.pack_start(self.info, False, False, 0)
         # Markdown: con formato o el texto tal cual (un botón que alterna)
-        self.b_codigo = Gtk.ToggleButton(relief=Gtk.ReliefStyle.NONE, tooltip_text="Ver el texto tal cual")
+        self.b_codigo = Gtk.ToggleButton(relief=Gtk.ReliefStyle.NONE, tooltip_text=tr("Ver el texto tal cual"))
         self.b_codigo.add(Gtk.Image.new_from_icon_name("text-x-generic-symbolic", Gtk.IconSize.MENU))
         self.b_codigo.connect("toggled", lambda b: self._mostrar())
         cabecera.pack_start(self.b_codigo, False, False, 0)
         # Lo menos usado, en ⋮: la cabecera queda angosta y el visor puede ser angosto
         menu = Gtk.Menu()
         for texto, fn in (
-            ("Mencionarlo al agente (@archivo)", lambda *_: self._mencionar()),
-            ("Copiar la ruta", lambda *_: self._copiar_ruta()),
-            ("Abrir con su programa", lambda *_: self.abrir_afuera()),
+            (tr("Mencionarlo al agente (@archivo)"), lambda *_: self._mencionar()),
+            (tr("Copiar la ruta"), lambda *_: self._copiar_ruta()),
+            (tr("Abrir con su programa"), lambda *_: self.abrir_afuera()),
         ):
             item = Gtk.MenuItem(label=texto)
             item.connect("activate", fn)
@@ -81,12 +82,12 @@ class Visor:
         mas = Gtk.MenuButton(
             popup=menu,
             relief=Gtk.ReliefStyle.NONE,
-            tooltip_text="Mencionarlo al agente, copiar la ruta, abrirlo con su programa",
+            tooltip_text=tr("Mencionarlo al agente, copiar la ruta, abrirlo con su programa"),
             image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.MENU),
         )
         cerrar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
-        cerrar.set_tooltip_text("Cerrar el visor")
+        cerrar.set_tooltip_text(tr("Cerrar el visor"))
         cerrar.connect("clicked", lambda *_: self.cerrar())
         cabecera.pack_start(mas, False, False, 0)
         cabecera.pack_start(cerrar, False, False, 0)
@@ -120,7 +121,7 @@ class Visor:
         aviso = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER)
         self.aviso = Gtk.Label(justify=Gtk.Justification.CENTER, wrap=True)
         self.aviso.get_style_context().add_class("vacio")
-        self.b_afuera = Gtk.Button(label="Abrir con su programa", halign=Gtk.Align.CENTER)
+        self.b_afuera = Gtk.Button(label=tr("Abrir con su programa"), halign=Gtk.Align.CENTER)
         self.b_afuera.get_style_context().add_class("suggested-action")
         self.b_afuera.connect("clicked", lambda *_: self.abrir_afuera())
         aviso.pack_start(self.aviso, False, False, 0)
@@ -199,15 +200,15 @@ class Visor:
             return self._mostrar_imagen()
         if self.tipo in ("binario", "grande", "especial", "sin_permiso", "falta"):
             if self.tipo == "grande":
-                texto = f"Es muy grande para mostrarlo acá ({os.path.getsize(self.ruta) // 1_000_000} MB)."
+                texto = tr("Es muy grande para mostrarlo acá ({getsize} MB).", getsize=os.path.getsize(self.ruta) // 1_000_000)
             elif self.tipo == "binario":
-                texto = "Es un archivo binario: no se puede mostrar acá."
+                texto = tr("Es un archivo binario: no se puede mostrar acá.")
             elif self.tipo == "especial":
-                texto = "No es un archivo común (es una tubería, un dispositivo o algo así): no se puede mostrar acá."
+                texto = tr("No es un archivo común (es una tubería, un dispositivo o algo así): no se puede mostrar acá.")
             elif self.tipo == "sin_permiso":
-                texto = "No tienes permiso para leerlo."
+                texto = tr("No tienes permiso para leerlo.")
             else:
-                texto = "Ya no está: lo borraron o lo movieron."
+                texto = tr("Ya no está: lo borraron o lo movieron.")
             self.aviso.set_text(texto)
             self.b_afuera.set_visible(self.tipo in ("binario", "grande"))  # una tubería o algo que ya no está, no
             self.info.set_text("")

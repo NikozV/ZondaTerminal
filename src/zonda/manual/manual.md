@@ -347,7 +347,7 @@ Clic derecho en un commit:
 - Copiar el hash o el mensaje.
 - **Llevar «main» hasta este commit (reset)…**, conservando tus cambios o descartándolos. Te avisa antes de perder algo.
 
-**Explícame.** Le pide al agente del proyecto que te explique, en español y en pocas líneas, qué hace un commit o una rama, qué archivos importan y qué conviene revisar:
+**Explícame.** Le pide al agente del proyecto que te explique, en el idioma de Zonda y en pocas líneas, qué hace un commit o una rama, qué archivos importan y qué conviene revisar:
 
 ![Explícame este commit](img/explicacion.png)
 
@@ -479,7 +479,7 @@ Todo lo que se configura está en ☰ → **Ajustes** (o <kbd>Ctrl+,</kbd>). Los
     - **Volver a correr los comandos de los paneles.** Los paneles de comando (como `npm run dev`) vuelven a correr solos al abrir Zonda o un proyecto. Si lo apagas, muestran el comando y esperan a que pulses Enter: así nada corre sin que lo veas, por ejemplo después de un `git pull` o al iniciar sesión.
     - Tus [comandos personalizados](#comandos-personalizados), cada uno con un interruptor para mostrarlo u ocultarlo.
 - **Notas y recordatorios.** **Cargar las imágenes de internet**: como en Obsidian; si lo apagas, en lugar de cada imagen queda un enlace para verla, y así el autor de una nota no se entera de que la abriste. El **sonido** y el **zumbido** de las [notas adhesivas](#notas-adhesivas-y-recordatorios), y **Probar en 5 s** para ver uno de ejemplo.
-- **General.** Abrir Zonda al iniciar sesión, la carpeta de tus datos y las actualizaciones.
+- **General.** El idioma (español o inglés; cambia al reiniciar Zonda), abrir Zonda al iniciar sesión, la carpeta de tus datos y las actualizaciones.
 - **Atajos de teclado.** Los mismos de la tabla de abajo.
 
 ## Atajos de teclado
@@ -530,6 +530,7 @@ Todo queda en tu PC, en `~/.config/zonda/`, una carpeta que solo tú puedes abri
 | `cuentas.json` | Tus cuentas de Claude Code, Codex o Gemini, si tienes más de una (opcional). |
 | `sesion.json` | Lo que tenías abierto: paneles, carpetas, conversaciones, tema, tus sesiones. |
 | `sesiones/` | Las imágenes que elegiste para tus sesiones (una copia de cada una). |
+| `idioma` | El idioma que elegiste en Ajustes, si no es el del sistema. |
 | `novedades.json` | Qué versión abriste la última vez y qué novedades ya viste. |
 | `scroll/` | Lo que había en pantalla en cada terminal (si no lo apagaste en ☰ → **Ajustes** → Terminales). |
 | `eventos/` | Lo que reporta cada agente (trabajando, te espera, pide permiso). |

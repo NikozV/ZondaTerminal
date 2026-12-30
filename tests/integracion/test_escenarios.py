@@ -393,6 +393,17 @@ def test_ajustes(tmp_path, monkeypatch):
     correr("ajustes.py", tmp_path)
 
 
+def test_idioma(tmp_path, monkeypatch):
+    """La app en inglés, elegido en Ajustes (en las demás pruebas está forzado el español: ver conftest.py)."""
+    r = RepoDePrueba(tmp_path / "web")
+    r.commit("feat: start", **{"a.txt": "one\n"})
+    (r.ruta / "a.txt").write_text("two\n")
+    configurar(tmp_path, [{"nombre": "web", "ruta": str(r.ruta), "paneles": [""]}])
+    (tmp_path / "cfg" / "idioma").write_text("en\n")
+    monkeypatch.delenv("ZONDA_IDIOMA")
+    correr("idioma.py", tmp_path)
+
+
 def test_uso_del_plan(tmp_path, monkeypatch):
     """Dos cuentas de Claude de mentira, cada una con su login; Anthropic es un servidor en esta PC (ver uso.py)."""
 

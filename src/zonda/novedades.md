@@ -5,15 +5,17 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 
 - Cada cambio que se nota lleva acá su línea, escrita para quien usa Zonda: qué puede hacer ahora, qué se arregló.
   Va en «## Sin publicar», que es lo que muestra la Beta.
-- Al publicar una versión, «## Sin publicar» pasa a ser «## X.Y.Z · AAAA-MM-DD» (una prueba falla si la versión
+- Cada línea nueva va también en novedades.en.md, en inglés, en el mismo lugar (una prueba falla si falta).
+- Al publicar una versión, «## Sin publicar» (allá, «## Unreleased») pasa a ser «## X.Y.Z · AAAA-MM-DD» (una prueba falla si la versión
   de __init__.py no tiene su sección).
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
-## Sin publicar
+## 0.23.0 · 2026-12-30
 
 ### Nuevo
 
+- **Zonda en inglés**: en ☰ → **Ajustes** → General eliges español o inglés. Al principio usa el idioma de tu sistema: si no está en español, abre en inglés. El manual, estas novedades, el instalador y el comando `zt` también están en inglés.
 - **Instalar con apt** en Ubuntu, Debian y Mint: agregas el repo de Zonda una vez y después se instala y se actualiza con el resto del sistema. Los pasos están en la web.
 
 ## 0.22.0 · 2026-12-29

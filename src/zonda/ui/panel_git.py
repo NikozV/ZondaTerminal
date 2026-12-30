@@ -12,6 +12,7 @@ from zonda import grafo
 from zonda.agentes import nombre_agente
 from zonda.colores import CARRILES, tono
 from zonda.git import git_ok, guardados_git, salida_de
+from zonda.idioma import tr
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, GObject, Gtk, Pango
 
@@ -138,7 +139,7 @@ class PanelGit:
         self.lista_ramas.connect("row-activated", self._menu_rama)
         ramas = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, max_content_height=200, propagate_natural_height=True)
         ramas.add(self.lista_ramas)
-        self.expansor_ramas = Gtk.Expander(label="Ramas", expanded=True, margin_start=6, margin_end=6, margin_top=8)
+        self.expansor_ramas = Gtk.Expander(label=tr("Ramas"), expanded=True, margin_start=6, margin_end=6, margin_top=8)
         self.expansor_ramas.add(ramas)
 
         self.lista_guardados = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -146,10 +147,10 @@ class PanelGit:
             "row-activated", lambda _l, fila: fila.guardado and self.p.acciones.menu_guardado(fila.guardado, fila)
         )
         guardar = Gtk.Button(
-            label="Guardar aparte los cambios…",
+            label=tr("Guardar aparte los cambios…"),
             halign=Gtk.Align.START,
             margin_bottom=4,
-            tooltip_text="Saca tus cambios sin commitear y los guarda en esta lista (git stash)",
+            tooltip_text=tr("Saca tus cambios sin commitear y los guarda en esta lista (git stash)"),
         )
         guardar.connect("clicked", lambda *_: self.p.acciones.guardar_aparte())
         caja_guardados = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -158,13 +159,13 @@ class PanelGit:
         lista.add(self.lista_guardados)
         caja_guardados.pack_start(lista, False, False, 0)
         self.expansor_guardados = Gtk.Expander(
-            label="Guardados aparte", expanded=False, margin_start=6, margin_end=6, margin_top=4
+            label=tr("Guardados aparte"), expanded=False, margin_start=6, margin_end=6, margin_top=4
         )
         self.expansor_guardados.add(caja_guardados)
 
         historial = Gtk.Label(xalign=0, margin_start=8, margin_top=10, margin_bottom=4)
-        historial.set_markup("<b>Historial</b>")
-        historial.set_tooltip_text("Clic: ver el commit · clic derecho: crear una rama, cherry-pick, revert, tag, reset…")
+        historial.set_markup(f"<b>{tr('Historial')}</b>")
+        historial.set_tooltip_text(tr("Clic: ver el commit · clic derecho: crear una rama, cherry-pick, revert, tag, reset…"))
 
         # Historial: el renglón (para el grafo), el texto (markup), el hash corto, la ayuda (markup)
         self.modelo = Gtk.ListStore(object, str, str, str)
@@ -247,7 +248,7 @@ class PanelGit:
             self.lista_ramas.add(self._fila_rama(nombre, cuando, False, True))
         self.lista_ramas.show_all()
         cuantas = plural(len(locales), "local", "locales") + (f", {plural(len(remotas), 'remota')}" if remotas else "")
-        self.expansor_ramas.set_label(f"Ramas ({cuantas})")
+        self.expansor_ramas.set_label(tr("Ramas ({cuantas})", cuantas=cuantas))
 
     def _pintar_guardados(self, guardados):
         for fila in self.lista_guardados.get_children():
@@ -257,22 +258,24 @@ class PanelGit:
             fila.guardado = g
             caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=6, margin_end=6, margin_top=3, margin_bottom=3)
             nombre = Gtk.Label(label=g["nombre"], xalign=0, ellipsize=Pango.EllipsizeMode.END)
-            donde = Gtk.Label(label=f"en {g['rama']} · {g['cuando']}" if g["rama"] else g["cuando"], xalign=0)
+            donde = Gtk.Label(
+                label=tr("en {rama} · {cuando}", rama=g["rama"], cuando=g["cuando"]) if g["rama"] else g["cuando"], xalign=0
+            )
             donde.get_style_context().add_class("info-git")
             caja.pack_start(nombre, False, False, 0)
             caja.pack_start(donde, False, False, 0)
             fila.add(caja)
-            fila.set_tooltip_text("Clic: ver, recuperar, aplicar, crear una rama o borrar")
+            fila.set_tooltip_text(tr("Clic: ver, recuperar, aplicar, crear una rama o borrar"))
             self.lista_guardados.add(fila)
         if not guardados:
             vacio = Gtk.ListBoxRow(activatable=False)
             vacio.guardado = None
-            lbl = Gtk.Label(label="Nada guardado aparte.", xalign=0, margin_start=6)
+            lbl = Gtk.Label(label=tr("Nada guardado aparte."), xalign=0, margin_start=6)
             lbl.get_style_context().add_class("info-git")
             vacio.add(lbl)
             self.lista_guardados.add(vacio)
         self.lista_guardados.show_all()
-        self.expansor_guardados.set_label(f"Guardados aparte ({len(guardados)})" if guardados else "Guardados aparte")
+        self.expansor_guardados.set_label(tr("Guardados aparte ({n})", n=len(guardados)) if guardados else tr("Guardados aparte"))
         if guardados:
             self.expansor_guardados.set_expanded(True)  # que no se olvide lo que dejaste ahí
 
@@ -291,7 +294,7 @@ class PanelGit:
             ayuda = f"<b>{html.escape(r.asunto, quote=False)}</b>\n{r.corto} · {html.escape(r.cuando, quote=False)}"
             self.modelo.append([r, texto, r.corto, ayuda])
         if not renglones:
-            self.modelo.append([None, f"<span foreground='{tenue}'>Todavía no hay commits.</span>", "", ""])
+            self.modelo.append([None, tr("<span foreground='{tenue}'>Todavía no hay commits.</span>", tenue=tenue), "", ""])
         self.vista.columns_autosize()
         if elegido:
             self.elegir(elegido)
@@ -344,27 +347,36 @@ class PanelGit:
         caja.pack_start(etiqueta, True, True, 0)
         caja.pack_end(tiempo, False, False, 0)
         fila.add(caja)
-        fila.set_tooltip_text(f"{nombre}\nClic: opciones")
+        fila.set_tooltip_text(tr("{nombre}\nClic: opciones", nombre=nombre))
         return fila
 
     def _menu_rama(self, lista, fila):
         p = self.p
         opciones = []
         if not p.padre and not fila.actual:
-            opciones.append((f"Cambiar «{p.nombre}» a esta rama…", lambda *_: p.cambiar_rama(fila.rama, remota=fila.remota)))
+            opciones.append(
+                (tr("Cambiar «{nombre}» a esta rama…", nombre=p.nombre), lambda *_: p.cambiar_rama(fila.rama, remota=fila.remota))
+            )
         if not p.padre and p.git_top and not fila.remota:
-            opciones.append(("Nueva tarea desde esta rama…", lambda *_: self.app.dialogo_nueva_tarea(p, fila.rama)))
+            opciones.append((tr("Nueva tarea desde esta rama…"), lambda *_: self.app.dialogo_nueva_tarea(p, fila.rama)))
         if not fila.actual:
             actual = p.acciones.actual()
-            opciones.append((f"Fusionar en «{actual}»…", lambda *_: p.acciones.fusionar_rama(fila.rama)))
-            opciones.append((f"Ver qué commits tiene que «{actual}» no", lambda *_: p.acciones.comparar(fila.rama)))
-        opciones.append(("Ver el último commit", lambda *_: p.mostrar_commit(fila.rama)))
-        opciones.append((f"✨ Explícame esta rama ({nombre_agente(p.agente)})", lambda *_: p.acciones.explicar(rama=fila.rama)))
-        opciones.append(("Copiar el nombre", lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(fila.rama, -1)))
+            opciones.append((tr("Fusionar en «{actual}»…", actual=actual), lambda *_: p.acciones.fusionar_rama(fila.rama)))
+            opciones.append(
+                (tr("Ver qué commits tiene que «{actual}» no", actual=actual), lambda *_: p.acciones.comparar(fila.rama))
+            )
+        opciones.append((tr("Ver el último commit"), lambda *_: p.mostrar_commit(fila.rama)))
+        opciones.append(
+            (
+                tr("✨ Explícame esta rama ({nombre_agente})", nombre_agente=nombre_agente(p.agente)),
+                lambda *_: p.acciones.explicar(rama=fila.rama),
+            )
+        )
+        opciones.append((tr("Copiar el nombre"), lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(fila.rama, -1)))
         if not fila.remota:
-            opciones.append(("Renombrar…", lambda *_: p.acciones.renombrar_rama(fila.rama)))
+            opciones.append((tr("Renombrar…"), lambda *_: p.acciones.renombrar_rama(fila.rama)))
             if not fila.actual:
-                opciones.append(("Borrar…", lambda *_: p.acciones.borrar_rama(fila.rama)))
+                opciones.append((tr("Borrar…"), lambda *_: p.acciones.borrar_rama(fila.rama)))
         menu = Gtk.Menu()
         for texto, fn in opciones:
             item = Gtk.MenuItem(label=texto)

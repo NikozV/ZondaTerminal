@@ -10,11 +10,12 @@ import logging
 from pathlib import Path
 
 import zonda
-from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas, gestor, pedidos
+from zonda import BETA, NOMBRE, avisos_mac, comandos, cuentas, gestor, idioma, pedidos
 from zonda.agentes import AGENTE, AGENTES, ruta_agente
 from zonda.buscador import normal
 from zonda.colores import MODO, TEMA, TEMAS, tono
 from zonda.config import AUTOSTART, DIR, HOME, OPCIONES
+from zonda.idioma import tr
 from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.adhesivas import PRUEBA_SEG
@@ -24,12 +25,12 @@ from zonda.ui.gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango, primario
 log = logging.getLogger(__name__)
 
 SECCIONES = (
-    ("apariencia", "Apariencia", "preferences-desktop-appearance-symbolic"),
-    ("agentes", "Agentes", "✳"),
-    ("terminales", "Terminales", "utilities-terminal-symbolic"),
-    ("notas", "Notas y recordatorios", "accessories-text-editor-symbolic"),
+    ("apariencia", tr("Apariencia"), "preferences-desktop-appearance-symbolic"),
+    ("agentes", tr("Agentes"), "✳"),
+    ("terminales", tr("Terminales"), "utilities-terminal-symbolic"),
+    ("notas", tr("Notas y recordatorios"), "accessories-text-editor-symbolic"),
     ("general", "General", "preferences-system-symbolic"),
-    ("atajos", "Atajos de teclado", "input-keyboard-symbolic"),
+    ("atajos", tr("Atajos de teclado"), "input-keyboard-symbolic"),
 )
 
 # Las fotos de los temas salen de las del manual (grillas de 2 × 2 que rehace herramientas/manual/capturas.py), así
@@ -47,65 +48,65 @@ _grillas = {}
 
 ATAJOS = (
     (
-        "Proyectos y sesiones",
+        tr("Proyectos y sesiones"),
         (
-            ("Ctrl+Shift+N", "Agregar proyecto"),
-            ("Ctrl+Shift+B", "Nueva tarea (rama + worktree)"),
-            ("Ctrl+Shift+S", "Pasar a la siguiente sesión"),
-            ("Ctrl+RePág / AvPág", "Anterior / siguiente"),
-            ("Ctrl+Shift+RePág / AvPág", "Subir / bajar el proyecto en la lista"),
-            ("Arrastrar en la lista", "Cambiar de lugar un proyecto"),
-            ("Alt+1 … Alt+9", "Ir al elemento N de la lista"),
+            ("Ctrl+Shift+N", tr("Agregar proyecto")),
+            ("Ctrl+Shift+B", tr("Nueva tarea (rama + worktree)")),
+            ("Ctrl+Shift+S", tr("Pasar a la siguiente sesión")),
+            (tr("Ctrl+RePág / AvPág"), tr("Anterior / siguiente")),
+            (tr("Ctrl+Shift+RePág / AvPág"), tr("Subir / bajar el proyecto en la lista")),
+            (tr("Arrastrar en la lista"), tr("Cambiar de lugar un proyecto")),
+            ("Alt+1 … Alt+9", tr("Ir al elemento N de la lista")),
         ),
     ),
     (
-        "Paneles y terminales",
+        tr("Paneles y terminales"),
         (
-            ("Ctrl+Shift+T", "Nueva terminal"),
-            ("Ctrl+Shift+E", "Dividir: terminal al lado"),
-            ("Ctrl+Shift+O", "Dividir: terminal abajo"),
-            ("Ctrl+Shift+X", "Maximizar / restaurar el panel"),
-            ("Ctrl+Shift+W", "Cerrar el panel"),
-            ("Ctrl+Shift+R", "Reabrir el último panel cerrado"),
-            ("Alt+flechas", "Pasar al panel de al lado"),
-            ("Ctrl+Shift+F", "Buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)"),
-            ("Ctrl+Shift+C / V", "Copiar / pegar"),
-            ("Shift+Enter", "En un agente: otra línea, sin enviar"),
-            ("Clic derecho", "En la terminal: copiar, pegar y tus comandos personalizados"),
-            ("Ctrl+clic", "Abrir un enlace"),
-            ("Ctrl + / − / 0", "Tamaño de letra"),
+            ("Ctrl+Shift+T", tr("Nueva terminal")),
+            ("Ctrl+Shift+E", tr("Dividir: terminal al lado")),
+            ("Ctrl+Shift+O", tr("Dividir: terminal abajo")),
+            ("Ctrl+Shift+X", tr("Maximizar / restaurar el panel")),
+            ("Ctrl+Shift+W", tr("Cerrar el panel")),
+            ("Ctrl+Shift+R", tr("Reabrir el último panel cerrado")),
+            (tr("Alt+flechas"), tr("Pasar al panel de al lado")),
+            ("Ctrl+Shift+F", tr("Buscar en la terminal (Enter: anterior, Shift+Enter: siguiente)")),
+            ("Ctrl+Shift+C / V", tr("Copiar / pegar")),
+            ("Shift+Enter", tr("En un agente: otra línea, sin enviar")),
+            (tr("Clic derecho"), tr("En la terminal: copiar, pegar y tus comandos personalizados")),
+            (tr("Ctrl+clic"), tr("Abrir un enlace")),
+            ("Ctrl + / − / 0", tr("Tamaño de letra")),
         ),
     ),
     (
-        "Vistas",
+        tr("Vistas"),
         (
-            ("Ctrl+Shift+D", "Ver Terminales / Cambios (diff)"),
-            ("Enter o doble clic", "En el diff: comentar líneas"),
-            ("Ctrl+Shift+P", "Buscar: ir a un proyecto, un archivo, una nota o una acción"),
-            ("Ctrl+Shift+G", "Buscar un texto en los archivos del proyecto"),
-            ("Ctrl+Shift+J", "Tus agentes: quién terminó y quién pide permiso"),
-            ("Ctrl+Shift+L", "Mostrar / ocultar el explorador"),
-            ("Ctrl+Shift+M", "Vault (tus notas de Obsidian)"),
-            ("Ctrl+Shift+A", "Notas adhesivas y recordatorios (Esc: volver a la terminal)"),
+            ("Ctrl+Shift+D", tr("Ver Terminales / Cambios (diff)")),
+            (tr("Enter o doble clic"), tr("En el diff: comentar líneas")),
+            ("Ctrl+Shift+P", tr("Buscar: ir a un proyecto, un archivo, una nota o una acción")),
+            ("Ctrl+Shift+G", tr("Buscar un texto en los archivos del proyecto")),
+            ("Ctrl+Shift+J", tr("Tus agentes: quién terminó y quién pide permiso")),
+            ("Ctrl+Shift+L", tr("Mostrar / ocultar el explorador")),
+            ("Ctrl+Shift+M", tr("Vault (tus notas de Obsidian)")),
+            ("Ctrl+Shift+A", tr("Notas adhesivas y recordatorios (Esc: volver a la terminal)")),
         ),
     ),
     (
-        "En las notas",
+        tr("En las notas"),
         (
-            ("Ctrl+E", "Leer / editar"),
-            ("Ctrl+O", "Buscar una nota"),
-            ("Ctrl+N", "Nota nueva"),
-            ("Alt+← / Alt+→", "Atrás / adelante"),
-            ("[[", "Enlazar otra nota"),
-            ("Ctrl+clic / Alt+Enter", "Al editar: seguir un enlace"),
+            ("Ctrl+E", tr("Leer / editar")),
+            ("Ctrl+O", tr("Buscar una nota")),
+            ("Ctrl+N", tr("Nota nueva")),
+            ("Alt+← / Alt+→", tr("Atrás / adelante")),
+            ("[[", tr("Enlazar otra nota")),
+            (tr("Ctrl+clic / Alt+Enter"), tr("Al editar: seguir un enlace")),
         ),
     ),
     (
         NOMBRE,
         (
-            ("Ctrl+,", "Ajustes"),
-            ("Ctrl+?", "Atajos de teclado"),
-            ("F1", "Manual de uso"),
+            ("Ctrl+,", tr("Ajustes")),
+            ("Ctrl+?", tr("Atajos de teclado")),
+            ("F1", tr("Manual de uso")),
         ),
     ),
 )
@@ -113,10 +114,10 @@ ATAJOS = (
 
 # Los que solo hay en Mac, en el grupo que les toca
 ATAJOS_SOLO_MAC = {
-    "Paneles y terminales": (
-        ("⌘K", "Limpiar la terminal"),
-        ("⌘← / ⌘→", "Ir al principio / al final de la línea"),
-        ("⌘Borrar", "Borrar hasta el principio de la línea"),
+    tr("Paneles y terminales"): (
+        ("⌘K", tr("Limpiar la terminal")),
+        ("⌘← / ⌘→", tr("Ir al principio / al final de la línea")),
+        (tr("⌘Borrar"), tr("Borrar hasta el principio de la línea")),
     ),
 }
 
@@ -161,16 +162,16 @@ class VentanaAjustes:
         self.radios_lista = {}
         self.radios_agente = {}
         self.interruptores = {}
-        w = self.win = Gtk.Window(title="Ajustes", transient_for=app.win, modal=True, destroy_with_parent=True)
+        w = self.win = Gtk.Window(title=tr("Ajustes"), transient_for=app.win, modal=True, destroy_with_parent=True)
         w.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
         w.set_default_size(980, 720)
         w.get_style_context().add_class("ajustes")
-        w.set_titlebar(Gtk.HeaderBar(title="Ajustes", show_close_button=True))
+        w.set_titlebar(Gtk.HeaderBar(title=tr("Ajustes"), show_close_button=True))
 
         costado = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         costado.get_style_context().add_class("costado")
         costado.set_size_request(232, -1)
-        self.buscador = Gtk.SearchEntry(placeholder_text="Buscar un ajuste")
+        self.buscador = Gtk.SearchEntry(placeholder_text=tr("Buscar un ajuste"))
         self.buscador.connect("search-changed", lambda *_: self.buscar(self.buscador.get_text()))
         costado.pack_start(self.buscador, False, False, 0)
         self.lista = Gtk.ListBox()
@@ -199,7 +200,7 @@ class VentanaAjustes:
             desliza = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
             desliza.add(pagina)
             self.pila.add_named(desliza, clave)
-        nada = Gtk.Label(label="No hay ajustes con eso.", valign=Gtk.Align.START, margin_top=80)
+        nada = Gtk.Label(label=tr("No hay ajustes con eso."), valign=Gtk.Align.START, margin_top=80)
         nada.get_style_context().add_class("sub-ajuste")
         self.pila.add_named(nada, "nada")
         self.lista.connect("row-selected", lambda _l, f: f and self.pila.set_visible_child_name(f.clave))
@@ -275,12 +276,12 @@ class VentanaAjustes:
     # --- piezas ---
     def _pagina(self, clave, titulo):
         bajadas = {
-            "apariencia": f"Cómo se ve {NOMBRE}. Los cambios se aplican al momento.",
-            "agentes": "Qué agente abre cada proyecto y con qué cuenta.",
-            "terminales": f"Qué pasa con tus terminales al cerrar y al volver a abrir {NOMBRE}.",
-            "notas": "El Vault, las notas adhesivas y cómo te avisan.",
-            "general": "Inicio, tus datos y las actualizaciones.",
-            "atajos": "Para hacer todo sin soltar el teclado.",
+            "apariencia": tr("Cómo se ve {nombre}. Los cambios se aplican al momento.", nombre=NOMBRE),
+            "agentes": tr("Qué agente abre cada proyecto y con qué cuenta."),
+            "terminales": tr("Qué pasa con tus terminales al cerrar y al volver a abrir {nombre}.", nombre=NOMBRE),
+            "notas": tr("El Vault, las notas adhesivas y cómo te avisan."),
+            "general": tr("Inicio, tus datos y las actualizaciones."),
+            "atajos": tr("Para hacer todo sin soltar el teclado."),
         }
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=28, margin_top=20, halign=Gtk.Align.CENTER)
         caja.set_size_request(640, -1)
@@ -429,8 +430,8 @@ class VentanaAjustes:
         modo.get_style_context().add_class("linked")
         primero = None
         for valor, texto, icono in (
-            ("oscuro", "Oscuro", "weather-clear-night-symbolic"),
-            ("claro", "Claro", "weather-clear-symbolic"),
+            ("oscuro", tr("Oscuro"), "weather-clear-night-symbolic"),
+            ("claro", tr("Claro"), "weather-clear-symbolic"),
         ):
             radio = Gtk.RadioButton.new_from_widget(primero)
             primero = primero or radio
@@ -443,7 +444,7 @@ class VentanaAjustes:
             radio.connect("toggled", lambda r, v=valor: r.get_active() and not r._sin_aplicar and self._poner_modo(v))
             modo.pack_start(radio, False, False, 0)
             self.radios_modo[valor] = radio
-        modo.set_tooltip_text("Cada tema tiene los dos. El botón de arriba, al lado del menú, también lo cambia.")
+        modo.set_tooltip_text(tr("Cada tema tiene los dos. El botón de arriba, al lado del menú, también lo cambia."))
         grilla = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=10, row_spacing=10)
         grilla.set_min_children_per_line(3)
         grilla.set_max_children_per_line(3)
@@ -460,28 +461,28 @@ class VentanaAjustes:
             nombre = datos["nombre"] + (" · retro" if datos.get("retro") else "")
             radio = self._tarjeta(primero, imagen, nombre, lambda c=clave: self.app.aplicar_tema(c))
             primero = primero or radio
-            radio.set_tooltip_text(f"Tema {datos['nombre']}")
+            radio.set_tooltip_text(tr("Tema {nombre}", nombre=datos["nombre"]))
             grilla.add(radio)
             self.radios_tema[clave] = radio
         nombres = " ".join(d["nombre"] for d in TEMAS.values())
-        self._bloque(p, "Tema", grilla, f"tema temas retro modo oscuro claro {nombres}", control=modo)
+        self._bloque(p, tr("Tema"), grilla, tr("tema temas retro modo oscuro claro {nombres}", nombres=nombres), control=modo)
 
         formas = Gtk.Box(spacing=10)
         primero = None
-        for arriba, nombre in ((False, "Lista a la izquierda"), (True, "Arriba, con barra de íconos")):
+        for arriba, nombre in ((False, tr("Lista a la izquierda")), (True, tr("Arriba, con barra de íconos"))):
             radio = self._tarjeta(
                 primero, self._esquema(arriba), nombre, lambda a=arriba: self.app.poner_opcion("proyectos_arriba", a)
             )
             primero = primero or radio
             formas.pack_start(radio, False, False, 0)
             self.radios_lista[arriba] = radio
-        ordenar = self._boton("Ordenar de la A a la Z", self.app.ordenar_alfabeticamente)
-        ordenar.set_tooltip_text("Una sola vez: después los puedes seguir moviendo a mano.")
+        ordenar = self._boton(tr("Ordenar de la A a la Z"), self.app.ordenar_alfabeticamente)
+        ordenar.set_tooltip_text(tr("Una sola vez: después los puedes seguir moviendo a mano."))
         self._bloque(
             p,
-            "Lista de proyectos",
+            tr("Lista de proyectos"),
             formas,
-            "lista de proyectos izquierda arriba barra de iconos pestañas ordenar a la z alfabetico",
+            tr("lista de proyectos izquierda arriba barra de iconos pestañas ordenar a la z alfabetico"),
             control=ordenar,
         )
 
@@ -542,36 +543,45 @@ class VentanaAjustes:
     def _agentes(self, p):
         self.grupo_agentes = self._grupo(
             p,
-            "Agente por defecto",
-            nota="El de los proyectos que no eligieron uno: cada proyecto puede tener el suyo en la flecha del botón del agente.",
+            tr("Agente por defecto"),
+            nota=tr(
+                "El de los proyectos que no eligieron uno: cada proyecto puede tener el suyo en la flecha del botón del agente."
+            ),
         )
         self.grupo_cuentas = self._grupo(
             p,
-            "Cuentas",
-            nota="Una carpeta por cuenta (la del trabajo, la personal), cada una con su propio login. La primera vez que "
-            "uses una, el agente te pide entrar.",
+            tr("Cuentas"),
+            nota=tr(
+                "Una carpeta por cuenta (la del trabajo, la personal), cada una con su propio login. La primera "
+                "vez que uses una, el agente te pide entrar."
+            ),
         )
         self._grupo(
             p,
-            "Uso",
+            tr("Uso"),
             [
                 self._fila(
-                    "Mostrar arriba el uso de tu plan",
-                    "La barrita de la sesión de Claude o de Codex, o lo que llevas hoy en Claude si usas una clave de API.",
+                    tr("Mostrar arriba el uso de tu plan"),
+                    tr("La barrita de la sesión de Claude o de Codex, o lo que llevas hoy en Claude si usas una clave de API."),
                     self._interruptor("costo_hoy"),
                 ),
                 self._fila(
-                    "Avisar cuando queda poco de tu plan",
-                    "Un aviso del escritorio al llegar al 80 % y al 95 % de la sesión o la semana, mientras se muestre arriba.",
+                    tr("Avisar cuando queda poco de tu plan"),
+                    tr(
+                        "Un aviso del escritorio al llegar al 80 % y al 95 % de la sesión o la semana, mientras se "
+                        "muestre arriba."
+                    ),
                     self._interruptor("avisar_plan"),
                 ),
             ],
         )
         self.grupo_pedidos = self._grupo(
             p,
-            "Pedidos guardados",
-            nota="Lo que les pides seguido. Aparecen en «Pedidos al agente», con clic derecho en un panel o en su menú ⋮. El "
-            "interruptor los muestra u oculta.",
+            tr("Pedidos guardados"),
+            nota=tr(
+                "Lo que les pides seguido. Aparecen en «Pedidos al agente», con clic derecho en un panel o en su "
+                "menú ⋮. El interruptor los muestra u oculta."
+            ),
         )
         self.llenar_agentes()
         self.llenar_cuentas()
@@ -583,7 +593,7 @@ class VentanaAjustes:
             s = Gtk.Switch(active=x["activo"])
             s.connect("notify::active", lambda sw, _p, i=i: self._activar_pedido(i, sw.get_active()))
             filas.append(self._fila(x["nombre"], " ".join(x["texto"].split()), s))
-        filas.append(self._fila_agregar("Agregar o editar pedidos", self.editar_pedidos))
+        filas.append(self._fila_agregar(tr("Agregar o editar pedidos"), self.editar_pedidos))
         self._llenar(self.grupo_pedidos, filas)
 
     @staticmethod
@@ -609,10 +619,10 @@ class VentanaAjustes:
                 radio.set_active(AGENTE["defecto"] == clave)
                 radio.connect("toggled", lambda r, c=clave: r.get_active() and self.app.poner_agente_defecto(c))
                 self.radios_agente[clave] = radio
-                fila = self._fila(a["largo"], "Instalado", radio, antes=glifo, sub_clase="estado-ok")
+                fila = self._fila(a["largo"], tr("Instalado"), radio, antes=glifo, sub_clase="estado-ok")
             else:
-                instalar = self._boton("Cómo instalarlo", lambda c=clave: self._instalar(c))
-                fila = self._fila(a["largo"], "No está instalado", instalar, antes=glifo)
+                instalar = self._boton(tr("Cómo instalarlo"), lambda c=clave: self._instalar(c))
+                fila = self._fila(a["largo"], tr("No está instalado"), instalar, antes=glifo)
             filas.append(fila)
         self._llenar(self.grupo_agentes, filas)
         if AGENTE["defecto"] in self.radios_agente:
@@ -630,12 +640,12 @@ class VentanaAjustes:
                 self._fila(
                     c["nombre"],
                     f"{a['largo']} · {bonita(c['dir'])}",
-                    self._icono("document-edit-symbolic", "Editar", lambda c=c: self.editar_cuenta(c)),
-                    self._icono("user-trash-symbolic", "Quitar", lambda c=c: self.quitar_cuenta(c)),
+                    self._icono("document-edit-symbolic", tr("Editar"), lambda c=c: self.editar_cuenta(c)),
+                    self._icono("user-trash-symbolic", tr("Quitar"), lambda c=c: self.quitar_cuenta(c)),
                     antes=self._etiqueta(a["glifo"], "glifo-agente"),
                 )
             )
-        filas.append(self._fila_agregar("Agregar una cuenta", self.editar_cuenta))
+        filas.append(self._fila_agregar(tr("Agregar una cuenta"), self.editar_cuenta))
         self._llenar(self.grupo_cuentas, filas)
 
     def editar_cuenta(self, cuenta=None):
@@ -647,7 +657,7 @@ class VentanaAjustes:
         try:
             cuentas.guardar(lista)
         except (OSError, ValueError) as e:
-            self.app.aviso("No se pudieron guardar las cuentas", str(e))
+            self.app.aviso(tr("No se pudieron guardar las cuentas"), str(e))
             return False
         for p in self.app.todos():
             p.nombrar_agente()
@@ -658,15 +668,22 @@ class VentanaAjustes:
     def quitar_cuenta(self, cuenta):
         usan = [p for p in self.app.todos() if p.cuenta_propia == cuenta["id"]]
         agente = AGENTES[cuenta["agente"]]["largo"]
-        detalle = (
-            f"La carpeta {bonita(cuenta['dir'])} queda donde está, con tu login y tus conversaciones: solo deja de "
-            f"aparecer en {NOMBRE}."
+        detalle = tr(
+            "La carpeta {dir} queda donde está, con tu login y tus conversaciones: solo deja de aparecer en {nombre}.",
+            dir=bonita(cuenta["dir"]),
+            nombre=NOMBRE,
         )
         if len(usan) == 1:
-            detalle += f" El proyecto {usan[0].nombre} la usa: vuelve a {agente} con su cuenta de siempre."
+            detalle += tr(
+                " El proyecto {nombre} la usa: vuelve a {agente} con su cuenta de siempre.", nombre=usan[0].nombre, agente=agente
+            )
         elif usan:
-            detalle += f" {plural(len(usan), 'proyecto')} la usan: vuelven a {agente} con su cuenta de siempre."
-        if not self.app.confirmar(f"¿Quitar la cuenta «{cuenta['nombre']}»?", detalle, "Quitar"):
+            detalle += tr(
+                " {proyectos} la usan: vuelven a {agente} con su cuenta de siempre.",
+                proyectos=plural(len(usan), "proyecto"),
+                agente=agente,
+            )
+        if not self.app.confirmar(tr("¿Quitar la cuenta «{nombre}»?", nombre=cuenta["nombre"]), detalle, tr("Quitar")):
             return
         for p in usan:
             p.cuenta_propia = None
@@ -678,18 +695,22 @@ class VentanaAjustes:
     def _terminales(self, p):
         self._grupo(
             p,
-            "Al volver a abrir",
+            tr("Al volver a abrir"),
             [
                 self._fila(
-                    "Guardar lo que muestra cada terminal",
-                    "Cada terminal vuelve con lo último que tenía. Se guarda solo para ti, pero si por la pantalla pasó "
-                    "una clave o un token, queda guardado. Si lo apagas, se borra lo que ya estaba guardado.",
+                    tr("Guardar lo que muestra cada terminal"),
+                    tr(
+                        "Cada terminal vuelve con lo último que tenía. Se guarda solo para ti, pero si por la pantalla "
+                        "pasó una clave o un token, queda guardado. Si lo apagas, se borra lo que ya estaba guardado."
+                    ),
                     self._interruptor("guardar_pantallas"),
                 ),
                 self._fila(
-                    "Volver a correr los comandos de los paneles",
-                    "Como npm run dev. Si lo apagas, muestran el comando y esperan a que pulses Enter: así nada corre "
-                    "sin que lo veas.",
+                    tr("Volver a correr los comandos de los paneles"),
+                    tr(
+                        "Como npm run dev. Si lo apagas, muestran el comando y esperan a que pulses Enter: así nada "
+                        "corre sin que lo veas."
+                    ),
                     self._interruptor("correr_comandos"),
                 ),
             ],
@@ -697,21 +718,25 @@ class VentanaAjustes:
         if ES_MAC:
             self._grupo(
                 p,
-                "Teclado",
+                tr("Teclado"),
                 [
                     self._fila(
-                        "Option como Meta",
-                        "Para los atajos con Meta de emacs o del shell: Option+B manda Esc y B. Mientras está prendido, en la "
-                        "terminal no puedes escribir acentos ni signos con Option.",
+                        tr("Option como Meta"),
+                        tr(
+                            "Para los atajos con Meta de emacs o del shell: Option+B manda Esc y B. Mientras está prendido, "
+                            "en la terminal no puedes escribir acentos ni signos con Option."
+                        ),
                         self._interruptor("option_meta"),
                     ),
                 ],
             )
         self.grupo_comandos = self._grupo(
             p,
-            "Comandos personalizados",
-            nota="Aparecen con clic derecho en la terminal y se escriben en ella, con Enter. El interruptor los muestra u "
-            "oculta; con «/» en el nombre se agrupan en submenús.",
+            tr("Comandos personalizados"),
+            nota=tr(
+                "Aparecen con clic derecho en la terminal y se escriben en ella, con Enter. El interruptor los "
+                "muestra u oculta; con «/» en el nombre se agrupan en submenús."
+            ),
         )
         self.llenar_comandos()
 
@@ -722,7 +747,7 @@ class VentanaAjustes:
             s.connect("notify::active", lambda sw, _p, i=i: self._activar_comando(i, sw.get_active()))
             fila = self._fila(c["nombre"], c["comando"], s, sub_clase="comando")
             filas.append(fila)
-        filas.append(self._fila_agregar("Agregar o editar comandos", self.editar_comandos))
+        filas.append(self._fila_agregar(tr("Agregar o editar comandos"), self.editar_comandos))
         self._llenar(self.grupo_comandos, filas)
 
     @staticmethod
@@ -742,87 +767,120 @@ class VentanaAjustes:
     def _notas(self, p):
         self._grupo(
             p,
-            "Notas",
+            tr("Notas"),
             [
                 self._fila(
-                    "Cargar las imágenes de internet",
-                    "Como en Obsidian. Si lo apagas, cada imagen queda como un enlace para verla: así el autor de la nota "
-                    "no se entera de que la abriste.",
+                    tr("Cargar las imágenes de internet"),
+                    tr(
+                        "Como en Obsidian. Si lo apagas, cada imagen queda como un enlace para verla: así el autor de la "
+                        "nota no se entera de que la abriste."
+                    ),
                     self._interruptor("imagenes_remotas"),
                 )
             ],
         )
         self._grupo(
             p,
-            "Recordatorios",
+            tr("Recordatorios"),
             [
-                self._fila("Sonido", "Una campanita cuando llega un recordatorio.", self._interruptor("sonido_recordatorios")),
                 self._fila(
-                    "Zumbido", "Tiembla la ventana, o su ícono si estás en otra cosa.", self._interruptor("zumbido_recordatorios")
+                    tr("Sonido"), tr("Una campanita cuando llega un recordatorio."), self._interruptor("sonido_recordatorios")
                 ),
                 self._fila(
-                    "Probar un recordatorio",
-                    "Llega uno de ejemplo, con el sonido y el zumbido como los tengas.",
-                    self._boton(f"Probar en {PRUEBA_SEG} s", self.app.adhesivas.probar),
+                    tr("Zumbido"),
+                    tr("Tiembla la ventana, o su ícono si estás en otra cosa."),
+                    self._interruptor("zumbido_recordatorios"),
+                ),
+                self._fila(
+                    tr("Probar un recordatorio"),
+                    tr("Llega uno de ejemplo, con el sonido y el zumbido como los tengas."),
+                    self._boton(tr("Probar en {prueba_seg} s", prueba_seg=PRUEBA_SEG), self.app.adhesivas.probar),
                 ),
             ],
         )
 
     # --- General ---
     def _general(self, p):
+        self.idioma = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
+        self.idioma.append("sistema", tr("El del sistema"))
+        for clave, nombre in idioma.IDIOMAS.items():
+            self.idioma.append(clave, nombre)
+        self.idioma.set_active_id(idioma.elegido() or "sistema")
+        self.idioma.connect("changed", self._elegir_idioma)
+        sub = tr("Los textos de {nombre}. Cambia al reiniciar.", nombre=NOMBRE)
+        self._grupo(p, tr("Idioma"), [self._fila(tr("Idioma de {nombre}", nombre=NOMBRE), sub, self.idioma)])
         inicio = Gtk.Switch(active=AUTOSTART.exists())
         inicio.connect("notify::active", lambda s, _p: self.app._autoarranque(s.get_active()))
         self.interruptores["autoarranque"] = inicio
-        self._grupo(p, "Inicio", [self._fila(f"Abrir {NOMBRE} al iniciar sesión", None, inicio)])
+        self._grupo(p, tr("Inicio"), [self._fila(tr("Abrir {nombre} al iniciar sesión", nombre=NOMBRE), None, inicio)])
         self._grupo(
             p,
-            "Tus datos",
+            tr("Tus datos"),
             [
                 self._fila(
-                    "Carpeta de datos",
-                    f"{bonita(DIR)} · tus proyectos, sesiones, comandos y cuentas",
-                    self._boton("Abrir", lambda: Gtk.show_uri_on_window(self.win, DIR.as_uri(), Gtk.get_current_event_time())),
+                    tr("Carpeta de datos"),
+                    tr("{dir} · tus proyectos, sesiones, comandos y cuentas", dir=bonita(DIR)),
+                    self._boton(
+                        tr("Abrir"), lambda: Gtk.show_uri_on_window(self.win, DIR.as_uri(), Gtk.get_current_event_time())
+                    ),
                 )
             ],
         )
         if avisos_mac.programa():
-            self.grupo_avisos = self._grupo(p, "Avisos del escritorio", [self._fila_avisos(None)])
+            self.grupo_avisos = self._grupo(p, tr("Avisos del escritorio"), [self._fila_avisos(None)])
             self.app.permiso_avisos.mirar(self._llenar_avisos)
         canal = (
-            "Beta: te llega cada cambio nuevo de develop, para probarlo antes que nadie."
+            tr("Beta: te llega cada cambio nuevo de develop, para probarlo antes que nadie.")
             if BETA
-            else "Te llegan las versiones publicadas."
+            else tr("Te llegan las versiones publicadas.")
         )
         if gestor.INSTALADO:
             nombre, comando = gestor.INSTALADO.nombre, gestor.INSTALADO.comando
-            canal = f"La instalaste con {nombre}, que "
-            canal += f"la actualiza: {comando}. Zonda te avisa cuando hay una nueva." if comando else "la actualiza solo."
+            canal = tr("La instalaste con {nombre}, que ", nombre=nombre)
+            canal += (
+                tr("la actualiza: {comando}. Zonda te avisa cuando hay una nueva.", comando=comando)
+                if comando
+                else tr("la actualiza solo.")
+            )
         self._grupo(
             p,
-            "Actualizaciones",
+            tr("Actualizaciones"),
             [
                 self._fila(
                     f"{NOMBRE} {zonda.VERSION_VISIBLE}",
                     canal,
-                    self._boton("Buscar ahora", lambda: self.app.actualizaciones.buscar(a_mano=True)),
+                    self._boton(tr("Buscar ahora"), lambda: self.app.actualizaciones.buscar(a_mano=True)),
                 )
             ],
         )
 
+    def _elegir_idioma(self, combo):
+        """Lo guarda, y si lo que se ve va a cambiar ofrece reiniciar: los textos se arman al arrancar."""
+        cual = combo.get_active_id()
+        try:
+            idioma.elegir(None if cual == "sistema" else cual)
+        except OSError as e:
+            self.app.aviso(tr("No se pudo guardar el idioma"), str(e))
+            return
+        if idioma.proximo() != idioma.ACTUAL:
+            self.app.actualizaciones.reiniciar()
+
     def _fila_avisos(self, estado):
         """En Mac: si macOS deja pasar los avisos de Zonda (None: todavía no se sabe), y adónde ir para cambiarlo."""
-        sin_permiso = "llegan con el ícono del Editor de Scripts y, al tocarlos, no te traen a Zonda."
+        sin_permiso = tr("llegan con el ícono del Editor de Scripts y, al tocarlos, no te traen a Zonda.")
         dice = {
-            avisos_mac.SIN_PEDIR: f"macOS todavía no te preguntó. Mientras tanto, {sin_permiso}",
-            avisos_mac.SIN_PERMISO: f"Falta permitirlos en los Ajustes de macOS. Mientras tanto, {sin_permiso}",
-            avisos_mac.PERMITIDO: "Permitidos: al tocar uno, vas al proyecto que te avisó.",
-            avisos_mac.APAGADO: "Los apagaste: no llega ninguno. Se permiten en los Ajustes de macOS.",
-        }.get(estado, "Se permiten y se apagan en los Ajustes de macOS.")
+            avisos_mac.SIN_PEDIR: tr("macOS todavía no te preguntó. Mientras tanto, {sin_permiso}", sin_permiso=sin_permiso),
+            avisos_mac.SIN_PERMISO: tr(
+                "Falta permitirlos en los Ajustes de macOS. Mientras tanto, {sin_permiso}", sin_permiso=sin_permiso
+            ),
+            avisos_mac.PERMITIDO: tr("Permitidos: al tocar uno, vas al proyecto que te avisó."),
+            avisos_mac.APAGADO: tr("Los apagaste: no llega ninguno. Se permiten en los Ajustes de macOS."),
+        }.get(estado, tr("Se permiten y se apagan en los Ajustes de macOS."))
         if estado == avisos_mac.SIN_PEDIR:
-            boton = self._boton("Pedir permiso", self._pedir_avisos)
+            boton = self._boton(tr("Pedir permiso"), self._pedir_avisos)
         else:
-            boton = self._boton("Abrir los Ajustes de macOS", avisos_mac.abrir_ajustes)
-        return self._fila(f"Avisos de {NOMBRE}", dice, boton)
+            boton = self._boton(tr("Abrir los Ajustes de macOS"), avisos_mac.abrir_ajustes)
+        return self._fila(tr("Avisos de {nombre}", nombre=NOMBRE), dice, boton)
 
     def _llenar_avisos(self, estado):
         if estado and self.win.get_mapped():
@@ -879,15 +937,18 @@ class DialogoCuenta:
 
     def __init__(self, ajustes, cuenta=None):
         self.ajustes, self.cuenta = ajustes, cuenta
-        titulo = "Editar la cuenta" if cuenta else "Agregar una cuenta"
+        titulo = tr("Editar la cuenta") if cuenta else tr("Agregar una cuenta")
         d = self.d = Gtk.Dialog(title=titulo, transient_for=ajustes.win, modal=True, destroy_with_parent=True)
         d.set_default_size(520, -1)
         caja = d.get_content_area()
         caja.set_spacing(10)
         caja.set_border_width(16)
         ayuda = Gtk.Label(
-            label="Cada cuenta guarda su login, sus ajustes y sus conversaciones en su carpeta. Si la carpeta no existe, "
-            f"{NOMBRE} la crea la primera vez que uses la cuenta.",
+            label=tr(
+                "Cada cuenta guarda su login, sus ajustes y sus conversaciones en su carpeta. Si la carpeta no "
+                "existe, {nombre} la crea la primera vez que uses la cuenta.",
+                nombre=NOMBRE,
+            ),
             wrap=True,
             xalign=0,
             max_width_chars=60,
@@ -902,14 +963,16 @@ class DialogoCuenta:
         self.agente.set_active_id(cuenta["agente"] if cuenta else "claude")
         if cuenta:
             self.agente.set_sensitive(False)
-            self.agente.set_tooltip_text("Para usar otro agente, agrega otra cuenta.")
+            self.agente.set_tooltip_text(tr("Para usar otro agente, agrega otra cuenta."))
         self.carpeta = Gtk.Entry(hexpand=True, activates_default=True)
-        elegir = Gtk.Button(label="Elegir…")
+        elegir = Gtk.Button(label=tr("Elegir…"))
         elegir.connect("clicked", lambda *_: self._elegir_carpeta())
         fila_carpeta = Gtk.Box(spacing=6)
         fila_carpeta.pack_start(self.carpeta, True, True, 0)
         fila_carpeta.pack_start(elegir, False, False, 0)
-        for i, (texto, widget) in enumerate((("Nombre", self.nombre), ("Agente", self.agente), ("Carpeta", fila_carpeta))):
+        for i, (texto, widget) in enumerate(
+            ((tr("Nombre"), self.nombre), (tr("Agente"), self.agente), (tr("Carpeta"), fila_carpeta))
+        ):
             grilla.attach(Gtk.Label(label=texto, xalign=1), 0, i, 1, 1)
             grilla.attach(widget, 1, i, 1, 1)
         caja.pack_start(grilla, False, False, 0)
@@ -927,8 +990,8 @@ class DialogoCuenta:
         self.nombre.connect("changed", lambda *_: self._sugerir())
         self.agente.connect("changed", lambda *_: self._sugerir())
         self.carpeta.connect("changed", lambda *_: self._carpeta_editada())
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-        d.add_button("Guardar", Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+        d.add_button(tr("Guardar"), Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
         d.set_default_response(Gtk.ResponseType.OK)
         d.connect("response", self._respuesta)
         d.show_all()
@@ -945,7 +1008,7 @@ class DialogoCuenta:
 
     def _elegir_carpeta(self):
         # Las de los agentes son ocultas y están en tu carpeta personal (~/.claude-personal)
-        if ruta := elegir_carpeta("Elegir la carpeta de la cuenta", self.d, HOME, ocultas=True):
+        if ruta := elegir_carpeta(tr("Elegir la carpeta de la cuenta"), self.d, HOME, ocultas=True):
             self.carpeta.set_text(bonita(ruta))
 
     def guardar(self):
