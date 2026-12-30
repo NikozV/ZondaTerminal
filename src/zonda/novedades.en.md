@@ -6,6 +6,12 @@ grupos y las mismas líneas que allá, en el mismo orden: así Zonda sabe cuál 
 si falta una.
 -->
 
+## Unreleased
+
+### New
+
+- **Install on Fedora** with dnf: you add Zonda's repository once, and from then on it is installed and updated with the rest of the system. The steps are on the website.
+
 ## 0.23.0 · 2026-12-30
 
 ### New

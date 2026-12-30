@@ -11,6 +11,12 @@ Lo que ves al abrir Zonda después de actualizarla, y en ☰ → Novedades.
 - Grupos: «### Nuevo», «### Mejoras», «### Arreglos», «### Seguridad». `código` y **negrita** se ven como tales.
 -->
 
+## Sin publicar
+
+### Nuevo
+
+- **Instalar en Fedora** con dnf: agregas el repo de Zonda una vez y después se instala y se actualiza con el resto del sistema. Los pasos están en la web.
+
 ## 0.23.0 · 2026-12-30
 
 ### Nuevo
