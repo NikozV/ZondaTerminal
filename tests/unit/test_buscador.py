@@ -64,3 +64,16 @@ def test_los_archivos_de_una_carpeta_sin_git(tmp_path, monkeypatch):
     assert b.recorrer(tmp_path, ".md") == ["sub/c.md"]
     monkeypatch.setattr(b, "MAX_ARCHIVOS", 1)
     assert b.archivos(tmp_path, False) == ["b.txt"]
+
+
+def test_las_notas_que_son_enlaces_afuera_del_vault_no_salen(tmp_path):
+    """Un vault ajeno podría traer uno a ~/.ssh/id_rsa: igual que al escanear el vault, no se muestra."""
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (tmp_path / "secreto").write_text("clave")
+    (vault / "nota.md").write_text("hola")
+    (vault / "secreto.md").symlink_to(tmp_path / "secreto")
+    (vault / "otra.md").symlink_to(vault / "nota.md")  # adentro del vault: sigue andando
+    assert b.notas(vault) == ["nota.md", "otra.md"]
+    (tmp_path / "atajo").symlink_to(vault)  # el vault mismo, abierto por un enlace
+    assert b.notas(tmp_path / "atajo") == ["nota.md", "otra.md"]

@@ -67,6 +67,12 @@ def nombre_visible(nombre):
     return os.fsencode(nombre).decode("utf-8", "replace")
 
 
+def enlace_afuera(ruta, raiz):
+    """Si ese archivo es un enlace simbólico a algo que no está en la carpeta `raiz`. Un vault ajeno podría traer una
+    «nota» que apunta a ~/.ssh/id_rsa: ni se lista ni se lee."""
+    return os.path.islink(ruta) and not os.path.realpath(ruta).startswith(os.path.join(os.path.realpath(raiz), ""))
+
+
 def escribir_texto(ruta, texto, privado=False):
     """Escribe sin dejar el archivo a medias si algo falla en el medio.
 

@@ -183,7 +183,7 @@ class VentanaBuscador:
 
         def leer():
             salen = [buscador.de_ruta("archivo", r) for r in buscador.archivos(raiz, con_git)] if raiz else []
-            salen += [buscador.de_ruta("nota", r) for r in buscador.recorrer(vault, ".md")] if vault else []
+            salen += [buscador.de_ruta("nota", r) for r in buscador.notas(vault)] if vault else []
             GLib.idle_add(llego, salen)
 
         def llego(salen):
