@@ -10,6 +10,7 @@ from zonda.agentes import nombre_agente
 from zonda.archivos import nombre_visible
 from zonda.colores import COLORES_GIT, tono
 from zonda.git import estados_git
+from zonda.idioma import tr
 from zonda.textos import bonita
 from zonda.ui.gtk import Gdk, Gio, GLib, Gtk, Pango
 from zonda.ui.iconos import icono_material
@@ -34,9 +35,9 @@ class Explorador:
         self.caja.set_size_request(200, -1)
         cabecera = Gtk.Box(spacing=6, margin=6)
         titulo = Gtk.Label(xalign=0, margin_start=4)
-        titulo.set_markup("<b>Archivos</b>")
+        titulo.set_markup(f"<b>{tr('Archivos')}</b>")
         refrescar = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
-        refrescar.set_tooltip_text("Actualizar")
+        refrescar.set_tooltip_text(tr("Actualizar"))
         refrescar.connect("clicked", lambda *_: self.actualizar())
         cabecera.pack_start(titulo, True, True, 0)
         cabecera.pack_end(refrescar, False, False, 0)
@@ -211,7 +212,9 @@ class Explorador:
             if dir_:
                 self.modelo.append(it, [None, "<i>…</i>", "", False, True, "", ""])  # para que tenga flechita
         if len(entradas) > self.MAX_ENTRADAS:
-            self.modelo.append(padre, [None, f"<i>… y {len(entradas) - self.MAX_ENTRADAS} más</i>", "", False, True, "", ""])
+            self.modelo.append(
+                padre, [None, tr("<i>… y {n} más</i>", n=len(entradas) - self.MAX_ENTRADAS), "", False, True, "", ""]
+            )
 
     def _al_expandir(self, arbol, it, camino):
         abierta = icono_material(self.modelo[it][6], True, True)
@@ -276,22 +279,25 @@ class Explorador:
         rel = os.path.relpath(ruta, self.p.ruta)
         quien = nombre_agente((self.p.panel_agente() or self.p).agente)
         opciones = [
-            (f"Mencionar a {quien}   (@{rel})", lambda *_: self.mencionar(rel)),
-            ("Pegar la ruta en la terminal", lambda *_: self.pegar_ruta(ruta)),
-            ("Copiar la ruta", lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(ruta, -1)),
+            (tr("Mencionar a {quien}   (@{rel})", quien=quien, rel=rel), lambda *_: self.mencionar(rel)),
+            (tr("Pegar la ruta en la terminal"), lambda *_: self.pegar_ruta(ruta)),
+            (tr("Copiar la ruta"), lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(ruta, -1)),
         ]
         if es_dir:
             opciones += [
-                ("Abrir una terminal aquí", lambda *_: self.p.agregar_panel("", "h", cwd=ruta)),
-                ("Abrir la carpeta", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).as_uri(), ev.time)),
+                (tr("Abrir una terminal aquí"), lambda *_: self.p.agregar_panel("", "h", cwd=ruta)),
+                (tr("Abrir la carpeta"), lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).as_uri(), ev.time)),
             ]
         else:
             opciones += [
-                ("Abrir", lambda *_: self.p.abrir_archivo(ruta)),
+                (tr("Abrir"), lambda *_: self.p.abrir_archivo(ruta)),
                 # Lo de un repo ajeno no es confiable: un .desktop o un script se abren ejecutándose. Se pregunta igual que
                 # con un enlace (salvo lo que solo se mira: PDF, imágenes, documentos…)
-                ("Abrir con su programa", lambda *_: self.app.abrir_enlace(Path(ruta).as_uri(), ev.time)),
-                ("Mostrar en su carpeta", lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).parent.as_uri(), ev.time)),
+                (tr("Abrir con su programa"), lambda *_: self.app.abrir_enlace(Path(ruta).as_uri(), ev.time)),
+                (
+                    tr("Mostrar en su carpeta"),
+                    lambda *_: Gtk.show_uri_on_window(self.app.win, Path(ruta).parent.as_uri(), ev.time),
+                ),
             ]
         menu = Gtk.Menu()
         for texto, fn in opciones:
@@ -310,8 +316,8 @@ class Explorador:
         panel = p.panel_agente()
         if not panel:
             return self.app.aviso(
-                "No hay ningún agente corriendo en este proyecto",
-                f"Abre uno con el botón {nombre_agente(p.agente)} y vuelve a intentar.",
+                tr("No hay ningún agente corriendo en este proyecto"),
+                tr("Abre uno con el botón {nombre_agente} y vuelve a intentar.", nombre_agente=nombre_agente(p.agente)),
             )
         p.mostrar_vista("terminales")
         panel.term.paste_text(f"@{rel} ")

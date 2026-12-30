@@ -2,6 +2,7 @@
 editarlos, que es la de los comandos."""
 
 from zonda import pedidos
+from zonda.idioma import tr
 from zonda.ui.comandos import VentanaComandos, armar_menu
 from zonda.ui.gtk import Gtk, Pango
 
@@ -11,8 +12,8 @@ def menu_pedidos(panel):
         pedidos.cargar(),
         "texto",
         lambda pedido: pedir(panel.proyecto, pedido, panel),
-        "Todavía no tienes pedidos",
-        ("Editar pedidos…", panel.app.editar_pedidos),
+        tr("Todavía no tienes pedidos"),
+        (tr("Editar pedidos…"), panel.app.editar_pedidos),
     )
 
 
@@ -24,15 +25,15 @@ def pedir(proyecto, pedido, panel=None):
 class VentanaPedidos(VentanaComandos):
     """Editar tus pedidos. Los cambios valen al pulsar «Aceptar»."""
 
-    TITULO = "Pedidos guardados"
-    AYUDA = (
-        "Lo que les pides seguido a tus agentes. Aparecen con clic derecho en un panel, en «Pedidos al agente». "
-        "Usa «/» en el nombre para agruparlos en submenús: pruebas/escribir."
+    TITULO = tr("Pedidos guardados")
+    AYUDA = tr(
+        "Lo que les pides seguido a tus agentes. Aparecen con clic derecho en un panel, en «Pedidos al "
+        "agente». Usa «/» en el nombre para agruparlos en submenús: pruebas/escribir."
     )
-    COLUMNA = "Pedido"
-    NUEVO, EDITAR = "Nuevo pedido", "Editar pedido"
+    COLUMNA = tr("Pedido")
+    NUEVO, EDITAR = tr("Nuevo pedido"), tr("Editar pedido")
     EJEMPLO = "pruebas/escribir"
-    OPCION = "Enviarlo al elegirlo (si no, queda escrito para que lo completes)"
+    OPCION = tr("Enviarlo al elegirlo (si no, queda escrito para que lo completes)")
     modulo = pedidos
 
     def _cargar(self):

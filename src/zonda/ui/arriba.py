@@ -10,6 +10,7 @@ from pathlib import Path
 
 from zonda import cuentas
 from zonda.agentes import AGENTES
+from zonda.idioma import tr
 from zonda.plataforma import ES_MAC, teclas
 from zonda.textos import bonita, plural
 from zonda.ui.gtk import Gdk, GLib, Gtk
@@ -64,7 +65,7 @@ class ProyectosArriba:
         self.agregar.set_relief(Gtk.ReliefStyle.NONE)
         self.agregar.set_valign(Gtk.Align.CENTER)
         self.agregar.set_can_focus(False)
-        self.agregar.set_tooltip_text(teclas("Agregar un proyecto (Ctrl+Shift+N)"))
+        self.agregar.set_tooltip_text(teclas(tr("Agregar un proyecto (Ctrl+Shift+N)")))
         self.agregar.get_style_context().add_class("agregar-proyecto")
         self.agregar.connect("clicked", lambda *_: app.dialogo_agregar())
         self.caja_fichas.pack_start(self.agregar, False, False, 4)
@@ -161,7 +162,9 @@ class ProyectosArriba:
         mostrar(p.lbl_ruta, False)
         p.lbl_nombre.set_max_width_chars(ANCHO_NOMBRE)
         p.punto.set_tooltip_text(None)  # en la tira, un clic en el avatar elige el proyecto (el color, con clic derecho)
-        ficha.ayuda = f"tarea {p.nombre} · rama {p.rama} ← {p.base}" if p.padre else bonita(p.ruta)
+        ficha.ayuda = (
+            tr("tarea {nombre} · rama {rama} ← {base}", nombre=p.nombre, rama=p.rama, base=p.base) if p.padre else bonita(p.ruta)
+        )
         ficha.set_tooltip_text(ficha.ayuda)
         ficha.connect("clicked", lambda *_: self.elegir(p))
         ficha.connect("button-press-event", self._al_apretar)
@@ -186,7 +189,7 @@ class ProyectosArriba:
         p.detalle_ficha.hide()
         p.aviso_ficha.hide()
         p.lbl_nombre.set_max_width_chars(-1)
-        p.punto.set_tooltip_text("Elegir un color para identificarlo")
+        p.punto.set_tooltip_text(tr("Elegir un color para identificarlo"))
         p.poner_nombre_fila()
         p.aplicar_color()
         p.refrescar_fila()
@@ -245,7 +248,7 @@ class BarraIconos:
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         b = self._boton
         self.terminales = b(
-            teclas("Terminales (Ctrl+Shift+D alterna con Cambios)"),
+            teclas(tr("Terminales (Ctrl+Shift+D alterna con Cambios)")),
             lambda p, _b: p.mostrar_vista("terminales"),
             "utilities-terminal-symbolic",
         )
@@ -260,18 +263,18 @@ class BarraIconos:
             menu=lambda p, boton: p._menu_agente(boton, al_costado=True),
         )
         self.terminal = b(
-            teclas("Nueva terminal (Ctrl+Shift+T) — sale al lado. Clic derecho: abajo"),
+            teclas(tr("Nueva terminal (Ctrl+Shift+T) — sale al lado. Clic derecho: abajo")),
             lambda p, _b: p.agregar_panel("", "h"),
             "tab-new-symbolic",
             menu=self._menu_terminal,
         )
         self.comando = b(
-            "Comando: un panel que ejecuta algo (ej: npm run dev)",
+            tr("Comando: un panel que ejecuta algo (ej: npm run dev)"),
             lambda p, boton: prestar_globo(p.pop_comando, boton),
             "media-playback-start-symbolic",
         )
         self.tarea = b(
-            teclas("Nueva tarea (Ctrl+Shift+B): un git worktree con su propia rama, su agente y su terminal"),
+            teclas(tr("Nueva tarea (Ctrl+Shift+B): un git worktree con su propia rama, su agente y su terminal")),
             lambda p, _b: app.dialogo_nueva_tarea(p),
             "list-add-symbolic",
         )
@@ -281,12 +284,12 @@ class BarraIconos:
             caja.pack_start(w, False, False, 0)
         # Al pie, de abajo hacia arriba: las sesiones y lo de menos uso del proyecto
         self.carpeta = b(
-            "Abrir la carpeta",
+            tr("Abrir la carpeta"),
             lambda p, _b: Gtk.show_uri_on_window(app.win, Path(p.ruta).as_uri(), Gtk.get_current_event_time()),
             "folder-open-symbolic",
         )
         self.cerrar = b(
-            "Cerrar: detiene sus procesos. Al reabrir vuelve todo como estaba.",
+            tr("Cerrar: detiene sus procesos. Al reabrir vuelve todo como estaba."),
             lambda p, _b: p.cerrar(confirmar=True),
             "system-shutdown-symbolic",
         )
@@ -352,7 +355,7 @@ class BarraIconos:
 
     def _menu_terminal(self, p, boton):
         menu = Gtk.Menu()
-        for etiqueta, orientacion in (("Terminal al lado   →", "h"), ("Terminal abajo   ↓", "v")):
+        for etiqueta, orientacion in ((tr("Terminal al lado   →"), "h"), (tr("Terminal abajo   ↓"), "v")):
             item = Gtk.MenuItem(label=etiqueta)
             item.connect("activate", lambda _i, o=orientacion: p.agregar_panel("", o))
             menu.append(item)
@@ -390,23 +393,30 @@ class BarraIconos:
         n = len(p.comentarios)
         self._rotular(self.cambios, str(n) if n else "")
         self.cambios.set_tooltip_text(
-            "Cambios: lo que cambió, para revisarlo y commitear" + (f" ({plural(n, 'comentario')} para el agente)" if n else "")
+            tr("Cambios: lo que cambió, para revisarlo y commitear")
+            + (tr(" ({comentarios} para el agente)", comentarios=plural(n, "comentario")) if n else "")
         )
         self._rotular(self.rama, corto(rama))
         self.rama.set_tooltip_text(
-            f"Rama: {rama}. " + ("Una tarea trabaja siempre en su rama." if p.padre else "Clic para cambiar de rama o crear una.")
+            tr("Rama: {rama}. ", rama=rama)
+            + (tr("Una tarea trabaja siempre en su rama.") if p.padre else tr("Clic para cambiar de rama o crear una."))
         )
         self.agente.glifo.set_text(AGENTES[p.agente]["glifo"])
         self._rotular(self.agente, corto(cuentas.corto(p.cuenta, agente=p.agente) or ""))
         self.agente.set_tooltip_text(
-            f"Nuevo panel con {p.nombre_largo()} — sale al lado. Clic derecho: abajo, u otro agente para "
-            + ("esta tarea" if p.padre else "este proyecto")
+            tr(
+                "Nuevo panel con {nombre_largo} — sale al lado. Clic derecho: abajo, u otro agente para ",
+                nombre_largo=p.nombre_largo(),
+            )
+            + (tr("esta tarea") if p.padre else tr("este proyecto"))
         )
         mostrar(self.tarea, bool(not p.padre and p.git_top))
         mostrar(self.fusionar, bool(p.padre))
         if p.padre:
-            self.fusionar.set_tooltip_text(f"Fusionar en {p.base}: hace merge de la rama {p.rama}, en la carpeta principal")
-            self.quitar.set_tooltip_text("Borrar la tarea: su carpeta (y si quieres, su rama)")
+            self.fusionar.set_tooltip_text(
+                tr("Fusionar en {base}: hace merge de la rama {rama}, en la carpeta principal", base=p.base, rama=p.rama)
+            )
+            self.quitar.set_tooltip_text(tr("Borrar la tarea: su carpeta (y si quieres, su rama)"))
         else:
-            self.quitar.set_tooltip_text("Quitar el proyecto de la lista (la carpeta no se toca)")
+            self.quitar.set_tooltip_text(tr("Quitar el proyecto de la lista (la carpeta no se toca)"))
         self.cerrar.set_sensitive(p.abierto)

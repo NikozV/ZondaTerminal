@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from zonda.config import HOME
+from zonda.idioma import decimal, tr
 
 
 def desde_estado(datos):
@@ -137,20 +138,28 @@ def cantidad(n):
     """420000 → «420 mil», 1000000 → «1 millón», 1200000 → «1,2 millones»."""
     if n >= 1_000_000:
         m = round(n / 1_000_000, 1)
-        texto = f"{m:g}".replace(".", ",")
-        return f"{texto} millón" if m == 1 else f"{texto} millones"
+        texto = decimal(f"{m:g}")
+        return tr("{n} millón", n=texto) if m == 1 else tr("{n} millones", n=texto)
     if n >= 1000:
-        return f"{round(n / 1000):g} mil"
+        return tr("{n} mil", n=round(n / 1000))
     return str(n)
 
 
 def descripcion(info):
     """El texto del tooltip del anillo."""
-    lineas = [f"Contexto: {info['porcentaje']:.0f} %  ({cantidad(info['usados'])} de {cantidad(info['ventana'])} tokens)"]
+    lineas = [
+        tr(
+            "Contexto: {porcentaje:.0f} %  ({cantidad} de {cantidad2} tokens)",
+            porcentaje=info["porcentaje"],
+            cantidad=cantidad(info["usados"]),
+            cantidad2=cantidad(info["ventana"]),
+        )
+    ]
     if info["porcentaje"] >= 80:
-        lineas.append("Casi lleno: el agente va a resumir la conversación para seguir (o usa /compact).")
+        lineas.append(tr("Casi lleno: el agente va a resumir la conversación para seguir (o usa /compact)."))
     if info.get("costo"):
-        lineas.append(f"Esta conversación: US$ {info['costo']:.2f} (a precio de la API)".replace(".", ",", 1))
+        costo = decimal(f"{info['costo']:.2f}")
+        lineas.append(tr("Esta conversación: US$ {costo} (a precio de la API)", costo=costo))
     if info.get("modelo"):
-        lineas.append(f"Modelo: {info['modelo']}")
+        lineas.append(tr("Modelo: {modelo}", modelo=info["modelo"]))
     return "\n".join(lineas)

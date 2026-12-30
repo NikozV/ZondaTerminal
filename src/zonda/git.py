@@ -8,8 +8,15 @@ import subprocess
 from pathlib import Path
 
 from zonda.archivos import leer_texto
+from zonda.idioma import para_programas, tr
 
-NOMBRES_ESTADO = {"M": "modificado", "A": "nuevo", "?": "nuevo (sin agregar a git)", "D": "borrado", "R": "renombrado"}
+NOMBRES_ESTADO = {
+    "M": tr("modificado"),
+    "A": tr("nuevo"),
+    "?": tr("nuevo (sin agregar a git)"),
+    "D": tr("borrado"),
+    "R": tr("renombrado"),
+}
 
 
 # --- git ---
@@ -22,7 +29,7 @@ class ErrorGit(Exception):
 def entorno_git():
     """Para las lecturas de Zonda: git status no toma el candado opcional del índice (index.lock). Así un refresco en
     segundo plano nunca hace fallar un merge o un commit con «Another git process seems to be running»."""
-    return dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    return dict(os.environ, GIT_OPTIONAL_LOCKS="0", **para_programas())
 
 
 def git(ruta, *args):
@@ -34,7 +41,7 @@ def git(ruta, *args):
     except (OSError, subprocess.TimeoutExpired) as e:
         raise ErrorGit(str(e)) from e
     if r.returncode:
-        raise ErrorGit((r.stderr or r.stdout).strip() or f"git {args[0]} falló")
+        raise ErrorGit((r.stderr or r.stdout).strip() or tr("git {args} falló", args=args[0]))
     return r.stdout.strip()
 
 
@@ -60,7 +67,7 @@ def rama_actual(raiz):
     elif m := _COMMIT.fullmatch(head):
         return f"({_abreviado(str(raiz), m[1])})"
     rama = git_ok(raiz, "symbolic-ref", "--quiet", "--short", "HEAD")
-    return rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or 'sin commits'})"
+    return rama or f"({git_ok(raiz, 'rev-parse', '--short', 'HEAD') or tr('sin commits')})"
 
 
 def _carpeta_git(raiz):
@@ -238,18 +245,18 @@ def parsear_cambios(numstat, estados, nuevos, raiz):
 # ---------------------------------------------------------------------------
 
 OPERACIONES = {
-    "merge": ("Fusión", "la fusión"),
-    "cherry-pick": ("Cherry-pick", "el cherry-pick"),
-    "revert": ("Revert", "el revert"),
-    "rebase": ("Rebase", "el rebase"),
+    "merge": (tr("Fusión"), tr("la fusión")),
+    "cherry-pick": ("Cherry-pick", tr("el cherry-pick")),
+    "revert": ("Revert", tr("el revert")),
+    "rebase": ("Rebase", tr("el rebase")),
 }
 QUE_HACE = {
-    "merge": "La fusión",
-    "cherry-pick": "El cherry-pick",
-    "revert": "El revert",
-    "stash": "Recuperar lo guardado",
-    "pull": "El pull",
-    "rebase": "El rebase",
+    "merge": tr("La fusión"),
+    "cherry-pick": tr("El cherry-pick"),
+    "revert": tr("El revert"),
+    "stash": tr("Recuperar lo guardado"),
+    "pull": tr("El pull"),
+    "rebase": tr("El rebase"),
 }
 
 
@@ -298,7 +305,7 @@ def guardados_git(raiz):
         m = re.match(r"(?:WIP on|On) ([^:]+): (.*)", partes[1])
         rama, nombre = (m.group(1), m.group(2)) if m else ("", partes[1])
         if partes[1].startswith("WIP on"):
-            nombre = "(sin nombre) " + nombre
+            nombre = tr("(sin nombre) ") + nombre
         guardados.append({"ref": partes[0], "nombre": nombre, "rama": rama, "cuando": partes[2]})
     return guardados
 

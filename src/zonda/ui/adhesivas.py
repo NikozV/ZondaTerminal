@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from zonda import adhesivas
 from zonda.colores import RAMPAS, TEMA, tono_css
 from zonda.config import OPCIONES
+from zonda.idioma import tr
 from zonda.plataforma import teclas
 from zonda.sistema import SONIDO_RECORDATORIO, avisar
 from zonda.textos import plural
@@ -84,7 +85,7 @@ class Papel:
         self.vista.connect("key-press-event", self._tecla)
         self.caja.pack_start(self.vista, False, False, 0)
         pie = Gtk.Box(spacing=0)
-        self.campana = _tinta(Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text="Recordármelo…"))
+        self.campana = _tinta(Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text=tr("Recordármelo…")))
         dentro = Gtk.Box(spacing=5)
         dentro.pack_start(_tinta(Gtk.Image.new_from_icon_name("alarm-symbolic", Gtk.IconSize.MENU)), False, False, 0)
         self.hora = _tinta(Gtk.Label())
@@ -92,15 +93,19 @@ class Papel:
         self.campana.add(dentro)
         self.campana.connect("clicked", lambda *_: self.abrir_recordatorio())
         pie.pack_start(self.campana, False, False, 0)
-        self.borrar = _boton("user-trash-symbolic", "Borrar la nota", lambda *_: columna.borrar(nota))
-        self.paleta = _boton("preferences-color-symbolic", "Cambiar el color", lambda *_: self.abrir_colores())
+        self.borrar = _boton("user-trash-symbolic", tr("Borrar la nota"), lambda *_: columna.borrar(nota))
+        self.paleta = _boton("preferences-color-symbolic", tr("Cambiar el color"), lambda *_: self.abrir_colores())
         pie.pack_end(self.borrar, False, False, 0)
         pie.pack_end(self.paleta, False, False, 0)
         proyecto = columna.proyecto_elegido()
         self.mover = None
         a_general = columna.es_de_un_proyecto(nota)
         if a_general or proyecto:
-            ayuda = "Pasarla a General: se ve en todos los proyectos" if a_general else f"Pegarla solo en «{proyecto}»"
+            ayuda = (
+                tr("Pasarla a General: se ve en todos los proyectos")
+                if a_general
+                else tr("Pegarla solo en «{proyecto}»", proyecto=proyecto)
+            )
             self.mover = _boton("view-pin-symbolic", ayuda, lambda *_: columna.mover(nota))
             pie.pack_end(self.mover, False, False, 0)
         self.caja.pack_start(pie, False, False, 0)
@@ -112,7 +117,9 @@ class Papel:
         etiqueta.set_markup(f"<b>{GLib.markup_escape_text(nombre)}</b>")
         if not p:  # ya no está en Zonda: no hay adónde ir
             return etiqueta
-        b = _tinta(Gtk.Button(relief=Gtk.ReliefStyle.NONE, halign=Gtk.Align.START, tooltip_text=f"Ir a «{nombre}»"))
+        b = _tinta(
+            Gtk.Button(relief=Gtk.ReliefStyle.NONE, halign=Gtk.Align.START, tooltip_text=tr("Ir a «{nombre}»", nombre=nombre))
+        )
         b.add(etiqueta)
         b.connect("clicked", lambda *_: self.columna.app.ir_a(p))
         return b
@@ -145,7 +152,7 @@ class Papel:
         ahora = datetime.now()
         menu = self.menu = Gtk.Menu()
         if self.nota.cuando:
-            texto = "Listo, ya está" if self.nota.vencida(ahora) else "Quitar el recordatorio"
+            texto = tr("Listo, ya está") if self.nota.vencida(ahora) else tr("Quitar el recordatorio")
             item = Gtk.MenuItem(label=texto)
             item.connect("activate", lambda *_: self.columna.recordar(self.nota, None))
             menu.append(item)
@@ -154,7 +161,7 @@ class Papel:
             item = Gtk.MenuItem(label=texto)
             item.connect("activate", lambda _i, c=cuando: self.columna.recordar(self.nota, c))
             menu.append(item)
-        otro = Gtk.MenuItem(label="Otro día y hora…")
+        otro = Gtk.MenuItem(label=tr("Otro día y hora…"))
         otro.connect("activate", lambda *_: GLib.idle_add(lambda: self.columna.elegir_hora(self.nota) and False))
         menu.append(otro)
         menu.show_all()
@@ -196,7 +203,7 @@ class ColumnaAdhesivas:
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(), self.estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2
         )
-        self.boton = Gtk.ToggleButton(tooltip_text=teclas("Notas adhesivas y recordatorios (Ctrl+Shift+A)"))
+        self.boton = Gtk.ToggleButton(tooltip_text=teclas(tr("Notas adhesivas y recordatorios (Ctrl+Shift+A)")))
         dentro = Gtk.Box(spacing=5)
         self.imagen = Gtk.Image()
         self.cuenta = Gtk.Label(no_show_all=True, valign=Gtk.Align.CENTER)
@@ -212,9 +219,9 @@ class ColumnaAdhesivas:
         self.contenido = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=6)
         desplazable.add(self.contenido)
         self.barra = Gtk.Box(spacing=6, margin=8, no_show_all=True)
-        texto = Gtk.Label(label="Nota borrada", xalign=0)
+        texto = Gtk.Label(label=tr("Nota borrada"), xalign=0)
         texto.show()
-        self.boton_deshacer = Gtk.Button(label="Deshacer")
+        self.boton_deshacer = Gtk.Button(label=tr("Deshacer"))
         self.boton_deshacer.show()
         self.boton_deshacer.connect("clicked", lambda *_: self.deshacer())
         self.barra.pack_start(texto, True, True, 0)
@@ -276,25 +283,25 @@ class ColumnaAdhesivas:
         if not self.visible:
             return
         if self.tablero.apartado:
-            self._aviso(f"No se pudieron leer tus notas: el archivo quedó aparte, en {self.tablero.apartado.name}.")
+            self._aviso(tr("No se pudieron leer tus notas: el archivo quedó aparte, en {name}.", name=self.tablero.apartado.name))
         ajenas = [n for n in self.tablero.vencidas(ahora) if n.proyecto in nombres and n.proyecto != elegido]
         if ajenas:
-            self._titulo("De otros proyectos")
+            self._titulo(tr("De otros proyectos"))
             for n in ajenas:
                 self._papel(n, de=n.proyecto)
         if elegido:
-            self._titulo(elegido, lambda *_: self.nueva(elegido), f"Nueva nota en «{elegido}»")
+            self._titulo(elegido, lambda *_: self.nueva(elegido), tr("Nueva nota en «{elegido}»", elegido=elegido))
             notas = self.tablero.en_proyecto(elegido)
             for n in notas:
                 self._papel(n)
             if not notas:
-                self._aviso("Lo que no te quieres olvidar de este proyecto.")
-        self._titulo("General", lambda *_: self.nueva(None), "Nueva nota general: se ve en todos los proyectos")
+                self._aviso(tr("Lo que no te quieres olvidar de este proyecto."))
+        self._titulo("General", lambda *_: self.nueva(None), tr("Nueva nota general: se ve en todos los proyectos"))
         notas = self.tablero.generales(nombres)
         for n in notas:
             self._papel(n, de=n.proyecto)
         if not notas:
-            self._aviso("Lo que quieres tener a la vista siempre.")
+            self._aviso(tr("Lo que quieres tener a la vista siempre."))
         self.contenido.show_all()
         if escribiendo and escribiendo[0] in self.papeles:
             self.enfocar(escribiendo[0], escribiendo[1])
@@ -380,7 +387,7 @@ class ColumnaAdhesivas:
 
     def elegir_hora(self, nota):
         """«Otro día y hora…»: un calendario y la hora."""
-        d, grid, error = self.app.dialogo("Recordármelo", "Guardar")
+        d, grid, error = self.app.dialogo(tr("Recordármelo"), tr("Guardar"))
         antes = nota.cuando if nota.cuando and nota.cuando > datetime.now() else datetime.now() + timedelta(days=1)
         calendario = Gtk.Calendar(year=antes.year, month=antes.month - 1, day=antes.day)
         hora = Gtk.SpinButton.new_with_range(0, 23, 1)
@@ -393,7 +400,7 @@ class ColumnaAdhesivas:
         fila = Gtk.Box(spacing=6)
         for w in (hora, Gtk.Label(label=":"), minuto):
             fila.pack_start(w, False, False, 0)
-        self.app.filas(grid, [("Día", calendario), ("Hora", fila)], error)
+        self.app.filas(grid, [(tr("Día"), calendario), (tr("Hora"), fila)], error)
         d.show_all()
         while d.run() == Gtk.ResponseType.OK:
             ano, mes, dia = calendario.get_date()
@@ -401,7 +408,7 @@ class ColumnaAdhesivas:
             if cuando > datetime.now():
                 self.recordar(nota, cuando)
                 break
-            error.set_text("Esa hora ya pasó: elige una que esté por venir.")
+            error.set_text(tr("Esa hora ya pasó: elige una que esté por venir."))
         d.destroy()
 
     def _cambio(self):
@@ -451,18 +458,18 @@ class ColumnaAdhesivas:
             zumbar(self.app.win)
             llamar(self.app.win)
         if len(notas) > 3:  # volviste después de unos días: un aviso, no una pila
-            texto = f"Tienes {plural(len(notas), 'recordatorio')} que ya llegaron"
-            return avisar("Recordatorios", texto, grupo="adhesivas", sonido=sonido)
+            texto = tr("Tienes {recordatorios} que ya llegaron", recordatorios=plural(len(notas), "recordatorio"))
+            return avisar(tr("Recordatorios"), texto, grupo="adhesivas", sonido=sonido)
         for n in notas:
-            titulo = f"Recordatorio · {n.proyecto}" if n.proyecto else "Recordatorio"
-            avisar(titulo, n.texto.strip() or "Una nota sin texto", grupo=f"adhesiva:{n.id}", sonido=sonido)
+            titulo = tr("Recordatorio · {proyecto}", proyecto=n.proyecto) if n.proyecto else tr("Recordatorio")
+            avisar(titulo, n.texto.strip() or tr("Una nota sin texto"), grupo=f"adhesiva:{n.id}", sonido=sonido)
             sonido = None
 
     def probar(self):
         """☰ → Ajustes → Notas y recordatorios → Probar: uno de mentira, con el sonido y el zumbido como los tengas."""
 
         def llego():
-            self._avisar([adhesivas.Nota(texto="Así te avisa una nota adhesiva", id="prueba")])
+            self._avisar([adhesivas.Nota(texto=tr("Así te avisa una nota adhesiva"), id="prueba")])
             return GLib.SOURCE_REMOVE
 
         GLib.timeout_add(PRUEBA_SEG * 1000, llego)

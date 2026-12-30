@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from urllib.parse import quote, urlencode, urlsplit
 
 from zonda.git import ErrorGit, git, git_ok
+from zonda.idioma import tr
 
 LARGO_ENLACE = 7000  # GitHub rechaza las direcciones de más de unos 8 KB
 _HOST = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?")
@@ -156,7 +157,7 @@ def preparar(raiz, base, rama):
     """Lo que hace falta para crearlo: {"remoto", "sitio", "commits", "base_subida"}. ErrorGit si algo no se puede leer."""
     remoto = remoto_de(raiz, rama)
     if not remoto:
-        raise ErrorGit("Este repositorio no tiene remoto. Agrégalo con: git remote add origin <url>")
+        raise ErrorGit(tr("Este repositorio no tiene remoto. Agrégalo con: git remote add origin <url>"))
     en_remoto = f"refs/remotes/{remoto}/{base}"
     subida = git_ok(raiz, "rev-parse", "--verify", "--quiet", "--end-of-options", en_remoto) is not None
     return {

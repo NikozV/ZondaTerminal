@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from zonda.archivos import nombre_visible
+from zonda.idioma import tr
 
 TOPE_ARCHIVOS = 2000
 TOPE_CARPETAS = 4000  # si el proyecto es tu carpeta personal, no recorre el disco entero
@@ -34,30 +35,30 @@ class Pregunta:
 
 # Por si el proyecto no tiene funciones descritas: las de todos los días
 GENERALES = [
-    Pregunta("len", "Devuelve cuántos elementos tiene una lista", "Python"),
-    Pregunta("strip", "Saca los espacios del principio y del final de un texto", "Python"),
-    Pregunta("enumerate", "Recorre una lista dándote cada elemento con su posición", "Python"),
-    Pregunta("isinstance", "Dice si un objeto es de un tipo (o de uno que hereda de él)", "Python"),
-    Pregunta("sorted", "Devuelve una lista nueva, ordenada, sin tocar la original", "Python"),
-    Pregunta("startswith", "Dice si un texto empieza con otro", "Python"),
-    Pregunta("zip", "Junta dos listas de a pares", "Python"),
-    Pregunta("splitlines", "Parte un texto en sus renglones", "Python"),
-    Pregunta("push", "Agrega un elemento al final de un arreglo", "JavaScript"),
-    Pregunta("filter", "Devuelve un arreglo nuevo solo con los elementos que cumplen una condición", "JavaScript"),
-    Pregunta("reduce", "Recorre un arreglo acumulando un solo valor", "JavaScript"),
-    Pregunta("splice", "Saca o mete elementos en el medio de un arreglo, cambiándolo", "JavaScript"),
-    Pregunta("parseInt", "Convierte un texto en un número entero", "JavaScript"),
-    Pregunta("setTimeout", "Corre una función después de unos milisegundos", "JavaScript"),
-    Pregunta("querySelector", "Busca en la página el primer elemento que cumple un selector CSS", "JavaScript"),
-    Pregunta("addEventListener", "Hace que un elemento escuche un evento, como un clic", "JavaScript"),
-    Pregunta("toUpperCase", "Pasa un texto a mayúsculas", "JavaScript"),
-    Pregunta("fetch", "Pide algo por la red y devuelve una promesa", "JavaScript"),
-    Pregunta("includes", "Dice si un arreglo o un texto contiene algo", "JavaScript"),
-    Pregunta("printf", "Escribe un texto con formato en la salida", "C"),
-    Pregunta("malloc", "Pide memoria y te devuelve un puntero a ella", "C"),
-    Pregunta("strlen", "Cuenta los caracteres de un texto, hasta el cero del final", "C"),
-    Pregunta("append", "Agrega elementos al final de un slice y devuelve el nuevo", "Go"),
-    Pregunta("unwrap", "Saca el valor de un Option o un Result, o hace que el programa entre en pánico", "Rust"),
+    Pregunta("len", tr("Devuelve cuántos elementos tiene una lista"), "Python"),
+    Pregunta("strip", tr("Saca los espacios del principio y del final de un texto"), "Python"),
+    Pregunta("enumerate", tr("Recorre una lista dándote cada elemento con su posición"), "Python"),
+    Pregunta("isinstance", tr("Dice si un objeto es de un tipo (o de uno que hereda de él)"), "Python"),
+    Pregunta("sorted", tr("Devuelve una lista nueva, ordenada, sin tocar la original"), "Python"),
+    Pregunta("startswith", tr("Dice si un texto empieza con otro"), "Python"),
+    Pregunta("zip", tr("Junta dos listas de a pares"), "Python"),
+    Pregunta("splitlines", tr("Parte un texto en sus renglones"), "Python"),
+    Pregunta("push", tr("Agrega un elemento al final de un arreglo"), "JavaScript"),
+    Pregunta("filter", tr("Devuelve un arreglo nuevo solo con los elementos que cumplen una condición"), "JavaScript"),
+    Pregunta("reduce", tr("Recorre un arreglo acumulando un solo valor"), "JavaScript"),
+    Pregunta("splice", tr("Saca o mete elementos en el medio de un arreglo, cambiándolo"), "JavaScript"),
+    Pregunta("parseInt", tr("Convierte un texto en un número entero"), "JavaScript"),
+    Pregunta("setTimeout", tr("Corre una función después de unos milisegundos"), "JavaScript"),
+    Pregunta("querySelector", tr("Busca en la página el primer elemento que cumple un selector CSS"), "JavaScript"),
+    Pregunta("addEventListener", tr("Hace que un elemento escuche un evento, como un clic"), "JavaScript"),
+    Pregunta("toUpperCase", tr("Pasa un texto a mayúsculas"), "JavaScript"),
+    Pregunta("fetch", tr("Pide algo por la red y devuelve una promesa"), "JavaScript"),
+    Pregunta("includes", tr("Dice si un arreglo o un texto contiene algo"), "JavaScript"),
+    Pregunta("printf", tr("Escribe un texto con formato en la salida"), "C"),
+    Pregunta("malloc", tr("Pide memoria y te devuelve un puntero a ella"), "C"),
+    Pregunta("strlen", tr("Cuenta los caracteres de un texto, hasta el cero del final"), "C"),
+    Pregunta("append", tr("Agrega elementos al final de un slice y devuelve el nuevo"), "Go"),
+    Pregunta("unwrap", tr("Saca el valor de un Option o un Result, o hace que el programa entre en pánico"), "Rust"),
 ]
 
 _SUFIJOS = {

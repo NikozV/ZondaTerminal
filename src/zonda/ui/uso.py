@@ -16,30 +16,31 @@ from zonda.agentes import AGENTES
 from zonda.colores import tono
 from zonda.config import OPCIONES
 from zonda.costo import habilitado
+from zonda.idioma import tr
 from zonda.plataforma import ES_MAC
 from zonda.sistema import avisar
 from zonda.ui.gtk import GLib, Gtk
 
 ESPERA_MAXIMA = 1800  # si Anthropic pide calma (demasiados pedidos), se espera cada vez más, hasta media hora
-CORTOS = {"five_hour": "Sesión", "daily": "Hoy", "seven_day": "Semana", "monthly": "Mes", "annual": "Año"}
+CORTOS = {"five_hour": tr("Sesión"), "daily": tr("Hoy"), "seven_day": tr("Semana"), "monthly": tr("Mes"), "annual": tr("Año")}
 
 
 def corto(clave):
     """Lo que dice arriba, al lado de la barrita."""
-    return CORTOS.get(clave) or ("Semana" if clave.startswith("seven_day") else "Uso")
+    return CORTOS.get(clave) or (tr("Semana") if clave.startswith("seven_day") else tr("Uso"))
 
 
 def hace(momento):
     """«hace un momento», «hace 12 min», «hace 3 h», «hace 2 días»."""
     segundos = max(0.0, time.time() - momento.timestamp())
     if segundos < 90:
-        return "hace un momento"
+        return tr("hace un momento")
     if segundos < 3600:
-        return f"hace {round(segundos / 60)} min"
+        return tr("hace {minutos} min", minutos=round(segundos / 60))
     if segundos < 86400:
-        return f"hace {round(segundos / 3600)} h"
+        return tr("hace {horas} h", horas=round(segundos / 3600))
     dias = round(segundos / 86400)
-    return "hace 1 día" if dias == 1 else f"hace {dias} días"
+    return tr("hace 1 día") if dias == 1 else tr("hace {dias} días", dias=dias)
 
 
 def color_de(usado):
@@ -112,7 +113,7 @@ class UsoDelPlan:
         self.espera = uso.CADA
         self.boton = Gtk.MenuButton(relief=Gtk.ReliefStyle.NONE)
         caja = Gtk.Box(spacing=7)
-        self.titulo = _tenue(Gtk.Label(label="Sesión"))
+        self.titulo = _tenue(Gtk.Label(label=tr("Sesión")))
         self.medidor = Medidor(56, 6)
         self.etiqueta = Gtk.Label(label="—")
         caja.pack_start(self.titulo, False, False, 0)
@@ -292,7 +293,7 @@ class UsoDelPlan:
                 continue
             algo = True
             lineas = [
-                f"{v['titulo']}: {uso.porcentaje(v['usado'])} usado."
+                tr("{titulo}: {porcentaje} usado.", titulo=v["titulo"], porcentaje=uso.porcentaje(v["usado"]))
                 + (f" {uso.reinicio(v['reinicio'])}." if v["reinicio"] else "")
                 for v in nuevas
             ]
@@ -304,7 +305,7 @@ class UsoDelPlan:
         """Con una sola cuenta, «Tu plan de Claude»; con varias, el nombre de la cuenta."""
         if len(self.vistas) > 1:
             return nombre
-        return "Tu plan en Codex" if datos.get("agente") == "codex" else "Tu plan de Claude"
+        return tr("Tu plan en Codex") if datos.get("agente") == "codex" else tr("Tu plan de Claude")
 
     def _al_abrir(self):
         self._armar_detalle()
@@ -344,17 +345,17 @@ class UsoDelPlan:
             if (self.con_plan and self.con_codex) or ajeno:  # con los dos agentes, de cuál es
                 titulo = f"{AGENTES[datos.get('agente', 'claude')]['glifo']} {titulo}"
             self.titulo.set_text(titulo)
-            partes = [f"{ventana['titulo']}: {uso.porcentaje(ventana['usado'])} usado."]
+            partes = [tr("{titulo}: {porcentaje} usado.", titulo=ventana["titulo"], porcentaje=uso.porcentaje(ventana["usado"]))]
             if ventana["reinicio"]:
                 partes.append(uso.reinicio(ventana["reinicio"]) + ".")
         else:
             self.medidor.poner(0, None)
             self.etiqueta.set_text("—")
-            partes = ["Todavía no se sabe cuánto llevas de tu plan."]
+            partes = [tr("Todavía no se sabe cuánto llevas de tu plan.")]
         nombre = datos.get("nombre")
         if (len(self.vistas) > 1 or ajeno) and nombre:
             partes.insert(0, f"{nombre}:")
-        partes.append("Clic: el detalle.")
+        partes.append(tr("Clic: el detalle."))
         self.boton.set_tooltip_text(" ".join(partes))
         self.boton.get_child().show_all()  # show_all() no hace nada sobre un widget con no_show_all
         self.boton.show()
@@ -387,7 +388,7 @@ class UsoDelPlan:
             titulo.set_markup(f"<big><b>{GLib.markup_escape_text(cabeza)}</b></big>{GLib.markup_escape_text(plan)}")
             self.detalle.pack_start(titulo, False, False, 4)
             if codex and datos.get("del"):
-                cuando = _tenue(Gtk.Label(label=f"De tu último uso de Codex, {hace(datos['del'])}", xalign=0))
+                cuando = _tenue(Gtk.Label(label=tr("De tu último uso de Codex, {hace}", hace=hace(datos["del"])), xalign=0))
                 self.detalle.pack_start(cuando, False, False, 0)
             for v in self._ventanas(datos):
                 self.detalle.pack_start(self._fila(v), False, False, 4)
@@ -396,15 +397,15 @@ class UsoDelPlan:
                 linea = Gtk.Label(label=aviso, xalign=0, wrap=True, max_width_chars=48)
                 linea.get_style_context().add_class("estado-atencion")
                 self.detalle.pack_start(linea, False, False, 0)
-        partes = ["La rayita marca cuánto pasó de cada período: si la barra va detrás, te sobra."]
+        partes = [tr("La rayita marca cuánto pasó de cada período: si la barra va detrás, te sobra.")]
         los_dos = bool(self.con_plan and self.con_codex)  # con uno solo, no hace falta decir de cuál
         if self.con_plan:
-            de = "El de Claude es" if los_dos else "Es"
-            partes.append(f"{de} lo mismo que muestra /usage en Claude Code; se consulta cada 5 minutos.")
+            de = tr("El de Claude es") if los_dos else tr("Es")
+            partes.append(tr("{de} lo mismo que muestra /usage en Claude Code; se consulta cada 5 minutos.", de=de))
         if self.con_codex:
-            de = "El de Codex es" if los_dos else "Es"
-            partes.append(f"{de} lo que muestra /status en Codex: Codex lo anota con cada respuesta.")
-        partes.append("Se oculta en ☰ → Ajustes → Agentes.")
+            de = tr("El de Codex es") if los_dos else tr("Es")
+            partes.append(tr("{de} lo que muestra /status en Codex: Codex lo anota con cada respuesta.", de=de))
+        partes.append(tr("Se oculta en ☰ → Ajustes → Agentes."))
         nota = _tenue(
             Gtk.Label(
                 label=" ".join(partes),
@@ -425,9 +426,14 @@ class UsoDelPlan:
         medidor.poner(v["usado"], v["pasado"])
         barra.pack_start(medidor, True, True, 0)
         # De ancho fijo: si no, cada barra termina en otro lugar («9 %» es más angosto que «57 %»)
-        barra.pack_start(Gtk.Label(label=f"{uso.porcentaje(v['usado'])} usado", xalign=1, width_chars=10), False, False, 0)
+        barra.pack_start(
+            Gtk.Label(label=tr("{porcentaje} usado", porcentaje=uso.porcentaje(v["usado"])), xalign=1, width_chars=10),
+            False,
+            False,
+            0,
+        )
         caja.pack_start(barra, False, False, 0)
-        cuando = uso.reinicio(v["reinicio"]) if v["reinicio"] else "Empieza a contar con tu próximo mensaje"
+        cuando = uso.reinicio(v["reinicio"]) if v["reinicio"] else tr("Empieza a contar con tu próximo mensaje")
         caja.pack_start(_tenue(Gtk.Label(label=cuando, xalign=0)), False, False, 0)
         return caja
 
@@ -437,6 +443,10 @@ class UsoDelPlan:
         if not error:
             return None
         if error == "vencido":
-            return "Tu login de Claude Code venció: se actualiza cuando vuelvas a usar Claude con esta cuenta."
-        hace = f" (el dato es de hace {max(1, round((time.time() - datos['cuando']) / 60))} min)" if datos.get("cuando") else ""
-        return f"No se pudo actualizar{hace}. Se vuelve a intentar solo."
+            return tr("Tu login de Claude Code venció: se actualiza cuando vuelvas a usar Claude con esta cuenta.")
+        hace = (
+            tr(" (el dato es de hace {minutos} min)", minutos=max(1, round((time.time() - datos["cuando"]) / 60)))
+            if datos.get("cuando")
+            else ""
+        )
+        return tr("No se pudo actualizar{hace}. Se vuelve a intentar solo.", hace=hace)

@@ -24,6 +24,7 @@ from pathlib import Path
 
 from zonda import __version__
 from zonda.config import HOME
+from zonda.idioma import tr
 from zonda.plataforma import ES_MAC, clave_del_llavero
 
 log = logging.getLogger(__name__)
@@ -35,13 +36,13 @@ TOPE = 10  # segundos de espera por respuesta
 HORA, DIA = 3600, 86400
 # Las ventanas que muestra /usage, en su orden: (clave en la respuesta, título, duración)
 VENTANAS = [
-    ("five_hour", "Sesión actual", 5 * HORA),
-    ("seven_day", "Esta semana", 7 * DIA),
-    ("seven_day_opus", "Esta semana · Opus", 7 * DIA),
-    ("seven_day_sonnet", "Esta semana · Sonnet", 7 * DIA),
+    ("five_hour", tr("Sesión actual"), 5 * HORA),
+    ("seven_day", tr("Esta semana"), 7 * DIA),
+    ("seven_day_opus", tr("Esta semana · Opus"), 7 * DIA),
+    ("seven_day_sonnet", tr("Esta semana · Sonnet"), 7 * DIA),
 ]
 PLANES = {"pro": "Pro", "max": "Max", "team": "Team", "enterprise": "Enterprise"}
-DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+DIAS = [tr("lun"), tr("mar"), tr("mié"), tr("jue"), tr("vie"), tr("sáb"), tr("dom")]
 
 
 class SinDato(Exception):
@@ -194,7 +195,7 @@ def leer(carpeta, ahora=None):
 
 
 def porcentaje(usado):
-    return f"{round(usado)} %"
+    return tr("{n} %", n=round(usado))
 
 
 def falta(segundos):
@@ -204,12 +205,14 @@ def falta(segundos):
     if minutos >= 24 * 60:
         horas = int(minutos / 60 + 0.5)
         if horas >= 2 * 24:
-            return f"faltan {int(horas / 24 + 0.5)} días"
-        return "falta 1 día" + (f" y {horas - 24} h" if horas > 24 else "")
+            return tr("faltan {dias} días", dias=int(horas / 24 + 0.5))
+        return tr("falta 1 día y {horas} h", horas=horas - 24) if horas > 24 else tr("falta 1 día")
     horas, minutos = divmod(minutos, 60)
     if horas:
-        return f"faltan {horas} h {minutos} min" if minutos else f"faltan {horas} h"
-    return f"faltan {minutos} min" if minutos != 1 else "falta 1 min"
+        return (
+            tr("faltan {horas} h {minutos} min", horas=horas, minutos=minutos) if minutos else tr("faltan {horas} h", horas=horas)
+        )
+    return tr("faltan {minutos} min", minutos=minutos) if minutos != 1 else tr("falta 1 min")
 
 
 def reinicio(cuando, ahora=None):
@@ -217,9 +220,11 @@ def reinicio(cuando, ahora=None):
     ahora = (ahora or datetime.now(UTC)).astimezone()
     local = cuando.astimezone()
     if local.date() == ahora.date():
-        dia = "hoy"
+        dia = tr("hoy")
     elif (local.date() - ahora.date()).days == 1:
-        dia = "mañana"
+        dia = tr("mañana")
     else:
-        dia = f"el {DIAS[local.weekday()]} {local.day}"
-    return f"Se reinicia {dia} a las {local:%H:%M} · {falta((cuando - ahora).total_seconds())}"
+        dia = tr("el {dia} {numero}", dia=DIAS[local.weekday()], numero=local.day)
+    return tr(
+        "Se reinicia {dia} a las {local:%H:%M} · {falta}", dia=dia, local=local, falta=falta((cuando - ahora).total_seconds())
+    )

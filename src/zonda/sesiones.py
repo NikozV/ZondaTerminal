@@ -12,7 +12,9 @@ Sin GTK: lo usan la app y las pruebas.
 
 import re
 
-PRIMERA = "Principal"  # la que se arma sola con tus proyectos de siempre
+from zonda.idioma import tr
+
+PRIMERA = tr("Principal")  # la que se arma sola con tus proyectos de siempre
 LARGO = 30
 # Los colores de los proyectos, en el orden en que se reparten entre las sesiones (el violeta de Zonda primero)
 COLORES = ["#986ee2", "#39c5cf", "#f0883e", "#57ab5a", "#e275ad", "#539bf5", "#e3b341", "#e5534b", "#a0785a", "#8b949e"]
@@ -29,11 +31,11 @@ def error_nombre(nombre, existentes, actual=None):
     """Qué tiene de malo ese nombre para una sesión, o None si está bien. actual: la que se renombra."""
     nombre = normalizar(nombre)
     if not nombre:
-        return "Ponle un nombre."
+        return tr("Ponle un nombre.")
     if len(nombre) > LARGO:
-        return f"Usa un nombre más corto (hasta {LARGO} letras)."
+        return tr("Usa un nombre más corto (hasta {largo} letras).", largo=LARGO)
     if any(nombre.casefold() == e.casefold() and e != actual for e in existentes):
-        return f"Ya hay una sesión «{nombre}»."
+        return tr("Ya hay una sesión «{nombre}».", nombre=nombre)
     return None
 
 
@@ -118,10 +120,10 @@ def pendientes(estados, actual):
 def resumen(lista):
     """Lo que dice la tarjeta de otra sesión, corto: «te espera», «necesita tu permiso», «3 te esperan»."""
     if len(lista) > 1:
-        return f"{len(lista)} te esperan"
-    return "necesita tu permiso" if lista and lista[0][1] == "atencion" else "te espera"
+        return tr("{n} te esperan", n=len(lista))
+    return tr("necesita tu permiso") if lista and lista[0][1] == "atencion" else tr("te espera")
 
 
 def describir(lista):
     """«web te espera, api necesita tu permiso» para el tooltip del aviso de otra sesión."""
-    return ", ".join(f"{p} necesita tu permiso" if e == "atencion" else f"{p} te espera" for p, e in lista)
+    return ", ".join(tr("{p} necesita tu permiso", p=p) if e == "atencion" else tr("{p} te espera", p=p) for p, e in lista)

@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from zonda.idioma import tr
+
 log = logging.getLogger(__name__)
 
 ES_MAC = sys.platform == "darwin"
@@ -183,7 +185,7 @@ def procesos_de_sesion(sid):
     try:
         r = subprocess.run(["ps", "-A", "-o", "pid="], capture_output=True, text=True, timeout=5)
     except subprocess.TimeoutExpired as e:
-        raise OSError("ps no contestó") from e
+        raise OSError(tr("ps no contestó")) from e
     for campo in r.stdout.split():
         with contextlib.suppress(ValueError, OSError):
             if os.getsid(int(campo)) == sid:
@@ -391,6 +393,13 @@ _TEXTOS_MAC = ATAJOS_MAC | {
     "Alt+→": "⌘]",
     "Ctrl+clic": "⌘ + clic",
     "Alt+Enter": "⌥Enter",
+    # Los mismos en inglés
+    "Ctrl+Shift+PgUp / PgDn": "⌥⇧⌘↑ / ⌥⇧⌘↓",
+    "Ctrl+PgUp / PgDn": "⇧⌘[ / ⇧⌘]",
+    "Ctrl+Shift+PgUp": "⌥⇧⌘↑",
+    "Ctrl+Shift+PgDn": "⌥⇧⌘↓",
+    "Alt+arrows": "⌥⌘ + arrows",
+    "Ctrl+click": "⌘ + click",
 }
 _RE_TEXTOS = re.compile("|".join(re.escape(t) + r"(?!\w)" for t in sorted(_TEXTOS_MAC, key=len, reverse=True)))
 

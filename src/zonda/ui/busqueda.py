@@ -11,6 +11,7 @@ import time
 
 from zonda.archivos import nombre_visible
 from zonda.busqueda import TOPE, Busqueda
+from zonda.idioma import tr
 from zonda.textos import plural
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
 
@@ -25,14 +26,14 @@ class VentanaBusqueda:
         self.archivos = {}  # ruta → [su fila, cuántas coincidencias]
         self.total = 0
 
-        self.win = Gtk.Window(title="Buscar en el proyecto", transient_for=app.win, modal=True, destroy_with_parent=True)
+        self.win = Gtk.Window(title=tr("Buscar en el proyecto"), transient_for=app.win, modal=True, destroy_with_parent=True)
         self.win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         self.win.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
         self.win.set_default_size(820, 560)
         cabecera = Gtk.HeaderBar(show_close_button=True)
-        self.entrada = Gtk.SearchEntry(placeholder_text="Un texto en los archivos del proyecto", width_chars=44)
-        self.b_mayusculas = Gtk.ToggleButton(label="Aa", tooltip_text="Distinguir mayúsculas de minúsculas")
-        self.b_expresion = Gtk.ToggleButton(label=".*", tooltip_text="Expresión regular")
+        self.entrada = Gtk.SearchEntry(placeholder_text=tr("Un texto en los archivos del proyecto"), width_chars=44)
+        self.b_mayusculas = Gtk.ToggleButton(label="Aa", tooltip_text=tr("Distinguir mayúsculas de minúsculas"))
+        self.b_expresion = Gtk.ToggleButton(label=".*", tooltip_text=tr("Expresión regular"))
         caja = Gtk.Box()
         caja.get_style_context().add_class("linked")
         for w in (self.entrada, self.b_mayusculas, self.b_expresion):
@@ -77,7 +78,7 @@ class VentanaBusqueda:
             self.entrada.set_text(texto)
         if p is not self.p:
             self.p = p
-            self.entrada.set_placeholder_text(f"Un texto en los archivos de {p.nombre}")
+            self.entrada.set_placeholder_text(tr("Un texto en los archivos de {nombre}", nombre=p.nombre))
             self.pedir(0)
         self.win.show_all()
         self.win.present()
@@ -119,7 +120,7 @@ class VentanaBusqueda:
         )
         largo = 0 if self.b_expresion.get_active() else len(texto)
         self.girando.start()
-        self.pie.set_text("Buscando…")
+        self.pie.set_text(tr("Buscando…"))
 
         def correr():  # de a tandas: una por una, la ventana no haría otra cosa
             tanda, ultima = [], time.monotonic()
@@ -167,14 +168,20 @@ class VentanaBusqueda:
 
     def _decir(self, busqueda=None):
         if not busqueda:
-            texto = "Escribe al menos dos letras. No busca en lo que git ignora."
+            texto = tr("Escribe al menos dos letras. No busca en lo que git ignora.")
         elif busqueda.error:
-            texto = "Esa expresión regular no es válida." if self.b_expresion.get_active() else "No se pudo buscar."
+            texto = tr("Esa expresión regular no es válida.") if self.b_expresion.get_active() else tr("No se pudo buscar.")
         elif not self.total:
-            texto = "No está en ningún archivo."
+            texto = tr("No está en ningún archivo.")
         else:
-            cuantas = f"Las primeras {TOPE} coincidencias" if busqueda.hay_mas else plural(self.total, "coincidencia")
-            texto = f"{cuantas} en {plural(len(self.archivos), 'archivo')}  ·  Enter: abrir  ·  Esc: cerrar"
+            cuantas = (
+                tr("Las primeras {tope} coincidencias", tope=TOPE) if busqueda.hay_mas else plural(self.total, "coincidencia")
+            )
+            texto = tr(
+                "{cuantas} en {archivos}  ·  Enter: abrir  ·  Esc: cerrar",
+                cuantas=cuantas,
+                archivos=plural(len(self.archivos), "archivo"),
+            )
         self.pie.set_text(texto)
 
     # --- elegir ---

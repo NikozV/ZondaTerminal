@@ -18,14 +18,23 @@ from dataclasses import dataclass, field
 
 from zonda import AQUI
 from zonda.config import DIR
+from zonda.idioma import tr
 
 FUENTE = AQUI / "novedades.md"
 VISTAS = DIR / "novedades.json"
 RE_VERSION = re.compile(r"(\d+\.\d+\.\d+)(?:\s*·\s*(\d{4})-(\d{2})-(\d{2}))?")
 RE_ITEM = re.compile(r"\s*[-*]\s+(.*)")
-MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+MESES = tr("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 # El color de cada grupo (pasa por tono() al dibujarse); los que no están aquí van en gris
 COLORES = {"Nuevo": "#a78bfa", "Mejoras": "#539bf5", "Arreglos": "#57ab5a", "Seguridad": "#f0883e"}
+# Los títulos de novedades.md están en español: así se muestran en el idioma de la interfaz
+TITULOS = {
+    "Nuevo": tr("Nuevo"),
+    "Mejoras": tr("Mejoras"),
+    "Arreglos": tr("Arreglos"),
+    "Seguridad": tr("Seguridad"),
+    "Cambios": tr("Cambios"),
+}
 
 
 @dataclass
@@ -53,7 +62,11 @@ def leer(texto):
             m = RE_VERSION.fullmatch(titulo)
             if m:
                 anio, mes, dia = m.group(2, 3, 4)
-                fecha = f"{int(dia)} de {MESES[int(mes) - 1]} de {anio}" if anio and 1 <= int(mes) <= 12 else ""
+                fecha = (
+                    tr("{dia} de {mes} de {anio}", dia=int(dia), mes=MESES[int(mes) - 1], anio=anio)
+                    if anio and 1 <= int(mes) <= 12
+                    else ""
+                )
                 seccion = Seccion(m.group(1), fecha)
             else:
                 seccion = Seccion(None) if titulo.lower() == "sin publicar" else None  # otro título: se salta

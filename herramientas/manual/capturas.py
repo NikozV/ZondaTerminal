@@ -21,6 +21,8 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parent.parent
 DESTINO = REPO / "src" / "zonda" / "manual" / "img"
+if os.environ.get("ZONDA_CAPTURAS"):  # a otra carpeta y sin rehacer el PDF: para mirar la app, o en inglés con ZONDA_IDIOMA=en
+    DESTINO = Path(os.environ["ZONDA_CAPTURAS"]).resolve()
 ANA = {
     "GIT_AUTHOR_NAME": "Ana Prueba",
     "GIT_AUTHOR_EMAIL": "ana@ejemplo.test",
@@ -370,6 +372,7 @@ def escenas():
     modulo_proyecto.avisar = lambda *a, **k: None  # sin notificaciones en tu escritorio
     from zonda import colores
     from zonda.app import Zonda
+    from zonda.idioma import tr
     from zonda.ui.gtk import Gdk, GLib, Gtk
 
     Gdk.Screen.get_default().set_resolution(96.0)  # Broadway no informa la resolución: sin esto WebKit dibuja diminuto
@@ -548,18 +551,18 @@ def escenas():
             foto_ventana(d, "agregar-proyecto.png")
             d.response(Gtk.ResponseType.CANCEL)
 
-        manejadores.append(("Agregar proyecto", agregar))
+        manejadores.append((tr("Agregar proyecto"), agregar))
         app.dialogo_agregar()
 
         def tarea(d):
-            nombre = next(w for w in _todos(d) if isinstance(w, Gtk.Entry) and w.get_placeholder_text() == "login-con-google")
+            nombre = next(w for w in _todos(d) if isinstance(w, Gtk.Entry) and w.get_placeholder_text() == tr("login-con-google"))
             nombre.set_text("pago-con-qr")
             vistas = [w for w in _todos(d) if isinstance(w, Gtk.TextView)]
             vistas[0].get_buffer().set_text("Agrega el pago con QR en el checkout, con su prueba.")
             foto_ventana(d, "nueva-tarea.png")
             d.response(Gtk.ResponseType.CANCEL)
 
-        manejadores.append(("Nueva tarea", tarea))
+        manejadores.append((tr("Nueva tarea en {nombre}", nombre=""), tarea))
         app.dialogo_nueva_tarea(web)
 
         print("— tareas", flush=True)
@@ -739,7 +742,7 @@ def escenas():
 
         print("— acerca de", flush=True)
         acerca = app.acerca_de()
-        esperar(lambda: "buscando" not in acerca.texto(), "las versiones de los agentes", 15)
+        esperar(lambda: tr("buscando…") not in acerca.texto(), "las versiones de los agentes", 15)
         foto_ventana(acerca.d, "acerca.png")
         acerca.d.destroy()
 
@@ -883,6 +886,7 @@ def main():
             XDG_CACHE_HOME=str(casa / ".cache"),
             XDG_DATA_HOME=str(casa / ".local/share"),
             ZONDA_DIR=str(cfg),
+            ZONDA_IDIOMA=os.environ.get("ZONDA_IDIOMA", "es"),
             CLAUDE_CONFIG_DIR=str(casa / ".claude"),
             ZONDA_TAREAS=str(tareas),
             ZONDA_BROADWAYD_PID=str(broadway.pid),  # la app lo cierra antes de irse: ver pantalla.py
@@ -894,6 +898,8 @@ def main():
             broadway.terminate()
     finally:
         shutil.rmtree(base, ignore_errors=True)
+    if os.environ.get("ZONDA_CAPTURAS"):
+        return
     print(f"\nCapturas en {DESTINO.relative_to(REPO)}. Ahora, el PDF del manual:", flush=True)
     subprocess.run([sys.executable, str(AQUI / "pdf.py")], check=False)
 

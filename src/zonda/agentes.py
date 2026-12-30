@@ -12,6 +12,7 @@ from pathlib import Path
 from zonda import BETA, config, cuentas, opencode
 from zonda.config import GEMINI_SETTINGS, HOME, HOOKS, escribir_json, leer_json
 from zonda.contexto import statusline_propia
+from zonda.idioma import tr
 from zonda.plataforma import archivos_abiertos, comando_de, entorno_de
 from zonda.sistema import entorno_interactivo
 
@@ -349,7 +350,7 @@ def pedido_agente(agente, prompt):
             'model_reasoning_effort="low"',
         ], prompt
     if agente == "gemini":
-        return ["gemini", "-m", "flash", "-o", "text", "-p", "Responde a lo de arriba."], prompt
+        return ["gemini", "-m", "flash", "-o", "text", "-p", tr("Responde a lo de arriba.")], prompt
     if agente == "opencode":
         return opencode.pedido(), prompt
     return [

@@ -43,6 +43,7 @@ from zonda.config import (
     sugerir_preparacion,
 )
 from zonda.git import ErrorGit, git, git_ok, rama_principal
+from zonda.idioma import segun, tr
 from zonda.plataforma import ES_MAC, poner_icono_dock, teclas, traer_al_frente
 from zonda.sistema import (
     entorno_interactivo,
@@ -280,14 +281,17 @@ class Zonda(Gtk.Application):
         proyectos = proyectos_de_la_estable()
         if proyectos:
             d = Gtk.MessageDialog(modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE)
-            d.set_property("text", f"¿Traer tus proyectos a {NOMBRE}?")
+            d.set_property("text", tr("¿Traer tus proyectos a {nombre}?", nombre=NOMBRE))
             d.format_secondary_text(
-                f"Tienes {plural(len(proyectos), 'proyecto')} en Zonda. Se copian a la Beta, y la estable sigue "
-                "como está. Vienen sin sus tareas, y su agente empieza una conversación nueva: la de siempre puede "
-                "estar abierta en la estable, y dos agentes en la misma conversación la mezclan."
+                tr(
+                    "Tienes {proyectos} en Zonda. Se copian a la Beta, y la estable sigue como está. Vienen sin sus "
+                    "tareas, y su agente empieza una conversación nueva: la de siempre puede estar abierta en la "
+                    "estable, y dos agentes en la misma conversación la mezclan.",
+                    proyectos=plural(len(proyectos), "proyecto"),
+                )
             )
-            d.add_button("Empezar vacía", Gtk.ResponseType.CANCEL)
-            d.add_button("Traer mis proyectos", Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
+            d.add_button(tr("Empezar vacía"), Gtk.ResponseType.CANCEL)
+            d.add_button(tr("Traer mis proyectos"), Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
             d.set_default_response(Gtk.ResponseType.OK)
             traer = d.run() == Gtk.ResponseType.OK
             d.destroy()
@@ -321,12 +325,14 @@ class Zonda(Gtk.Application):
 
         self.cabecera = Gtk.HeaderBar(show_close_button=True, title=NOMBRE)
         self.boton_explorador = Gtk.ToggleButton(
-            tooltip_text=teclas("Explorador: archivos y git del proyecto (Ctrl+Shift+L)"),
+            tooltip_text=teclas(tr("Explorador: archivos y git del proyecto (Ctrl+Shift+L)")),
             image=Gtk.Image.new_from_icon_name("sidebar-show-symbolic", Gtk.IconSize.BUTTON),
         )
         self.boton_explorador.connect("toggled", lambda b: self.explorador.poner_visible(b.get_active()))
         self.cabecera.pack_start(self.boton_explorador)
-        self.boton_notas = Gtk.ToggleButton(tooltip_text=teclas("Vault: tus notas de Obsidian para leer y editar (Ctrl+Shift+M)"))
+        self.boton_notas = Gtk.ToggleButton(
+            tooltip_text=teclas(tr("Vault: tus notas de Obsidian para leer y editar (Ctrl+Shift+M)"))
+        )
         caja_notas = Gtk.Box(spacing=5)
         caja_notas.pack_start(
             Gtk.Image.new_from_icon_name("accessories-dictionary-symbolic", Gtk.IconSize.BUTTON), False, False, 0
@@ -365,10 +371,12 @@ class Zonda(Gtk.Application):
         # Clic en un proyecto mientras las notas ocupan toda la ventana: vuelve a sus terminales
         self.lista.connect("row-activated", lambda *_: self.notas.modo == "completo" and self.notas.poner_modo("oculto"))
         # «Agregar proyecto» va justo debajo del último proyecto (dentro de lo que se desplaza)
-        self.boton_agregar = Gtk.Button(relief=Gtk.ReliefStyle.NONE, tooltip_text=teclas("Agregar un proyecto (Ctrl+Shift+N)"))
+        self.boton_agregar = Gtk.Button(
+            relief=Gtk.ReliefStyle.NONE, tooltip_text=teclas(tr("Agregar un proyecto (Ctrl+Shift+N)"))
+        )
         caja = Gtk.Box(spacing=8)
         caja.pack_start(Gtk.Image.new_from_icon_name("list-add-symbolic", Gtk.IconSize.BUTTON), False, False, 0)
-        caja.pack_start(Gtk.Label(label="Agregar proyecto", xalign=0), True, True, 0)
+        caja.pack_start(Gtk.Label(label=tr("Agregar proyecto"), xalign=0), True, True, 0)
         self.boton_agregar.add(caja)
         self.boton_agregar.get_style_context().add_class("agregar-proyecto")
         self.boton_agregar.connect("clicked", lambda *_: self.dialogo_agregar())
@@ -389,7 +397,7 @@ class Zonda(Gtk.Application):
         texto = self.texto_bienvenida = Gtk.Label(justify=Gtk.Justification.CENTER)
         texto.set_markup(self._texto_bienvenida())
         texto.get_style_context().add_class("vacio")
-        boton = Gtk.Button(label="Agregar proyecto")
+        boton = Gtk.Button(label=tr("Agregar proyecto"))
         boton.get_style_context().add_class("suggested-action")
         boton.connect("clicked", lambda *_: self.dialogo_agregar())
         bienvenida.pack_start(texto, False, False, 0)
@@ -441,17 +449,17 @@ class Zonda(Gtk.Application):
         con_shift_siempre = primario() | Gdk.ModifierType.SHIFT_MASK
         con_shift = primario() if ES_MAC else con_shift_siempre
         for texto, accion, tecla in (
-            ("Buscar…", self.abrir_buscador, (Gdk.KEY_p, con_shift)),
-            ("Buscar en el proyecto…", self.buscar_texto, (Gdk.KEY_f if ES_MAC else Gdk.KEY_g, con_shift_siempre)),
+            (tr("Buscar…"), self.abrir_buscador, (Gdk.KEY_p, con_shift)),
+            (tr("Buscar en el proyecto…"), self.buscar_texto, (Gdk.KEY_f if ES_MAC else Gdk.KEY_g, con_shift_siempre)),
             (None, None, None),
-            ("Ajustes", lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
-            ("Atajos de teclado", lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
+            (tr("Ajustes"), lambda: self.abrir_ajustes(), (Gdk.KEY_comma, primario())),
+            (tr("Atajos de teclado"), lambda: self.abrir_ajustes("atajos"), (Gdk.KEY_question, primario())),
             (None, None, None),
-            ("Manual de uso", self.abrir_manual, (Gdk.KEY_F1, 0)),
-            ("Novedades", self.ver_novedades, None),
-            ("Buscar actualizaciones", lambda: self.actualizaciones.buscar(a_mano=True), None),
+            (tr("Manual de uso"), self.abrir_manual, (Gdk.KEY_F1, 0)),
+            (tr("Novedades"), self.ver_novedades, None),
+            (tr("Buscar actualizaciones"), lambda: self.actualizaciones.buscar(a_mano=True), None),
             (None, None, None),
-            (f"Acerca de {NOMBRE}", self.acerca_de, None),
+            (tr("Acerca de {nombre}", nombre=NOMBRE), self.acerca_de, None),
         ):
             if texto is None:
                 menu.append(Gtk.SeparatorMenuItem())
@@ -524,17 +532,20 @@ class Zonda(Gtk.Application):
             modal=True,
             message_type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.NONE,
-            text=f"{a['largo']} no está instalado",
+            text=tr("{largo} no está instalado", largo=a["largo"]),
         )
         d.format_secondary_text(
-            f"Se instala con:\n\n    {a['instalar']}\n\nLa primera vez que lo abras te pide "
-            "iniciar sesión con tu cuenta. Después elígelo de nuevo."
+            tr(
+                "Se instala con:\n\n    {instalar}\n\nLa primera vez que lo abras te pide iniciar sesión con tu "
+                "cuenta. Después elígelo de nuevo.",
+                instalar=a["instalar"],
+            )
         )
         destino = proyecto or self.seleccionado()
         if destino:
-            d.add_button("Escribirlo en una terminal", 1)
-        d.add_button("Ver su página", 2)
-        d.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+            d.add_button(tr("Escribirlo en una terminal"), 1)
+        d.add_button(tr("Ver su página"), 2)
+        d.add_button(tr("Cerrar"), Gtk.ResponseType.CLOSE)
         respuesta = d.run()
         d.destroy()
         if respuesta == 1:
@@ -571,7 +582,7 @@ class Zonda(Gtk.Application):
                 "weather-clear-night-symbolic" if claro else "weather-clear-symbolic", Gtk.IconSize.BUTTON
             )
         )
-        self.boton_modo.set_tooltip_text("Pasar a modo oscuro" if claro else "Pasar a modo claro")
+        self.boton_modo.set_tooltip_text(tr("Pasar a modo oscuro") if claro else tr("Pasar a modo claro"))
         ctx = self.win.get_style_context()
         (ctx.add_class if brisa else ctx.remove_class)("brisa")
         (ctx.add_class if retro else ctx.remove_class)("retro")
@@ -698,11 +709,14 @@ class Zonda(Gtk.Application):
         return copia
 
     def _avisar_proyectos_rotos(self, copia):
-        donde = f"Guardé una copia como está ahora en {copia}." if copia else "No pude guardar una copia."
+        donde = tr("Guardé una copia como está ahora en {copia}.", copia=copia) if copia else tr("No pude guardar una copia.")
         self.aviso(
-            "No pude leer todos tus proyectos",
-            "El archivo de proyectos (proyectos.json) tiene un error: quizás se editó a mano o se cortó al guardarse. "
-            f"Abrí los que se pudieron leer. {donde}",
+            tr("No pude leer todos tus proyectos"),
+            tr(
+                "El archivo de proyectos (proyectos.json) tiene un error: quizás se editó a mano o se cortó al "
+                "guardarse. Abrí los que se pudieron leer. {donde}",
+                donde=donde,
+            ),
         )
         return False
 
@@ -736,7 +750,9 @@ class Zonda(Gtk.Application):
         self.explorador.mostrar(p)
         self.adhesivas.revisar()
         if p.padre:
-            self.cabecera.set_subtitle(f"{p.padre.nombre} · tarea {p.nombre} · {bonita(p.ruta)}")
+            self.cabecera.set_subtitle(
+                tr("{nombre} · tarea {nombre2} · {ruta}", nombre=p.padre.nombre, nombre2=p.nombre, ruta=bonita(p.ruta))
+            )
             p.actualizar_git()
         else:
             self.cabecera.set_subtitle(bonita(p.ruta))
@@ -771,7 +787,7 @@ class Zonda(Gtk.Application):
 
     def dialogo(self, titulo, accion):
         d = Gtk.Dialog(title=titulo, transient_for=self.win, modal=True, use_header_bar=True)
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
         ok = d.add_button(accion, Gtk.ResponseType.OK)
         ok.get_style_context().add_class("suggested-action")
         d.set_default_response(Gtk.ResponseType.OK)
@@ -791,21 +807,21 @@ class Zonda(Gtk.Application):
         grid.attach(error, 0, len(filas), 2, 1)
 
     def dialogo_agregar(self):
-        d, grid, error = self.dialogo("Agregar proyecto", "Agregar")
-        carpeta = Gtk.FileChooserButton(title="Elige la carpeta del proyecto", action=Gtk.FileChooserAction.SELECT_FOLDER)
+        d, grid, error = self.dialogo(tr("Agregar proyecto"), tr("Agregar"))
+        carpeta = Gtk.FileChooserButton(title=tr("Elige la carpeta del proyecto"), action=Gtk.FileChooserAction.SELECT_FOLDER)
         carpeta.set_current_folder(str(HOME))
-        nombre = Gtk.Entry(activates_default=True, placeholder_text="mi-proyecto")
-        claude = Gtk.CheckButton(label="Un agente:", active=True)
+        nombre = Gtk.Entry(activates_default=True, placeholder_text=tr("mi-proyecto"))
+        claude = Gtk.CheckButton(label=tr("Un agente:"), active=True)
         cual = Gtk.ComboBoxText()
         for ident, texto in opciones_agente():  # cada agente suma una opción por cada cuenta suya (cuentas.py)
-            cual.append(ident, texto + ("" if ruta_agente(cuentas.separar(ident)[0]) else "  (no instalado)"))
+            cual.append(ident, texto + ("" if ruta_agente(cuentas.separar(ident)[0]) else tr("  (no instalado)")))
         cual.set_active_id(AGENTE["defecto"])
         claude.connect("toggled", lambda b: cual.set_sensitive(b.get_active()))
         fila_agente = Gtk.Box(spacing=6)
         fila_agente.pack_start(claude, False, False, 0)
         fila_agente.pack_start(cual, False, False, 0)
-        terminal = Gtk.CheckButton(label="Una terminal al lado")
-        extra = Gtk.Entry(activates_default=True, placeholder_text="opcional, ej: npm run dev")
+        terminal = Gtk.CheckButton(label=tr("Una terminal al lado"))
+        extra = Gtk.Entry(activates_default=True, placeholder_text=tr("opcional, ej: npm run dev"))
         editado = [False]
         nombre.connect("changed", lambda *_: editado.__setitem__(0, nombre.has_focus()))
 
@@ -817,21 +833,29 @@ class Zonda(Gtk.Application):
         carpeta.connect("file-set", al_elegir)
         self.filas(
             grid,
-            [("Carpeta", carpeta), ("Nombre", nombre), ("Paneles", fila_agente), ("", terminal), ("Comando extra", extra)],
+            [
+                (tr("Carpeta"), carpeta),
+                (tr("Nombre"), nombre),
+                (tr("Paneles"), fila_agente),
+                ("", terminal),
+                (tr("Comando extra"), extra),
+            ],
             error,
         )
         d.show_all()
         while d.run() == Gtk.ResponseType.OK:
             ruta, n = carpeta.get_filename(), nombre.get_text().strip()
             if not ruta or not os.path.isdir(ruta):
-                error.set_text("Elige una carpeta.")
+                error.set_text(tr("Elige una carpeta."))
             elif problema_con_nombre(n):
                 error.set_text(problema_con_nombre(n))
             elif any(p.nombre == n for p in self.proyectos):
-                error.set_text(f"Ya hay un proyecto llamado «{n}».")
+                error.set_text(tr("Ya hay un proyecto llamado «{n}».", n=n))
             elif claude.get_active() and not ruta_agente(cuentas.separar(cual.get_active_id())[0], refrescar=True):
                 a = AGENTES[cuentas.separar(cual.get_active_id())[0]]
-                error.set_text(f"{a['largo']} no está instalado. Se instala con: {a['instalar']}")
+                error.set_text(
+                    tr("{largo} no está instalado. Se instala con: {instalar}", largo=a["largo"], instalar=a["instalar"])
+                )
             else:
                 agente, cuenta = cuentas.separar(cual.get_active_id())
                 paneles = ([AGENTES[agente]["bin"]] if claude.get_active() else []) + ([""] if terminal.get_active() else [])
@@ -852,13 +876,14 @@ class Zonda(Gtk.Application):
     def dialogo_nueva_tarea(self, padre, base_inicial=None):
         if not padre.git_top:
             return self.aviso(
-                "Este proyecto no es un repositorio git", "Las tareas usan git worktree: cada una trabaja en su propia rama."
+                tr("Este proyecto no es un repositorio git"),
+                tr("Las tareas usan git worktree: cada una trabaja en su propia rama."),
             )
         ramas = (git_ok(padre.git_top, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
         if not ramas:  # un repo recién creado: su rama todavía no existe
             return self.aviso(
-                "Todavía no hay una rama de la cual partir",
-                "Una tarea sale de una rama que ya tiene commits. Haz el primer commit (en Cambios) y vuelve a probar.",
+                tr("Todavía no hay una rama de la cual partir"),
+                tr("Una tarea sale de una rama que ya tiene commits. Haz el primer commit (en Cambios) y vuelve a probar."),
             )
         # La base tiene que ser una rama: es adonde vuelve la tarea al fusionarla. Con HEAD separado (un commit suelto)
         # se guardaba «HEAD», y fusionar dejaba el trabajo fuera de toda rama.
@@ -866,8 +891,8 @@ class Zonda(Gtk.Application):
         if actual not in ramas:
             principal = rama_principal(padre.git_top)
             actual = principal if principal in ramas else ramas[0]
-        d, grid, error = self.dialogo(f"Nueva tarea en {padre.nombre}", "Crear tarea")
-        nombre = Gtk.Entry(activates_default=True, placeholder_text="login-con-google")
+        d, grid, error = self.dialogo(tr("Nueva tarea en {nombre}", nombre=padre.nombre), tr("Crear tarea"))
+        nombre = Gtk.Entry(activates_default=True, placeholder_text=tr("login-con-google"))
         base = Gtk.ComboBoxText()
         for r in ramas:
             base.append(r, r)
@@ -880,10 +905,10 @@ class Zonda(Gtk.Application):
         marco = Gtk.Frame()
         marco.add(desplazable)
         preparar = Gtk.Entry(
-            text=sugerir_preparacion(padre.ruta), activates_default=True, placeholder_text="opcional, ej: pnpm install"
+            text=sugerir_preparacion(padre.ruta), activates_default=True, placeholder_text=tr("opcional, ej: pnpm install")
         )
         aviso_preparar = Gtk.Label(
-            label="Corre los scripts de instalación del proyecto: en un repo que no conoces, revísalo antes.",
+            label=tr("Corre los scripts de instalación del proyecto: en un repo que no conoces, revísalo antes."),
             xalign=0,
             wrap=True,
             max_width_chars=60,
@@ -891,7 +916,9 @@ class Zonda(Gtk.Application):
         aviso_preparar.get_style_context().add_class("info-git")
         envs = sorted(f.name for f in Path(padre.ruta).glob(".env*") if f.is_file())
         copiar = Gtk.CheckButton(
-            label=f"Copiar {', '.join(envs[:3])}{'…' if len(envs) > 3 else ''}" if envs else "Copiar archivos .env (no hay)",
+            label=tr("Copiar {join}{valor}", join=", ".join(envs[:3]), valor="…" if len(envs) > 3 else "")
+            if envs
+            else tr("Copiar archivos .env (no hay)"),
             active=bool(envs),
             sensitive=bool(envs),
         )
@@ -901,7 +928,11 @@ class Zonda(Gtk.Application):
         def actualizar(*_):
             n = nombre.get_text().strip() or "…"
             destino.set_text(
-                f"Se crea la rama «{n}» en {bonita(TAREAS / padre.nombre / n)}.\nSi la rama ya existe, la tarea la retoma."
+                tr(
+                    "Se crea la rama «{n}» en {tareas}.\nSi la rama ya existe, la tarea la retoma.",
+                    n=n,
+                    tareas=bonita(TAREAS / padre.nombre / n),
+                )
             )
 
         nombre.connect("changed", actualizar)
@@ -909,10 +940,10 @@ class Zonda(Gtk.Application):
         self.filas(
             grid,
             [
-                ("Nombre", nombre),
-                ("Desde la rama", base),
-                (f"Qué hará {nombre_agente(padre.agente)}", marco),
-                ("Preparar con", preparar),
+                (tr("Nombre"), nombre),
+                (tr("Desde la rama"), base),
+                (tr("Qué hará {nombre_agente}", nombre_agente=nombre_agente(padre.agente)), marco),
+                (tr("Preparar con"), preparar),
                 ("", aviso_preparar),
                 ("", copiar),
                 ("", destino),
@@ -926,9 +957,9 @@ class Zonda(Gtk.Application):
             if problema_con_nombre(n):
                 error.set_text(problema_con_nombre(n))
             elif any(t.nombre == n for t in padre.tareas):
-                error.set_text(f"Ya hay una tarea llamada «{n}» en este proyecto.")
+                error.set_text(tr("Ya hay una tarea llamada «{n}» en este proyecto.", n=n))
             elif git_ok(padre.git_top, "check-ref-format", "--branch", n) is None:
-                error.set_text(f"«{n}» no sirve como nombre de rama de git.")
+                error.set_text(tr("«{n}» no sirve como nombre de rama de git.", n=n))
             else:
                 buf = instruccion.get_buffer()
                 texto = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
@@ -949,7 +980,7 @@ class Zonda(Gtk.Application):
         top = Path(padre.git_top)
         worktree = TAREAS / padre.nombre / nombre
         if worktree.exists():
-            raise ErrorGit(f"Ya existe la carpeta {bonita(worktree)}.")
+            raise ErrorGit(tr("Ya existe la carpeta {worktree}.", worktree=bonita(worktree)))
         worktree.parent.mkdir(parents=True, exist_ok=True)
         if git_ok(top, "rev-parse", "--verify", "--quiet", f"refs/heads/{nombre}") is not None:
             git(top, "worktree", "add", "--end-of-options", str(worktree), nombre)  # la rama ya existía: la tarea la retoma
@@ -1005,33 +1036,43 @@ class Zonda(Gtk.Application):
         hay_base = git_ok(top, "rev-parse", "-q", "--verify", "--end-of-options", f"{t.base}^{{commit}}") is not None
         sin_fusionar = self._sin_fusionar(top, t, hay_base) if hay_rama else 0
         if preguntar:
-            lineas = [f"Se cierran sus terminales y se borra la carpeta {bonita(t.worktree)}."]
+            lineas = [tr("Se cierran sus terminales y se borra la carpeta {worktree}.", worktree=bonita(t.worktree))]
             if sucios:
-                lineas.append(f"⚠ Tiene {plural(sucios, 'archivo')} sin commitear: se pierden.")
+                lineas.append(tr("⚠ Tiene {archivos} sin commitear: se pierden.", archivos=plural(sucios, "archivo")))
             if sin_fusionar is None:
-                lineas.append("⚠ No pude ver si la rama tiene commits que no están en otra: no la borres sin mirarla.")
+                lineas.append(tr("⚠ No pude ver si la rama tiene commits que no están en otra: no la borres sin mirarla."))
             elif sin_fusionar:
-                estan = f"{plural(sin_fusionar, 'commit')} que no {'está' if sin_fusionar == 1 else 'están'}"
                 if hay_base:
-                    lineas.append(f"⚠ La rama tiene {estan} en «{t.base}».")
+                    linea = segun(
+                        sin_fusionar,
+                        "⚠ La rama tiene {n} commit que no está en «{base}».",
+                        "⚠ La rama tiene {n} commits que no están en «{base}».",
+                        base=t.base,
+                    )
                 else:
-                    lineas.append(f"⚠ «{t.base}» ya no existe, y la rama tiene {estan} en ninguna otra.")
+                    linea = segun(
+                        sin_fusionar,
+                        "⚠ «{base}» ya no existe, y la rama tiene {n} commit que no está en ninguna otra.",
+                        "⚠ «{base}» ya no existe, y la rama tiene {n} commits que no están en ninguna otra.",
+                        base=t.base,
+                    )
+                lineas.append(linea)
             d = Gtk.MessageDialog(
                 transient_for=self.win,
                 modal=True,
                 message_type=Gtk.MessageType.QUESTION,
                 buttons=Gtk.ButtonsType.NONE,
-                text=f"¿Borrar la tarea «{t.nombre}»?",
+                text=tr("¿Borrar la tarea «{nombre}»?", nombre=t.nombre),
             )
             d.format_secondary_text("\n".join(lineas))
             # Marcada solo si se sabe que no se pierde nada (antes, una base borrada contaba como «0 sin fusionar»)
-            rama = Gtk.CheckButton(label=f"Borrar también la rama «{t.rama}»", active=sin_fusionar == 0)
+            rama = Gtk.CheckButton(label=tr("Borrar también la rama «{rama}»", rama=t.rama), active=sin_fusionar == 0)
             if sin_fusionar != 0:
-                rama.set_tooltip_text("Si la borras, esos commits se pierden")
+                rama.set_tooltip_text(tr("Si la borras, esos commits se pierden"))
             d.get_message_area().pack_start(rama, False, False, 0)
             rama.set_visible(hay_rama)
-            d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-            d.add_button("Borrar tarea", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
+            d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+            d.add_button(tr("Borrar tarea"), Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
             respuesta = d.run()
             borrar_rama = rama.get_active()
             d.destroy()
@@ -1061,21 +1102,24 @@ class Zonda(Gtk.Application):
         if seleccionada:
             self.lista.select_row(t.padre.fila)
         if errores:
-            self.aviso("La tarea se quitó, pero git dio un error", "\n".join(errores))
+            self.aviso(tr("La tarea se quitó, pero git dio un error"), "\n".join(errores))
         return True
 
     def quitar_proyecto(self, p):
         if p.padre:
             return self.borrar_tarea(p)
         extra = (
-            f" Sus {plural(len(p.tareas), 'tarea')} también salen de la lista; sus carpetas y ramas quedan en disco."
+            tr(
+                " Sus {tareas} también salen de la lista; sus carpetas y ramas quedan en disco.",
+                tareas=plural(len(p.tareas), "tarea"),
+            )
             if p.tareas
             else ""
         )
         if not self.confirmar(
-            f"¿Quitar «{p.nombre}» de {NOMBRE}?",
-            "Se cierran sus terminales. La carpeta y sus archivos no se tocan." + extra,
-            "Quitar",
+            tr("¿Quitar «{nombre}» de {nombre2}?", nombre=p.nombre, nombre2=NOMBRE),
+            tr("Se cierran sus terminales. La carpeta y sus archivos no se tocan.") + extra,
+            tr("Quitar"),
         ):
             return
         self._sacar(p)
@@ -1096,15 +1140,16 @@ class Zonda(Gtk.Application):
 
     def _texto_bienvenida(self):
         if self.proyectos:  # hay, pero en otras sesiones
-            return (
-                f"<big><b>{GLib.markup_escape_text(self.sesion_actual)}</b></big>\n\n"
-                "Esta sesión no tiene proyectos todavía.\nAgrega uno, o trae uno de otra sesión:\n"
-                "clic derecho sobre él → Mover a la sesión."
+            return tr(
+                "<big><b>{sesion_actual}</b></big>\n\nEsta sesión no tiene proyectos todavía.\nAgrega uno, o trae "
+                "uno de otra sesión:\nclic derecho sobre él → Mover a la sesión.",
+                sesion_actual=GLib.markup_escape_text(self.sesion_actual),
             )
-        return (
-            f"<big><b>{NOMBRE}</b></big>\n\nAgrega tu primer proyecto para empezar.\n"
-            "Cada proyecto tiene sus terminales y su agente (Claude, Codex, Gemini u OpenCode),\n"
-            "y al volver a abrir todo sigue donde lo dejaste."
+        return tr(
+            "<big><b>{nombre}</b></big>\n\nAgrega tu primer proyecto para empezar.\nCada proyecto tiene sus "
+            "terminales y su agente (Claude, Codex, Gemini u OpenCode),\ny al volver a abrir todo sigue donde "
+            "lo dejaste.",
+            nombre=NOMBRE,
         )
 
     def _actualizar_vacio(self):
@@ -1198,17 +1243,17 @@ class Zonda(Gtk.Application):
     def dialogo_sesion(self, editar=None, mover=None):
         """Crear una sesión (y pasar a ella, o mover ahí el proyecto `mover`) o cambiarle a una el nombre, el color o
         la imagen."""
-        titulo, accion = (f"Editar «{editar}»", "Guardar") if editar else ("Nueva sesión", "Crear")
+        titulo, accion = (tr("Editar «{editar}»", editar=editar), tr("Guardar")) if editar else (tr("Nueva sesión"), tr("Crear"))
         d, grid, error = self.dialogo(titulo, accion)
         antes = dict(self.estilos.get(editar) or {}) if editar else {}
         if editar:
             color = sesiones.color_de(editar, self.sesiones, self.estilos)
         else:
             color = sesiones.color_libre(sesiones.color_de(s, self.sesiones, self.estilos) for s in self.sesiones)
-        nombre = Gtk.Entry(activates_default=True, placeholder_text="Trabajo, Personal…", text=editar or "")
+        nombre = Gtk.Entry(activates_default=True, placeholder_text=tr("Trabajo, Personal…"), text=editar or "")
         d.apariencia = apariencia = ElegirApariencia(d, editar or "", color, cargar_imagen(antes.get("imagen")), error)
         nombre.connect("changed", lambda e: apariencia.poner_nombre(sesiones.normalizar(e.get_text())))
-        self.filas(grid, [("Nombre", nombre), ("Color", apariencia.colores), ("Imagen", apariencia.caja_imagen)], error)
+        self.filas(grid, [(tr("Nombre"), nombre), ("Color", apariencia.colores), (tr("Imagen"), apariencia.caja_imagen)], error)
         d.show_all()
         nuevo = None
         while d.run() == Gtk.ResponseType.OK:
@@ -1300,17 +1345,23 @@ class Zonda(Gtk.Application):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.NONE,
-            text=f"¿Borrar la sesión «{nombre}»?",
+            text=tr("¿Borrar la sesión «{nombre}»?", nombre=nombre),
         )
         cuales = ", ".join(p.nombre for p in suyos[:4]) + ("…" if len(suyos) > 4 else "")
         d.format_secondary_text(
-            f"Tiene {plural(len(suyos), 'proyecto')}: {cuales}.\n\n"
-            f"Puedes quitarlos de {NOMBRE} junto con la sesión (se cierran sus terminales y sus agentes; las carpetas no "
-            f"se tocan) o pasarlos a «{destino}» como están, sin cerrar nada."
+            tr(
+                "Tiene {proyectos}: {cuales}.\n\nPuedes quitarlos de {nombre} junto con la sesión (se cierran sus "
+                "terminales y sus agentes; las carpetas no se tocan) o pasarlos a «{destino}» como están, sin "
+                "cerrar nada.",
+                proyectos=plural(len(suyos), "proyecto"),
+                cuales=cuales,
+                nombre=NOMBRE,
+                destino=destino,
+            )
         )
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
-        d.add_button(f"Pasarlos a «{destino}»", self.PASARLOS)
-        quitar = d.add_button("Quitarlos también", self.QUITARLOS)
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+        d.add_button(tr("Pasarlos a «{destino}»", destino=destino), self.PASARLOS)
+        quitar = d.add_button(tr("Quitarlos también"), self.QUITARLOS)
         quitar.get_style_context().add_class("destructive-action")
         d.set_default_response(Gtk.ResponseType.CANCEL)
         respuesta = d.run()
@@ -1383,11 +1434,18 @@ class Zonda(Gtk.Application):
 
     def _avisar_sin_aplicar(self, nombres, copia):
         cuales = ", ".join(f"«{n}»" for n in nombres)
-        donde = f" Guardé el archivo como lo dejaste en {copia}." if copia else ""
+        donde = tr(" Guardé el archivo como lo dejaste en {copia}.", copia=copia) if copia else ""
         self.aviso(
-            "No apliqué lo que cambiaste en proyectos.json",
-            f"{cuales} {'estaba abierto' if len(nombres) == 1 else 'estaban abiertos'} (o también lo cambiaste en Zonda), "
-            f"así que sigue como lo tiene Zonda.{donde} Ciérralo y vuelve a hacer el cambio.",
+            tr("No apliqué lo que cambiaste en proyectos.json"),
+            segun(
+                len(nombres),
+                "{cuales} estaba abierto (o también lo cambiaste en Zonda), así que sigue como lo tiene Zonda.{donde} "
+                "Ciérralo y vuelve a hacer el cambio.",
+                "{cuales} estaban abiertos (o también lo cambiaste en Zonda), así que sigue como lo tiene Zonda.{donde} "
+                "Ciérralo y vuelve a hacer el cambio.",
+                cuales=cuales,
+                donde=donde,
+            ),
         )
         return False
 
@@ -1545,7 +1603,10 @@ class Zonda(Gtk.Application):
         from zonda.manual import FUENTE, PDF
 
         if not PDF.is_file():
-            return self.aviso("Falta el manual en PDF", f"Se arma con herramientas/manual/pdf.py. Mientras, está en:\n{FUENTE}")
+            return self.aviso(
+                tr("Falta el manual en PDF"),
+                tr("Se arma con herramientas/manual/pdf.py. Mientras, está en:\n{fuente}", fuente=FUENTE),
+            )
         self.abrir_con_el_sistema(PDF)
 
     def abrir_con_el_sistema(self, ruta):
@@ -1554,7 +1615,7 @@ class Zonda(Gtk.Application):
             Gtk.show_uri_on_window(self.win, Path(ruta).as_uri(), Gtk.get_current_event_time())
         except GLib.Error as e:
             log.warning("no pude abrir %s", ruta, exc_info=True)
-            self.aviso("No se pudo abrir", f"{ruta}\n\n{e.message}")
+            self.aviso(tr("No se pudo abrir"), f"{ruta}\n\n{e.message}")
 
     def editar_comandos(self):
         from zonda.ui.comandos import VentanaComandos
@@ -1627,12 +1688,17 @@ class Zonda(Gtk.Application):
             )
         ):
             extra = (extra + "\n" if extra else "") + (
-                "Git necesita tu usuario/contraseña o tu clave. Hazlo una vez en una terminal y queda guardado para las próximas."
+                tr(
+                    "Git necesita tu usuario/contraseña o tu clave. Hazlo una vez en una terminal y queda guardado "
+                    "para las próximas."
+                )
             )
         elif "Host key verification failed" in salida:
             extra = (extra + "\n" if extra else "") + (
-                "Es la primera vez que te conectas a ese servidor (o cambió su huella). Conéctate una vez desde una terminal "
-                "para aceptarla, y después funciona desde acá."
+                tr(
+                    "Es la primera vez que te conectas a ese servidor (o cambió su huella). Conéctate una vez desde "
+                    "una terminal para aceptarla, y después funciona desde acá."
+                )
             )
         d = Gtk.MessageDialog(
             transient_for=self.win, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE, text=titulo
@@ -1640,7 +1706,7 @@ class Zonda(Gtk.Application):
         if extra:
             d.format_secondary_text(extra)
         texto = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, left_margin=6, top_margin=6)
-        texto.get_buffer().set_text(salida.strip()[-4000:] or "(sin detalles)")
+        texto.get_buffer().set_text(salida.strip()[-4000:] or tr("(sin detalles)"))
         marco = Gtk.ScrolledWindow(
             min_content_height=110, max_content_height=300, min_content_width=520, propagate_natural_height=True
         )
@@ -1648,8 +1714,8 @@ class Zonda(Gtk.Application):
         d.get_message_area().pack_start(marco, True, True, 0)
         marco.show_all()
         if proyecto and comando:
-            d.add_button("Hacerlo en una terminal", 1)
-        d.add_button("Cerrar", Gtk.ResponseType.CLOSE)
+            d.add_button(tr("Hacerlo en una terminal"), 1)
+        d.add_button(tr("Cerrar"), Gtk.ResponseType.CLOSE)
         respuesta = d.run()
         d.destroy()
         if respuesta == 1:
@@ -1718,10 +1784,12 @@ class Zonda(Gtk.Application):
         if clave == "guardar_pantallas" and not valor:
             guardadas = list(SCROLL.glob("*.txt"))
             if guardadas and not self.confirmar(
-                "¿Dejar de guardar lo que muestra cada terminal?",
-                f"Se borra lo que ya estaba guardado ({plural(len(guardadas), 'terminal')}). "
-                "Al volver a abrir, las terminales empiezan vacías.",
-                "Dejar de guardar",
+                tr("¿Dejar de guardar lo que muestra cada terminal?"),
+                tr(
+                    "Se borra lo que ya estaba guardado ({terminals}). Al volver a abrir, las terminales empiezan vacías.",
+                    terminals=plural(len(guardadas), "terminal"),
+                ),
+                tr("Dejar de guardar"),
             ):
                 return
             for archivo in guardadas:
@@ -1748,20 +1816,26 @@ class Zonda(Gtk.Application):
             return False
         archivo = enlaces.esquema(uri) == "file"
         if que == "preguntar" and not self.confirmar(
-            "¿Abrir este archivo?" if archivo else "¿Abrir este enlace?",
-            f"{bonita(unquote(urlsplit(uri).path))}\n\nSe abre con el programa que tenga asignado tu sistema para ese tipo de "
-            "archivo, y eso puede ejecutar algo (un script, un lanzador). Ábrelo solo si sabes qué es."
+            tr("¿Abrir este archivo?") if archivo else tr("¿Abrir este enlace?"),
+            tr(
+                "{path}\n\nSe abre con el programa que tenga asignado tu sistema para ese tipo de archivo, y eso "
+                "puede ejecutar algo (un script, un lanzador). Ábrelo solo si sabes qué es.",
+                path=bonita(unquote(urlsplit(uri).path)),
+            )
             if archivo
-            else f"{enlaces.limpiar(uri)}\n\nNo es una página web: se abre con el programa que tenga asignado tu sistema, "
-            "y eso puede ejecutar algo. Ábrelo solo si sabes qué es.",
-            "Abrir",
+            else tr(
+                "{uri}\n\nNo es una página web: se abre con el programa que tenga asignado tu sistema, y eso puede "
+                "ejecutar algo. Ábrelo solo si sabes qué es.",
+                uri=enlaces.limpiar(uri),
+            ),
+            tr("Abrir"),
             destructivo=False,
         ):
             return False
         try:
             Gtk.show_uri_on_window(self.win, enlaces.limpiar(uri), tiempo or Gtk.get_current_event_time())
         except GLib.Error as e:
-            self.aviso("No se pudo abrir", f"{uri}\n\n{e.message}")
+            self.aviso(tr("No se pudo abrir"), f"{uri}\n\n{e.message}")
             return False
         return True
 
@@ -1774,7 +1848,7 @@ class Zonda(Gtk.Application):
             text=titulo,
         )
         d.format_secondary_text(detalle)
-        d.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+        d.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
         b = d.add_button(accion, Gtk.ResponseType.OK)
         b.get_style_context().add_class("destructive-action" if destructivo else "suggested-action")
         r = d.run()
@@ -1915,9 +1989,9 @@ class Zonda(Gtk.Application):
     def _al_cerrar_ventana(self, *_):
         trabajando = [p.clave for p in self.todos() if any(x.estado == "trabajando" for x in p.paneles)]
         if trabajando and not self.confirmar(
-            "Hay agentes trabajando en: " + ", ".join(trabajando),
-            "Si cierras ahora se corta lo que está haciendo. Lo demás se guarda.",
-            "Cerrar igual",
+            tr("Hay agentes trabajando en: ") + ", ".join(trabajando),
+            tr("Si cierras ahora se corta lo que está haciendo. Lo demás se guarda."),
+            tr("Cerrar igual"),
         ):
             return True
         self.salir()

@@ -5,6 +5,7 @@ import re
 
 from zonda.colores import COLORES_ESTADO, tono
 from zonda.git import NOMBRES_ESTADO, ErrorGit, git, git_ok, parsear_cambios, salida_de
+from zonda.idioma import tr
 from zonda.ui.gtk import Gdk, GLib, Gtk, Pango
 from zonda.ui.iconos import imagen_archivo
 from zonda.ui.tema import etiqueta_color, tematizar
@@ -30,7 +31,7 @@ def pintar_diff(buf, salida, max_lineas):
     lineas = 0
     for n, linea in enumerate(renglones):
         if n >= max_lineas:
-            info(f"… el diff sigue ({len(renglones) - n} líneas más).")
+            info(tr("… el diff sigue ({n} líneas más).", n=len(renglones) - n))
             break
         if linea.startswith("diff --git"):
             en_hunk = False
@@ -40,20 +41,20 @@ def pintar_diff(buf, salida, max_lineas):
             if m:
                 viejo, nuevo = int(m.group(1)), int(m.group(2))
                 en_hunk = True
-                info(f"{'':>11} @@ línea {nuevo}{m.group(3)}", "hunk")
+                info(tr("{valor:>11} @@ línea {nuevo}{group}", valor="", nuevo=nuevo, group=m.group(3)), "hunk")
             continue
         if not en_hunk:
             if linea.startswith("Binary files") or linea.startswith("Archivos binarios"):
-                info("Archivo binario: no se muestra el diff.")
+                info(tr("Archivo binario: no se muestra el diff."))
             elif linea.startswith("rename from"):
-                info(f"Renombrado desde {linea[12:]}")
+                info(tr("Renombrado desde {linea}", linea=linea[12:]))
             elif linea.startswith("deleted file"):
-                info("Archivo borrado.")
+                info(tr("Archivo borrado."))
             elif linea.startswith("new file"):
-                info("Archivo nuevo.")
+                info(tr("Archivo nuevo."))
             continue
         if linea.startswith("\\"):
-            info(f"{'':>12}(sin salto de línea al final)")
+            info(tr("{valor:>12}(sin salto de línea al final)", valor=""))
             continue
         signo, texto = linea[:1], linea[1:]
         if signo == "+":
@@ -74,7 +75,7 @@ def pintar_diff(buf, salida, max_lineas):
             buf.insert(buf.get_end_iter(), f" {texto}\n")
         lineas += 1
     if not lineas and buf.get_char_count() == 0:
-        info("Sin diferencias de texto.")
+        info(tr("Sin diferencias de texto."))
     buf.place_cursor(buf.get_start_iter())
 
 
@@ -91,24 +92,24 @@ class VistaCommit:
         barra = Gtk.Box(spacing=6)
         barra.get_style_context().add_class("barra-proyecto")
         volver = Gtk.Button(
-            label="Volver",
+            label=tr("Volver"),
             image=Gtk.Image.new_from_icon_name("go-previous-symbolic", Gtk.IconSize.BUTTON),
             always_show_image=True,
-            tooltip_text="Volver a las terminales",
+            tooltip_text=tr("Volver a las terminales"),
         )
         volver.connect("clicked", lambda *_: self.p.mostrar_vista("terminales"))
         tematizar(volver, "go-previous-symbolic")
         self.lbl_titulo = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         copiar = Gtk.Button.new_from_icon_name("edit-copy-symbolic", Gtk.IconSize.BUTTON)
-        copiar.set_tooltip_text("Copiar el hash")
+        copiar.set_tooltip_text(tr("Copiar el hash"))
         copiar.connect(
             "clicked", lambda *_: self.info and Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(self.info["hash"], -1)
         )
         self.btn_acciones = Gtk.Button(
-            label="Acciones",
+            label=tr("Acciones"),
             image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.BUTTON),
             always_show_image=True,
-            tooltip_text="Crear una rama acá, cherry-pick, revert, tag o reset",
+            tooltip_text=tr("Crear una rama acá, cherry-pick, revert, tag o reset"),
         )
         self.btn_acciones.connect(
             "clicked", lambda b: self.info and self.p.acciones.menu_commit(self.info["hash"], widget=b, con_detalle=False)
@@ -168,7 +169,7 @@ class VistaCommit:
             "show",
             "-s",
             "--format=%H%x1f%h%x1f%an%x1f%ae%x1f%ad%x1f%ar%x1f%P%x1f%D%x1f%s%x1f%b%x1fFIN",
-            "--date=format:%d/%m/%Y %H:%M",
+            "--date=format:" + tr("%d/%m/%Y %H:%M"),
             "--end-of-options",
             ref,
         )
@@ -176,7 +177,7 @@ class VistaCommit:
         if len(partes) < 11:
             self.info = None
             self.lbl_titulo.set_text("")
-            self.lbl_info.set_text(f"No encontré el commit {ref}.")
+            self.lbl_info.set_text(tr("No encontré el commit {ref}.", ref=ref))
             return False
         h, corto, autor, correo, fecha, hace, padres, refs, asunto, cuerpo = partes[:10]
         self.info = {"hash": h, "corto": corto, "asunto": asunto, "padres": padres.split()}
@@ -198,7 +199,11 @@ class VistaCommit:
             f"<tt>{esc(h)}</tt></span>"
         )
         if len(self.info["padres"]) > 1:
-            texto += f"\n<span foreground='{tono('#9894ab')}'>Merge de {' y '.join(p[:7] for p in self.info['padres'])}</span>"
+            texto += tr(
+                "\n<span foreground='{tono}'>Merge de {join}</span>",
+                tono=tono("#9894ab"),
+                join=" y ".join(p[:7] for p in self.info["padres"]),
+            )
         if chips:
             texto += "\n" + "   ".join(chips)
         self.lbl_info.set_markup(texto)
@@ -230,7 +235,7 @@ class VistaCommit:
                 textos.pack_start(d, False, False, 0)
             cifras = Gtk.Label()
             cifras.set_markup(
-                "<small>binario</small>"
+                f"<small>{tr('binario')}</small>"
                 if a["mas"] == "-"
                 else f"<small><span foreground='{tono('#a6e3a1')}'>+{a['mas']}</span> "
                 f"<span foreground='{tono('#f38ba8')}'>−{a['menos']}</span></small>"

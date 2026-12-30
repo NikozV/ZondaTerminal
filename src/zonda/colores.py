@@ -7,6 +7,8 @@ el mismo brillo que tenía, como se vería en una pantalla de fósforo verde o �
 import re
 from functools import lru_cache
 
+from zonda.idioma import tr
+
 FONDO = "#16161c"
 TEXTO = "#f2f2f2"
 PALETA = [
@@ -420,16 +422,16 @@ def color_notas():
 
 
 COLORES_PROYECTO = [
-    ("Rojo", "#e5534b"),
-    ("Naranja", "#f0883e"),
-    ("Amarillo", "#e3b341"),
-    ("Verde", "#57ab5a"),
-    ("Turquesa", "#39c5cf"),
-    ("Azul", "#539bf5"),
-    ("Violeta", "#986ee2"),
-    ("Rosa", "#e275ad"),
-    ("Marrón", "#a0785a"),
-    ("Gris", "#8b949e"),
+    (tr("Rojo"), "#e5534b"),
+    (tr("Naranja"), "#f0883e"),
+    (tr("Amarillo"), "#e3b341"),
+    (tr("Verde"), "#57ab5a"),
+    (tr("Turquesa"), "#39c5cf"),
+    (tr("Azul"), "#539bf5"),
+    (tr("Violeta"), "#986ee2"),
+    (tr("Rosa"), "#e275ad"),
+    (tr("Marrón"), "#a0785a"),
+    (tr("Gris"), "#8b949e"),
 ]
 
 COLORES_ESTADO = {"M": "#f9e2af", "A": "#a6e3a1", "?": "#a6e3a1", "D": "#f38ba8", "R": "#89b4fa"}

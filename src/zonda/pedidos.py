@@ -7,6 +7,7 @@ submenús. Mientras no guardes los tuyos hay algunos de ejemplo."""
 import logging
 
 from zonda import config
+from zonda.idioma import tr
 
 log = logging.getLogger(__name__)
 
@@ -20,11 +21,14 @@ def nuevo(nombre, texto, activo=True, enviar=True):
 
 DE_EJEMPLO = [
     nuevo(
-        "Revisar mis cambios", "Revisa los cambios sin commitear: busca errores y casos que falten. No modifiques nada todavía."
+        tr("Revisar mis cambios"),
+        tr("Revisa los cambios sin commitear: busca errores y casos que falten. No modifiques nada todavía."),
     ),
-    nuevo("Escribir pruebas", "Escribe pruebas para los cambios sin commitear, con el estilo de las que ya hay, y córrelas."),
-    nuevo("Explicar el proyecto", "Explícame cómo está organizado este proyecto y por dónde conviene empezar a leerlo."),
-    nuevo("Arreglar un error…", "Encuentra la causa de este error y arréglala:", enviar=False),
+    nuevo(
+        tr("Escribir pruebas"), tr("Escribe pruebas para los cambios sin commitear, con el estilo de las que ya hay, y córrelas.")
+    ),
+    nuevo(tr("Explicar el proyecto"), tr("Explícame cómo está organizado este proyecto y por dónde conviene empezar a leerlo.")),
+    nuevo(tr("Arreglar un error…"), tr("Encuentra la causa de este error y arréglala:"), enviar=False),
 ]
 
 

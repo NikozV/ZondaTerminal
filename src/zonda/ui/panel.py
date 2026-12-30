@@ -40,6 +40,7 @@ from zonda.config import (
 )
 from zonda.contexto import archivo_codex, descripcion, desde_codex, final_de, valido
 from zonda.hooks import evento_valido
+from zonda.idioma import tr
 from zonda.plataforma import BANDERA_SHELL, ES_MAC, SHELL_ABIERTA, carpeta_de, comando_de, procesos_de_sesion, teclas
 from zonda.sistema import SHELL, guarda_claves, proceso_al_frente, programa_al_frente
 from zonda.textos import URL, bonita, plural
@@ -60,8 +61,10 @@ PCRE2_CASELESS = 0x00000008
 # ---------------------------------------------------------------------------
 
 
-REABRIR = "Reabrir el panel cerrado   (Ctrl+Shift+R)"
-PENDIENTE = "⏎ Enter para correr:"  # un comando restaurado que espera que lo corras
+REABRIR = tr("Reabrir el panel cerrado   (Ctrl+Shift+R)")
+PENDIENTE = tr("⏎ Enter para correr:")  # un comando restaurado que espera que lo corras
+# Las que escribe Zonda, en cualquiera de los dos idiomas: no se guardan como si fueran de la terminal
+PROPIAS = ("── restaurado de la sesión", "── restored from the session", "⏎ Enter para correr:", "⏎ Enter to run:")
 RECUERDA = 10  # segundos que se recuerda un agente abierto a mano que ya no está: al apagar puede irse antes que Zonda
 ESPERA_KILL = 3  # segundos que tiene lo de un panel cerrado para irse solo, antes del SIGKILL
 ESPERA_OPENCODE = 20  # segundos que un mensaje espera a que OpenCode avise que ya cargó
@@ -154,7 +157,7 @@ class Panel:
         cabecera.get_style_context().add_class("cabecera-panel")
         self.titulo = Gtk.Label(xalign=0)
         self.titulo.set_ellipsize(Pango.EllipsizeMode.END)
-        zona_titulo = Gtk.EventBox(tooltip_text="Doble clic: maximizar / restaurar")
+        zona_titulo = Gtk.EventBox(tooltip_text=tr("Doble clic: maximizar / restaurar"))
         zona_titulo.add(self.titulo)
         zona_titulo.connect("button-press-event", self._click_cabecera)
         # Para la bandeja (ui/bandeja.py): desde cuándo está así, si terminó y no lo viste, y qué permiso pide
@@ -163,24 +166,24 @@ class Panel:
         self.estado_lbl.get_style_context().add_class("estado")
         cerrar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
-        cerrar.set_tooltip_text(teclas("Cerrar este panel (Ctrl+Shift+W)"))
+        cerrar.set_tooltip_text(teclas(tr("Cerrar este panel (Ctrl+Shift+W)")))
         cerrar.connect("clicked", lambda *_: self.proyecto.cerrar_panel(self))
         menu = Gtk.Menu()
-        self.item_comandos = Gtk.MenuItem(label="Comandos")  # su submenú se arma al abrir: tus comandos pueden cambiar
+        self.item_comandos = Gtk.MenuItem(label=tr("Comandos"))  # su submenú se arma al abrir: tus comandos pueden cambiar
         menu.append(self.item_comandos)
-        self.item_pedidos = Gtk.MenuItem(label="Pedidos al agente")
+        self.item_pedidos = Gtk.MenuItem(label=tr("Pedidos al agente"))
         menu.append(self.item_pedidos)
         menu.append(Gtk.SeparatorMenuItem())
         for texto, fn in [
-            (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
+            (teclas(tr("Buscar…   (Ctrl+Shift+F)")), lambda *_: self.abrir_busqueda()),
             (None, None),
-            (teclas("Terminal al lado   (Ctrl+Shift+E)"), lambda *_: self.proyecto.dividir(self, "h")),
-            (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
-            ("Agente al lado", lambda *_: self.proyecto.dividir(self, "h", self.proyecto.cmd_agente())),
-            ("Agente abajo", lambda *_: self.proyecto.dividir(self, "v", self.proyecto.cmd_agente())),
+            (teclas(tr("Terminal al lado   (Ctrl+Shift+E)")), lambda *_: self.proyecto.dividir(self, "h")),
+            (teclas(tr("Terminal abajo   (Ctrl+Shift+O)")), lambda *_: self.proyecto.dividir(self, "v")),
+            (tr("Agente al lado"), lambda *_: self.proyecto.dividir(self, "h", self.proyecto.cmd_agente())),
+            (tr("Agente abajo"), lambda *_: self.proyecto.dividir(self, "v", self.proyecto.cmd_agente())),
             (None, None),
-            (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
-            (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas(tr("Maximizar / restaurar   (Ctrl+Shift+X)")), lambda *_: self.proyecto.alternar_zoom(self)),
+            (teclas(tr("Cerrar panel   (Ctrl+Shift+W)")), lambda *_: self.proyecto.cerrar_panel(self)),
             (teclas(REABRIR), lambda *_: self.app.reabrir_panel()),
         ]:
             item = Gtk.SeparatorMenuItem() if texto is None else Gtk.MenuItem(label=texto)
@@ -189,18 +192,18 @@ class Panel:
             menu.append(item)
         menu.show_all()
         self.item_reabrir = menu.get_children()[-1]
-        self.items_agente = [i for i in menu.get_children() if (i.get_label() or "").startswith("Agente ")]
+        self.items_agente = [i for i in menu.get_children() if i.get_label() in (tr("Agente al lado"), tr("Agente abajo"))]
         self.nombrar_agente()
         mas = self.boton_mas = Gtk.MenuButton(
             popup=menu,
             relief=Gtk.ReliefStyle.NONE,
-            tooltip_text="Tus comandos y pedidos, dividir, maximizar, cerrar",
+            tooltip_text=tr("Tus comandos y pedidos, dividir, maximizar, cerrar"),
             image=Gtk.Image.new_from_icon_name("view-more-symbolic", Gtk.IconSize.MENU),
         )
         mas.connect("toggled", self._al_abrir_menu)
         self.lupa = Gtk.Button.new_from_icon_name("edit-find-symbolic", Gtk.IconSize.MENU)
         self.lupa.set_relief(Gtk.ReliefStyle.NONE)
-        self.lupa.set_tooltip_text(teclas("Buscar en esta terminal (Ctrl+Shift+F)"))
+        self.lupa.set_tooltip_text(teclas(tr("Buscar en esta terminal (Ctrl+Shift+F)")))
         self.lupa.connect(
             "clicked", lambda *_: self.cerrar_busqueda() if self.buscador.get_reveal_child() else self.abrir_busqueda()
         )
@@ -262,24 +265,24 @@ class Panel:
         caja = Gtk.Box(spacing=4)
         caja.get_style_context().add_class("barra-busqueda")
         # Mínimo chico (se estira si hay lugar): si no, cada terminal exige ~450 px aunque la búsqueda esté cerrada
-        self.entrada_busqueda = Gtk.SearchEntry(placeholder_text="Buscar en esta terminal", width_chars=6)
+        self.entrada_busqueda = Gtk.SearchEntry(placeholder_text=tr("Buscar en esta terminal"), width_chars=6)
         self.entrada_busqueda.connect("search-changed", lambda *_: self._programar_busqueda())
         self.entrada_busqueda.connect("key-press-event", self._tecla_busqueda)
         self.lbl_coincidencias = Gtk.Label(margin_start=4, margin_end=4, ellipsize=Pango.EllipsizeMode.END)
         self.lbl_coincidencias.get_style_context().add_class("info-git")
         anterior = Gtk.Button.new_from_icon_name("go-up-symbolic", Gtk.IconSize.MENU)
-        anterior.set_tooltip_text("Anterior, más arriba (Enter)")
+        anterior.set_tooltip_text(tr("Anterior, más arriba (Enter)"))
         anterior.connect("clicked", lambda *_: self.buscar(-1))
         siguiente = Gtk.Button.new_from_icon_name("go-down-symbolic", Gtk.IconSize.MENU)
-        siguiente.set_tooltip_text("Siguiente, más abajo (Shift+Enter)")
+        siguiente.set_tooltip_text(tr("Siguiente, más abajo (Shift+Enter)"))
         siguiente.connect("clicked", lambda *_: self.buscar(1))
-        self.btn_mayusculas = Gtk.ToggleButton(label="Aa", tooltip_text="Distinguir mayúsculas y minúsculas")
-        self.btn_regex = Gtk.ToggleButton(label=".*", tooltip_text="Expresión regular")
+        self.btn_mayusculas = Gtk.ToggleButton(label="Aa", tooltip_text=tr("Distinguir mayúsculas y minúsculas"))
+        self.btn_regex = Gtk.ToggleButton(label=".*", tooltip_text=tr("Expresión regular"))
         for b in (self.btn_mayusculas, self.btn_regex):
             b.connect("toggled", lambda *_: self._buscar_ahora())
         cerrar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.MENU)
         cerrar.set_relief(Gtk.ReliefStyle.NONE)
-        cerrar.set_tooltip_text("Cerrar la búsqueda (Esc)")
+        cerrar.set_tooltip_text(tr("Cerrar la búsqueda (Esc)"))
         cerrar.connect("clicked", lambda *_: self.cerrar_busqueda())
         # Todo menos la «×» va en algo que se puede recortar: abierta, la barra pedía 356 px y el panel empujaba a los de
         # al lado hasta dejarlos en 160. Ahora, en un panel angosto, se corta por la derecha (Enter y Shift+Enter igual
@@ -344,14 +347,14 @@ class Panel:
             regex = Vte.Regex.new_for_search(self._patron(), -1, PCRE2_MULTILINE | (0 if mayus else PCRE2_CASELESS))
         except GLib.Error:
             ctx.add_class("error")
-            self.lbl_coincidencias.set_text("expresión no válida")
+            self.lbl_coincidencias.set_text(tr("expresión no válida"))
             return False
         self.term.search_set_regex(regex, 0)
         self.term.search_set_wrap_around(True)
         n = self._contar(mayus)
         if n == 0:
             ctx.add_class("error")
-            self.lbl_coincidencias.set_text("sin resultados")
+            self.lbl_coincidencias.set_text(tr("sin resultados"))
             return False
         self.lbl_coincidencias.set_text("" if n is None else (f"{n}+" if n >= 9999 else plural(n, "resultado")))
         if self.term.get_realized():  # en una terminal que no está en pantalla, VTE aborta todo Zonda al marcar
@@ -434,7 +437,7 @@ class Panel:
     def nombrar_agente(self):
         """Los ítems «Claude al lado / abajo» del menú dicen el agente del proyecto."""
         nombre = self.proyecto.nombre_agente()
-        for item, donde in zip(self.items_agente, ("al lado", "abajo"), strict=False):
+        for item, donde in zip(self.items_agente, (tr("al lado"), tr("abajo")), strict=False):
             item.set_label(f"{nombre} {donde}")
 
     def actualizar_cabecera(self):
@@ -442,11 +445,11 @@ class Panel:
             nombre = cuentas.nombre(self.cuenta, agente=self.agente) or AGENTES[self.agente]["nombre"]
             nombre = f"{AGENTES[self.agente]['glifo']} {nombre}"
         else:
-            nombre = "terminal" if self.tipo == "terminal" else self.cmd
+            nombre = tr("terminal") if self.tipo == "terminal" else self.cmd
         carpeta = nombre_visible(bonita(self.cwd_actual()))
-        maximizado = "⤢ maximizado   ·   " if self.proyecto.zoom is self else ""
+        maximizado = tr("⤢ maximizado   ·   ") if self.proyecto.zoom is self else ""
         self.titulo.set_text(f"{maximizado}{nombre}   ·   {carpeta}")
-        textos = {"trabajando": "trabajando…", "atencion": "necesita permiso", "listo": "listo"}
+        textos = {"trabajando": tr("trabajando…"), "atencion": tr("necesita permiso"), "listo": tr("listo")}
         ctx = self.estado_lbl.get_style_context()
         for e in ("trabajando", "atencion", "listo"):
             ctx.remove_class(f"estado-{e}")
@@ -563,7 +566,7 @@ class Panel:
 
     def _al_arrancar(self, term, pid, error, *_):
         if error:
-            term.feed(f"\r\n[zonda] No se pudo arrancar: {error.message}\r\n".encode())
+            term.feed(tr("\r\n[zonda] No se pudo arrancar: {message}\r\n", message=error.message).encode())
             return
         self.pid = pid
         if self.por_enviar:  # si no avisa que está listo (sin el plugin), se envía igual
@@ -579,9 +582,10 @@ class Panel:
             return
         if not texto:
             return
-        cuando = time.strftime("%d/%m %H:%M", time.localtime(archivo.stat().st_mtime))
+        cuando = time.strftime(tr("%d/%m %H:%M"), time.localtime(archivo.stat().st_mtime))
         bloque = texto.replace("\r", "").replace("\n", "\r\n")
-        self.term.feed(f"\x1b[2m{bloque}\x1b[0m\r\n\x1b[2;3m── restaurado de la sesión del {cuando} ──\x1b[0m\r\n".encode())
+        aviso = tr("── restaurado de la sesión del {cuando} ──", cuando=cuando)
+        self.term.feed(f"\x1b[2m{bloque}\x1b[0m\r\n\x1b[2;3m{aviso}\x1b[0m\r\n".encode())
 
     def guardar_pantalla(self, forzar=False):
         self._volver_a_terminal()
@@ -594,9 +598,7 @@ class Panel:
             texto = flujo.steal_as_bytes().get_data().decode("utf-8", "replace")
         except GLib.Error:
             return
-        lineas = [
-            linea for linea in texto.rstrip().split("\n") if not linea.startswith(("── restaurado de la sesión", PENDIENTE))
-        ]
+        lineas = [linea for linea in texto.rstrip().split("\n") if not linea.startswith(PROPIAS)]
         lineas = lineas[-LINEAS_GUARDADAS:]
         carpeta_privada(SCROLL)  # puede haber claves o tokens que pasaron por la pantalla: solo para ti
         archivo = SCROLL / f"{self.id}.txt"
@@ -890,8 +892,8 @@ class Panel:
         self.actualizar_cabecera()
         term.feed(
             (
-                "\r\n\x1b[2m[el proceso terminó · Enter para reiniciar · "
-                + teclas("Ctrl+Shift+W para cerrar el panel]")
+                "\r\n\x1b[2m"
+                + teclas(tr("[el proceso terminó · Enter para reiniciar · Ctrl+Shift+W para cerrar el panel]"))
                 + "\x1b[0m\r\n"
             ).encode()
         )
@@ -1061,23 +1063,23 @@ class Panel:
     def menu_contextual(self):
         """El menú del clic derecho en la terminal: copiar y pegar, tus comandos, y dividir o cerrar el panel."""
         menu = Gtk.Menu()
-        copiar = Gtk.MenuItem(label=teclas("Copiar   (Ctrl+Shift+C)"))
+        copiar = Gtk.MenuItem(label=teclas(tr("Copiar   (Ctrl+Shift+C)")))
         copiar.set_sensitive(self.term.get_has_selection())
         copiar.connect("activate", lambda *_: self.term.copy_clipboard_format(Vte.Format.TEXT))
-        pegar = Gtk.MenuItem(label=teclas("Pegar   (Ctrl+Shift+V)"))
+        pegar = Gtk.MenuItem(label=teclas(tr("Pegar   (Ctrl+Shift+V)")))
         pegar.connect("activate", lambda *_: self.term.paste_clipboard())
-        comandos = Gtk.MenuItem(label="Comandos")
+        comandos = Gtk.MenuItem(label=tr("Comandos"))
         comandos.set_submenu(menu_comandos(self))
-        pedidos = Gtk.MenuItem(label="Pedidos al agente")
+        pedidos = Gtk.MenuItem(label=tr("Pedidos al agente"))
         pedidos.set_submenu(menu_pedidos(self))
         for item in (copiar, pegar, Gtk.SeparatorMenuItem(), comandos, pedidos, Gtk.SeparatorMenuItem()):
             menu.append(item)
         for texto, fn in [
-            (teclas("Buscar…   (Ctrl+Shift+F)"), lambda *_: self.abrir_busqueda()),
-            (teclas("Terminal al lado   (Ctrl+Shift+E)"), lambda *_: self.proyecto.dividir(self, "h")),
-            (teclas("Terminal abajo   (Ctrl+Shift+O)"), lambda *_: self.proyecto.dividir(self, "v")),
-            (teclas("Maximizar / restaurar   (Ctrl+Shift+X)"), lambda *_: self.proyecto.alternar_zoom(self)),
-            (teclas("Cerrar panel   (Ctrl+Shift+W)"), lambda *_: self.proyecto.cerrar_panel(self)),
+            (teclas(tr("Buscar…   (Ctrl+Shift+F)")), lambda *_: self.abrir_busqueda()),
+            (teclas(tr("Terminal al lado   (Ctrl+Shift+E)")), lambda *_: self.proyecto.dividir(self, "h")),
+            (teclas(tr("Terminal abajo   (Ctrl+Shift+O)")), lambda *_: self.proyecto.dividir(self, "v")),
+            (teclas(tr("Maximizar / restaurar   (Ctrl+Shift+X)")), lambda *_: self.proyecto.alternar_zoom(self)),
+            (teclas(tr("Cerrar panel   (Ctrl+Shift+W)")), lambda *_: self.proyecto.cerrar_panel(self)),
             (teclas(REABRIR), lambda *_: self.app.reabrir_panel()),
         ]:
             item = Gtk.MenuItem(label=texto)

@@ -14,6 +14,7 @@ import pytest
 
 os.environ["ZONDA_DIR"] = tempfile.mkdtemp(prefix="zonda-pruebas-")
 os.environ["ZONDA_TAREAS"] = os.path.join(os.environ["ZONDA_DIR"], "tareas")
+os.environ["ZONDA_IDIOMA"] = "es"  # las pruebas miran los textos en español, sea cual sea el idioma de tu sistema
 # Corriendo desde una terminal de Zonda (un agente que prueba), sus hooks apuntarían a tus datos de verdad
 for variable in ("ZONDA_DATOS", "ZONDA_PANE", "ZONDA_PROYECTO"):
     os.environ.pop(variable, None)

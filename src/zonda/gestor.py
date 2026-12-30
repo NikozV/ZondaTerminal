@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from zonda import AQUI, BETA
+from zonda.idioma import tr
 
 REPO_APT = os.environ.get("ZONDA_REPO_APT") or "https://nikozv.github.io/ZondaTerminal/apt"
 AUR = "https://aur.archlinux.org/rpc/v5/info?arg[]=zonda"
@@ -57,7 +58,7 @@ def _en_aur():
     try:
         return _mayor(str(p.get("Version")) for p in json.loads(_bajar(AUR))["results"] if p.get("Name") == "zonda")
     except (ValueError, KeyError, TypeError, AttributeError) as e:
-        raise OSError("AUR contestó algo que no se entiende") from e
+        raise OSError(tr("AUR contestó algo que no se entiende")) from e
 
 
 def _en_dnf():
@@ -65,9 +66,9 @@ def _en_dnf():
     try:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=120, env=dict(os.environ, LC_ALL="C"))
     except subprocess.TimeoutExpired as e:
-        raise OSError("dnf no respondió a tiempo") from e
+        raise OSError(tr("dnf no respondió a tiempo")) from e
     if r.returncode:
-        raise OSError((r.stderr or r.stdout).strip() or "dnf repoquery falló")
+        raise OSError((r.stderr or r.stdout).strip() or tr("dnf repoquery falló"))
     return _mayor(r.stdout.splitlines())
 
 

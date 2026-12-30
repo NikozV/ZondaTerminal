@@ -27,6 +27,7 @@ from pathlib import Path
 from zonda import config
 from zonda.archivos import escribir_texto
 from zonda.config import NOMBRE_VALIDO, leer_json
+from zonda.idioma import tr
 from zonda.textos import bonita
 
 log = logging.getLogger(__name__)
@@ -161,19 +162,19 @@ def problema(nombre, agente, carpeta, cuentas, ident=None):
     """Qué le falta a una cuenta para guardarse (un texto para mostrar), o None si está bien. `ident` es el de la
     cuenta que estás editando (su propia carpeta no cuenta como repetida)."""
     if not nombre.strip():
-        return "Ponle un nombre."
+        return tr("Ponle un nombre.")
     if agente not in VARIABLES:
-        return "Elige su agente."
+        return tr("Elige su agente.")
     if not carpeta.strip():
-        return "Elige su carpeta."
+        return tr("Elige su carpeta.")
     ruta = os.path.normpath(os.path.expanduser(carpeta.strip()))
     if not os.path.isabs(ruta):
-        return "La carpeta tiene que ser una ruta completa, como ~/.claude-personal."
+        return tr("La carpeta tiene que ser una ruta completa, como ~/.claude-personal.")
     if os.path.exists(ruta) and not os.path.isdir(ruta):
-        return "Eso es un archivo, no una carpeta."
+        return tr("Eso es un archivo, no una carpeta.")
     otra = next((c for c in cuentas if c["id"] != ident and c["agente"] == agente and c["dir"] == ruta), None)
     if otra:
-        return f"Esa carpeta ya es de la cuenta «{otra['nombre']}»."
+        return tr("Esa carpeta ya es de la cuenta «{nombre}».", nombre=otra["nombre"])
     return None
 
 
@@ -191,7 +192,7 @@ def guardar(lista, archivo=None):
     if ruta.exists():
         datos = leer_json(ruta, None)
         if not isinstance(datos, dict) or not isinstance(datos.get("cuentas"), list):
-            raise ValueError(f"{bonita(ruta)} está mal escrito: arréglalo a mano (o bórralo) y vuelve a intentar.")
+            raise ValueError(tr("{ruta} está mal escrito: arréglalo a mano (o bórralo) y vuelve a intentar.", ruta=bonita(ruta)))
         vistas = set()
         for c in datos["cuentas"]:
             valida = _valida(c)
